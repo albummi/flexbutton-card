@@ -2,6 +2,8 @@
 
 ## 0.0.4-dev
 
+- Add hold and slide group confirmations, preserve confirmation settings during import and test incomplete gestures and numeric code rejection.
+
 - Add optional numeric group-power confirmation and preserve confirmation safeguards during RoomPilot import.
 
 - Add robot vacuum element with battery/fan displays and supported device controls.

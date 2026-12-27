@@ -301,7 +301,7 @@ function migrateRoomPilot(c){
     if(!present&&Array.isArray(c.layout_order)&&c.layout_order.includes(old))present=true;
     if(!present)continue;
     if(old==='openings')e.type='openings';
-    if(old==='power'){e.confirm=!!c.power_confirm||!!(c.power_confirm_mode&&c.power_confirm_mode!=='none');if(c.power_confirm_mode==='code'&&/^\d+$/.test(String(c.power_confirm_code??''))){e.confirm_mode='code';e.confirm_code=String(c.power_confirm_code);recognized.add('power_confirm_code');}else if(c.power_confirm_mode&& !['none','dialog'].includes(c.power_confirm_mode)){e.confirm=true;b.migration.notes.push('Unsupported or invalid power confirmation mode converted to explicit confirmation dialog; review before use.');}recognized.add('power_confirm_mode');}
+    if(old==='power'){e.confirm=!!c.power_confirm||!!(c.power_confirm_mode&&c.power_confirm_mode!=='none');if(c.power_confirm_mode==='code'&&/^\d+$/.test(String(c.power_confirm_code??''))){e.confirm_mode='code';e.confirm_code=String(c.power_confirm_code);recognized.add('power_confirm_code');}else if(['hold','slide','dialog','none'].includes(c.power_confirm_mode)){e.confirm_mode=c.power_confirm_mode;e.confirm=c.power_confirm_mode!=='none';if(c.power_confirm_mode==='hold'){e.confirm_seconds=int(c.power_confirm_seconds,3,1,30);recognized.add('power_confirm_seconds');}}else if(c.power_confirm_mode&& !['none','dialog'].includes(c.power_confirm_mode)){e.confirm=true;b.migration.notes.push('Unsupported or invalid power confirmation mode converted to explicit confirmation dialog; review before use.');}recognized.add('power_confirm_mode');}
     if(old==='light'){b.light_entities=[...asList(e.entities),...asList(e.entity)];}
     e.position={mode:'auto',w:5,h:2};b.elements.push(e);index++;
   }
@@ -398,4 +398,10 @@ function vacuumSupports(s,flag){return validState(s)&&s.attributes?.supported_fe
 function vacuumStyle(s){
   const styles={cleaning:['mdi:robot-vacuum','var(--info-color,#2196f3)'],returning:['mdi:home-import-outline','var(--info-color,#2196f3)'],docked:['mdi:robot-vacuum-off','var(--success-color,#4caf50)'],paused:['mdi:pause-circle','var(--warning-color,#ffa600)'],error:['mdi:alert-circle','var(--error-color,#f44336)']};
   return styles[s?.state]||['mdi:robot-vacuum',validState(s)?'var(--secondary-text-color)':'var(--warning-color,#ffa600)'];
+}
+
+function confirmationMode(e){
+  const mode=e.confirm_mode??(e.confirm?'dialog':'none');
+  if(mode==='code'&&!/^\d+$/.test(String(e.confirm_code??'')))return 'dialog';
+  return ['none','dialog','code','hold','slide'].includes(mode)?mode:'dialog';
 }

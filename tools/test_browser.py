@@ -105,6 +105,39 @@ def main():
             page.evaluate("window.mockHass={...window.mockHass,states:{...window.mockHass.states,'vacuum.robot':{state:'unavailable',attributes:{supported_features:8192+4+32,fan_speed_list:['quiet','turbo']}}}};window.card.hass=window.mockHass")
             assert dialog.locator("select").is_disabled()
             assert len(page.evaluate("window.calls"))==2
+            for mode in ("code","hold","slide"):
+                page.evaluate("""mode => {
+                    window.card.setConfig({grid:{cols:4,rows:2},buttons:[{id:'p',name:'Power',position:{x:1,y:1,w:4,h:2},elements:[{id:'switch',type:'power',entity:'switch.pump',confirm_mode:mode,confirm_code:'0123',confirm_seconds:1,position:{x:1,y:1,w:10,h:5}}]}]});window.calls=[];
+                }""",mode)
+                power=card.locator(".item button").first
+                if mode=="hold":
+                    bounds=power.bounding_box()
+                    x=bounds["x"]+bounds["width"]/2;y=bounds["y"]+bounds["height"]/2
+                    page.mouse.move(x,y);page.mouse.down();page.mouse.up()
+                    assert len(page.evaluate("window.calls"))==0
+                    page.mouse.down()
+                    page.wait_for_function("window.calls.length===1")
+                    page.mouse.up()
+                elif mode=="code":
+                    power.click()
+                    dlg=card.locator("dialog")
+                    pin=dlg.locator("input[type=password]")
+                    pin.fill("0124")
+                    assert dlg.locator("button").last.is_disabled()
+                    assert len(page.evaluate("window.calls"))==0
+                    pin.fill("0123");dlg.locator("button").last.click()
+                    dlg.wait_for(state="detached")
+                else:
+                    power.click()
+                    grip=card.locator(".fb-slide-grip")
+                    grip.click()
+                    assert len(page.evaluate("window.calls"))==0
+                    g=grip.bounding_box();track=card.locator(".fb-slide").bounding_box()
+                    x=g["x"]+g["width"]/2;y=g["y"]+g["height"]/2
+                    page.mouse.move(x,y);page.mouse.down();page.mouse.move(x+track["width"]-g["width"]-8,y,steps=10);page.mouse.up()
+                    card.locator("dialog").wait_for(state="detached")
+                assert len(page.evaluate("window.calls"))==1
+                assert page.evaluate("window.calls[0][2].entity_id")==["switch.pump"]
             assert not errors,errors
             page.close()
         for lang in ("en","de","es","it"):

@@ -282,5 +282,8 @@
   "vac_error": "Error",
   "confirm_mode": "Confirmation mode",
   "confirm_code": "Confirmation code",
-  "code": "Code"
+  "code": "Code",
+  "slide": "Slide",
+  "slide_to_confirm": "Slide to confirm",
+  "confirm_seconds": "Hold duration (seconds)"
 }

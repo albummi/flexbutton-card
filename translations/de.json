@@ -282,5 +282,8 @@
   "vac_error": "Fehler",
   "confirm_mode": "Bestätigungsmodus",
   "confirm_code": "Bestätigungscode",
-  "code": "Code"
+  "code": "Code",
+  "slide": "Schieben",
+  "slide_to_confirm": "Zum Bestätigen schieben",
+  "confirm_seconds": "Haltedauer (Sekunden)"
 }
