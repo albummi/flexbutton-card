@@ -124,3 +124,7 @@ assert.equal(c.summaryValue([vacuum],{type:'vacuum',text_mode:'battery'}),'75%')
 assert.equal(c.summaryValue([vacuum],{type:'vacuum',text_mode:'fan'}),'quiet');
 assert.equal(c.vacuumStyle({state:'error'})[0],'mdi:alert-circle');
 console.log('Vacuum capability, battery and fan tests passed');
+
+const importedCode=c.migrateRoomPilot({type:'custom:roompilot-card',power_confirm_mode:'code',power_confirm_code:'0123'}).elements.find(e=>e.type==='power');
+assert.equal(importedCode.confirm,true);assert.equal(importedCode.confirm_mode,'code');assert.equal(importedCode.confirm_code,'0123');
+assert.equal(c.migrateRoomPilot({type:'custom:roompilot-card',power_confirm_mode:'hold'}).elements.find(e=>e.type==='power').confirm,true);

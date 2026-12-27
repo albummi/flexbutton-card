@@ -301,7 +301,7 @@ function migrateRoomPilot(c){
     if(!present&&Array.isArray(c.layout_order)&&c.layout_order.includes(old))present=true;
     if(!present)continue;
     if(old==='openings')e.type='openings';
-    if(old==='power')e.confirm=!!c.power_confirm;
+    if(old==='power'){e.confirm=!!c.power_confirm||!!(c.power_confirm_mode&&c.power_confirm_mode!=='none');if(c.power_confirm_mode==='code'&&/^\d+$/.test(String(c.power_confirm_code??''))){e.confirm_mode='code';e.confirm_code=String(c.power_confirm_code);recognized.add('power_confirm_code');}else if(c.power_confirm_mode&& !['none','dialog'].includes(c.power_confirm_mode)){e.confirm=true;b.migration.notes.push('Unsupported or invalid power confirmation mode converted to explicit confirmation dialog; review before use.');}recognized.add('power_confirm_mode');}
     if(old==='light'){b.light_entities=[...asList(e.entities),...asList(e.entity)];}
     e.position={mode:'auto',w:5,h:2};b.elements.push(e);index++;
   }

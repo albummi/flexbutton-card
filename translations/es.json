@@ -279,5 +279,8 @@
   "vac_docked": "En la base",
   "vac_paused": "En pausa",
   "vac_idle": "Inactivo",
-  "vac_error": "Error"
+  "vac_error": "Error",
+  "confirm_mode": "Modo de confirmación",
+  "confirm_code": "Código de confirmación",
+  "code": "Código"
 }

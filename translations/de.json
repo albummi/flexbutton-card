@@ -279,5 +279,8 @@
   "vac_docked": "An Station",
   "vac_paused": "Pausiert",
   "vac_idle": "Bereit",
-  "vac_error": "Fehler"
+  "vac_error": "Fehler",
+  "confirm_mode": "Bestätigungsmodus",
+  "confirm_code": "Bestätigungscode",
+  "code": "Code"
 }

@@ -59,3 +59,5 @@ The previous head passed its PR validation/manual workflows, and `flexbutton-moc
 ### Verification at d72618d
 
 Core, build, browser, capacity, screenshot and manual jobs passed. Official HACS passed after the repository metadata and default-branch license were corrected (rerun of 52128712102). The new main-icon overlay and live-state occupancy indicators have browser assertions pending exact-head execution. Full parity, remaining mobile/editor checks and live HA acceptance are not signed off.
+
+At 158171f validation and manual workflows passed, including main-icon drag and live-hidden marker browser assertions. At 6a07710 the vacuum test failed on invalid JavaScript slice syntax. Corrected it and added code-confirmation migration assertions; runtime code-confirmation browser checks and hold/slide parity remain open.

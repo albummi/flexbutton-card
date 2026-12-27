@@ -99,7 +99,7 @@ def main():
             dialog=card.locator("dialog")
             assert dialog.is_visible()
             dialog.get_by_role("button",name="Start",exact=True).click()
-            assert page.evaluate("window.calls[0][0:2]")==["vacuum","start"]
+            assert page.evaluate("window.calls[0].slice(0,2)")==["vacuum","start"]
             dialog.locator("select").select_option("turbo")
             assert page.evaluate("window.calls.at(-1)[2].fan_speed")=="turbo"
             page.evaluate("window.mockHass={...window.mockHass,states:{...window.mockHass.states,'vacuum.robot':{state:'unavailable',attributes:{supported_features:8192+4+32,fan_speed_list:['quiet','turbo']}}}};window.card.hass=window.mockHass")

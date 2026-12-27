@@ -2,6 +2,8 @@
 
 ## 0.0.4-dev
 
+- Add optional numeric group-power confirmation and preserve confirmation safeguards during RoomPilot import.
+
 - Add robot vacuum element with battery/fan displays and supported device controls.
 
 - Position the main icon graphically without reserving element cells and mark currently hidden elements in the editor grid.
