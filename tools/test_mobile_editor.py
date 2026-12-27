@@ -105,6 +105,17 @@ def main():
             assert details.get_by_text("Bild-URL",exact=True).count()==0
             assert len(page.evaluate("window.calls"))==0
             page.screenshot(path=str(ROOT/"docs/screenshots"/("context-editor-"+engine+".png")))
+            # Honeycomb placement uses its own lattice and preserves the original rectangle.
+            ed.get_by_role("button",name="← Alle Buttons",exact=True).click()
+            page.evaluate("""() => {const e=window.editor;e.setConfig({outer_layout:'honeycomb',honeycomb_columns:3,honeycomb_gap:0,grid:{cols:4,rows:2},buttons:Array.from({length:7},(_,i)=>({id:'hex'+i,name:'Hex '+i,position:{x:1,y:1,w:2,h:2},elements:[]}))});e.scope='outer';e._opened.add('layout');e.render();}""")
+            honey=ed.locator(".fb-honey-editor")
+            assert honey.is_visible()
+            honey.locator('[data-button-id="hex0"]').click()
+            honey.locator('[data-slot="3:3"]').click()
+            assert page.evaluate("window.editor.config.buttons[0].honeycomb_position")=={"x":3,"y":3}
+            assert page.evaluate("window.editor.config.buttons[0].position")=={"x":1,"y":1,"w":2,"h":2}
+            assert len(page.evaluate("window.calls"))==0
+            page.screenshot(path=str(ROOT/"docs/screenshots"/("honeycomb-editor-"+engine+".png")))
             # Verify real CSS geometry, not only configured grid-area strings.
             page.goto(url+"?theme=dark");page.wait_for_function("window.ready")
             card=page.locator("flexbutton-card")
@@ -121,6 +132,14 @@ def main():
             for x in (left,right):
                 assert a["x"]<=x["x"] and x["x"]+x["width"]<=a["x"]+a["width"]+1
                 assert a["y"]<=x["y"] and x["y"]+x["height"]<=a["y"]+a["height"]+1
+            page.evaluate("""() => {window.card.setConfig({outer_layout:'honeycomb',honeycomb_columns:3,honeycomb_gap:0,grid:{cols:4,rows:2},buttons:Array.from({length:7},(_,i)=>({id:'hex'+i,name:'Hex '+i,shape:i%2?'rounded_hexagon':'hexagon',elements:[]}))});}""")
+            assert card.locator(".fb-honeycomb .tile").count()==7
+            a=card.locator(".tile").nth(0).bounding_box();b=card.locator(".tile").nth(1).bounding_box();d=card.locator(".tile").nth(3).bounding_box()
+            assert abs((b["x"]-a["x"])-a["width"]*.75)<2,(a,b)
+            assert abs((b["y"]-a["y"])-a["height"]/2)<2,(a,b)
+            assert abs((d["y"]-a["y"])-a["height"])<2,(a,d)
+            assert card.locator(".grid").evaluate("(n)=>getComputedStyle(n).backgroundColor")=="rgba(0, 0, 0, 0)"
+            page.screenshot(path=str(ROOT/"docs/screenshots"/("honeycomb-"+engine+".png")))
             # Transparent host and grid must not paint the clipped corner areas.
             for shape in ("hexagon","rounded_hexagon","circle"):
                 result=card.evaluate("""(n,shape)=>{

@@ -321,5 +321,12 @@
   "element_submenu_hint": "Additional controls and dialog",
   "element_rules_hint": "State-dependent appearance",
   "element_advanced_hint": "Attributes, entity filters and values",
-  "auto_room_hint": "Entities are discovered automatically from the selected room."
+  "auto_room_hint": "Entities are discovered automatically from the selected room.",
+  "outer_layout": "Card layout",
+  "rectangular": "Rectangular grid",
+  "honeycomb": "Honeycomb",
+  "honeycomb_columns": "Honeycomb columns",
+  "honeycomb_gap": "Honeycomb gap (px)",
+  "honeycomb_shape": "Default honeycomb shape",
+  "honeycomb_hint": "Drag buttons between honeycomb cells, or select a button and tap an empty cell. Dropping on an occupied cell swaps positions. Rectangular coordinates are retained."
 }

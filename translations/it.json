@@ -321,5 +321,12 @@
   "element_submenu_hint": "Controlli aggiuntivi e dialogo",
   "element_rules_hint": "Aspetto in base allo stato",
   "element_advanced_hint": "Attributi, filtri e valori",
-  "auto_room_hint": "Le entità vengono rilevate automaticamente dalla stanza selezionata."
+  "auto_room_hint": "Le entità vengono rilevate automaticamente dalla stanza selezionata.",
+  "outer_layout": "Layout scheda",
+  "rectangular": "Griglia rettangolare",
+  "honeycomb": "Nido d'ape",
+  "honeycomb_columns": "Colonne del nido d'ape",
+  "honeycomb_gap": "Spazio tra celle (px)",
+  "honeycomb_shape": "Forma predefinita delle celle",
+  "honeycomb_hint": "Trascina i pulsanti tra le celle o selezionane uno e tocca una cella libera. Le celle occupate si scambiano. Le coordinate rettangolari restano salvate."
 }

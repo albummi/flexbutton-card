@@ -1,5 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const c=vm.createContext({structuredClone});vm.runInContext(fs.readFileSync('src/core.js','utf8')+'\nObject.assign(globalThis,{grid,rect,layout,resizeRect,lightAppearance,resizeItems,stableId,ensureIds,cellOutside,conditionActive,summaryValue,entitiesFor,activeAlarms,alarmText,resolveButton,starter,outerLayout,matchingStyle,exportObject,importObject,migrateRoomPilot,dialogEntries,alarmPlan,duplicateButton,resolveAction,shapeContains,hexPoints,resizeAlarmPositions,linkTemplate,restoreTemplateBackup,buttonLightIds,powerPlan,compatibleLight,lightTemperatureRange,dialogTree,dialogTreeKey,ownCondition,displayVisible,mainLightIds,centerRect,alarmDependencies,normalizeEditorConfig,vacuumSupports,vacuumStyle,confirmationMode,submenuEntries,submenuState,lightHS,averageHS,lightDialogTypes,newButtonPlacement,newElementPlacement});',c);
+const c=vm.createContext({structuredClone});vm.runInContext(fs.readFileSync('src/core.js','utf8')+'\nObject.assign(globalThis,{grid,rect,layout,resizeRect,lightAppearance,resizeItems,stableId,ensureIds,cellOutside,conditionActive,summaryValue,entitiesFor,activeAlarms,alarmText,resolveButton,starter,outerLayout,matchingStyle,exportObject,importObject,migrateRoomPilot,dialogEntries,alarmPlan,duplicateButton,resolveAction,shapeContains,hexPoints,resizeAlarmPositions,linkTemplate,restoreTemplateBackup,buttonLightIds,powerPlan,compatibleLight,lightTemperatureRange,dialogTree,dialogTreeKey,ownCondition,displayVisible,mainLightIds,centerRect,alarmDependencies,normalizeEditorConfig,vacuumSupports,vacuumStyle,confirmationMode,submenuEntries,submenuState,lightHS,averageHS,lightDialogTypes,newButtonPlacement,newElementPlacement,honeycombSlots,honeycombGeometry,honeycombMove,honeycombShape});',c);
 const g=c.grid({cols:3,rows:2});const l=c.layout([{id:'fixed',position:{x:2,y:1,w:2,h:1}},{id:'overlap',position:{x:2,y:1}},{id:'auto',position:{mode:'auto'}}],g);assert.equal(l.collisions.length,1);assert.equal(l.positions.get('auto').x,1);assert.equal(l.positions.get('auto').y,1);
 const p=c.resizeRect({x:3,y:3,w:2,h:2},{cols:10,rows:10},{cols:20,rows:20});assert.equal(p.x,5);assert.equal(p.w,4);
 const s=[{state:'on',attributes:{brightness:128,rgb_color:[255,0,0]}},{state:'off',attributes:{}}];assert.equal(c.lightAppearance(s).color,'rgb(255,0,0)');assert.ok(c.lightAppearance(s).opacity<.4);assert.equal(c.lightAppearance(s,{follow_brightness:false}).opacity,1);assert.equal(c.lightAppearance(s,{follow_color:false,color:'blue'}).color,'blue');assert.equal(c.lightAppearance([{state:'unavailable'}]).opacity,1);assert.equal(c.lightAppearance([{state:'off'}]).opacity,.15);
@@ -166,3 +166,18 @@ assert.ok(newEl);
 assert.ok(c.layout([...roomForAdd.elements,newEl],roomForAdd.grid).positions.has(newEl.id));
 assert.equal(c.newElementPlacement([{id:'full',position:{x:1,y:1,w:2,h:2}}],{cols:2,rows:2},'sensor'),null);
 console.log('Inner grid creation never silently adds an unplaced element');
+
+const hcButtons=Array.from({length:7},(_,i)=>({id:'hex'+i,position:{x:1,y:i+1,w:2,h:2}}));
+const hcSlots=c.honeycombSlots(hcButtons,3),hcGeo=c.honeycombGeometry(300,3,0,hcSlots);
+const h0=hcGeo.boxes.get('hex0'),h1=hcGeo.boxes.get('hex1'),h3=hcGeo.boxes.get('hex3');
+assert.ok(Math.abs(h1.left-.75*h0.width)<1e-6);
+assert.ok(Math.abs(h1.top-h0.height/2)<1e-6);
+assert.ok(Math.abs(h3.top-h0.height)<1e-6);
+assert.ok(Math.abs(h0.height/h0.width-Math.sqrt(3)/2)<1e-6);
+assert.ok(Math.abs(hcGeo.boxes.get('hex2').left+h0.width-300)<1e-6);
+const hcSwap=c.honeycombMove(hcButtons,3,'hex0',{x:2,y:1});assert.equal(hcSwap.get('hex1').x,1);assert.equal(hcSwap.get('hex0').x,2);
+assert.equal(hcButtons[0].position.w,2);assert.equal(hcButtons[0].honeycomb_position,undefined);
+assert.equal(c.honeycombSlots(hcButtons,3,2,'reflow',new Set(['hex0'])).size,6);
+assert.equal(c.honeycombShape('circle','rounded_hexagon'),'rounded_hexagon');
+const narrow=c.honeycombGeometry(80,20,40,c.honeycombSlots(hcButtons,20));assert.ok(narrow.w>0);
+console.log('Honeycomb spacing, geometry, placement, swap and responsive tests passed');

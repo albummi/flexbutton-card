@@ -321,5 +321,12 @@
   "element_submenu_hint": "Controles adicionales y diálogo",
   "element_rules_hint": "Apariencia según estado",
   "element_advanced_hint": "Atributos, filtros y valores",
-  "auto_room_hint": "Las entidades se detectan automáticamente en la habitación seleccionada."
+  "auto_room_hint": "Las entidades se detectan automáticamente en la habitación seleccionada.",
+  "outer_layout": "Diseño de tarjeta",
+  "rectangular": "Cuadrícula rectangular",
+  "honeycomb": "Panal",
+  "honeycomb_columns": "Columnas del panal",
+  "honeycomb_gap": "Separación del panal (px)",
+  "honeycomb_shape": "Forma predeterminada del panal",
+  "honeycomb_hint": "Arrastra los botones entre celdas o selecciona uno y toca una celda libre. Las celdas ocupadas intercambian posiciones. Se conservan las coordenadas rectangulares."
 }

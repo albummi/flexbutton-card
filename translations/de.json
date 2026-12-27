@@ -321,5 +321,12 @@
   "element_submenu_hint": "Zusätzliche Bedienelemente und Dialog",
   "element_rules_hint": "Zustandsabhängige Darstellung",
   "element_advanced_hint": "Attribute, Entitätsfilter und Werte",
-  "auto_room_hint": "Entitäten werden automatisch aus dem gewählten Raum ermittelt."
+  "auto_room_hint": "Entitäten werden automatisch aus dem gewählten Raum ermittelt.",
+  "outer_layout": "Kartenlayout",
+  "rectangular": "Rechteckiges Raster",
+  "honeycomb": "Wabenlayout (Honeycomb)",
+  "honeycomb_columns": "Wabenspalten",
+  "honeycomb_gap": "Wabenabstand (px)",
+  "honeycomb_shape": "Standard-Wabenform",
+  "honeycomb_hint": "Ziehe Buttons zwischen den Waben oder wähle einen Button und tippe auf eine freie Wabe. Bei belegten Waben werden die Plätze getauscht. Rechteckige Rasterpositionen bleiben erhalten."
 }
