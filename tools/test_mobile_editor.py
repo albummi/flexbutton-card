@@ -80,6 +80,31 @@ def main():
             assert page.evaluate("window.editor.config.buttons.length")==1
             assert len(page.evaluate("window.calls"))==0
             page.screenshot(path=str(ROOT/"docs/screenshots"/("direct-position-"+engine+".png")))
+            # The selected element has one positioning interface and contextual collapsed settings.
+            details=ed.locator('details[data-section="element_settings"]')
+            assert details.locator('[data-element-group="general"]').evaluate("(n)=>n.open")
+            for key in ("design","actions","submenu","rules","advanced"):
+                assert not details.locator('[data-element-group="'+key+'"]').evaluate("(n)=>n.open"),key
+            assert details.locator(".fb-fields").count()==0
+            assert details.get_by_text("Positionierung",exact=True).count()==0
+            assert details.get_by_text("Bild-URL",exact=True).count()==0
+            assert details.get_by_text("Nachkommastellen",exact=True).count()==1
+            assert not details.get_by_text("Nachkommastellen",exact=True).is_visible()
+            # Switching to manual exposes entity selection and keeps the configured position.
+            general=details.locator('[data-element-group="general"]')
+            general.get_by_label("Quelle",exact=True).select_option("manual")
+            assert general.get_by_label("Entitäten",exact=True).is_visible()
+            general.get_by_label("Entitäten",exact=True).fill("light.living")
+            general.get_by_label("Entitäten",exact=True).press("Tab")
+            assert page.evaluate("window.editor.selected().elements[1].entities")==["light.living"]
+            assert page.evaluate("window.editor.selected().elements[1].position.y")==6
+            # The name element needs neither entity selection nor numeric formatting.
+            ed.get_by_label("Element positionieren").select_option("name")
+            assert details.get_by_text("Quelle",exact=True).count()==0
+            assert details.get_by_text("Nachkommastellen",exact=True).count()==0
+            assert details.get_by_text("Bild-URL",exact=True).count()==0
+            assert len(page.evaluate("window.calls"))==0
+            page.screenshot(path=str(ROOT/"docs/screenshots"/("context-editor-"+engine+".png")))
             # Verify real CSS geometry, not only configured grid-area strings.
             page.goto(url+"?theme=dark");page.wait_for_function("window.ready")
             card=page.locator("flexbutton-card")
