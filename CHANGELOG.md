@@ -2,6 +2,8 @@
 
 ## 0.0.3-dev
 
+- Add a browser harness, mock UI regression checks, reproducible light/dark screenshots, development manual and marketing drafts, documentation validation and a gated release workflow.
+
 - Add initial runtime state discovery, value and visibility logic, gesture actions, group power, simple dialogs and light controls, basic visual elements and alarms; extend editor settings and core assertions.
 - Development milestone only; incomplete feature parity and no live HA validation.
 

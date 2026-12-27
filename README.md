@@ -29,3 +29,7 @@ buttons:
 ```
 
 [Development manual](docs/index.html) · [Support FlexButton](https://www.paypal.com/donate/?hosted_button_id=QBFETK4U74HK4)
+
+## Mock browser checks and screenshots
+
+Run `pip install playwright`, `python -m playwright install chromium`, `python tools/test_browser.py` and `python tools/run.py`. The CI artifact `flexbutton-mock-screenshots` contains reproducible screenshots; these are not screenshots of a live Home Assistant instance. The [development feature manual](docs/index.html) is automatically checked. The [marketing drafts](docs/marketing.md) are development previews only.

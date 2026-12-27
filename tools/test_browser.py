@@ -1,0 +1,44 @@
+"""Mock browser regression checks; these are not real Home Assistant tests."""
+from playwright.sync_api import sync_playwright
+from run import serve
+def main():
+    with serve() as url,sync_playwright() as p:
+        browser=p.chromium.launch()
+        for width in (900,390):
+            page=browser.new_page(viewport={"width":width,"height":850},has_touch=width<500,is_mobile=width<500)
+            errors=[];page.on("pageerror",lambda e: errors.append(str(e)))
+            page.goto(url);page.wait_for_function("window.ready")
+            card=page.locator("flexbutton-card")
+            assert card.locator(".tile").count()==4
+            assert card.locator(".alarm-message").nth(2).inner_text().endswith("Humidity 74%")
+            assert card.locator(".tile").nth(2).evaluate("(n)=>n.classList.contains('alarm-active')")
+            assert card.locator(".tile").nth(0).locator(".main").evaluate("(n)=>Number(n.style.opacity)")<1
+            card.locator(".tile").nth(3).locator(".item button").first.click()
+            assert page.evaluate("window.calls")[-1][1]=="turn_on"
+            assert len(page.evaluate("window.calls"))==1
+            card.locator(".tile").nth(3).locator(".item button").nth(1).click()
+            assert card.locator("dialog").is_visible()
+            assert len(page.evaluate("window.calls"))==1
+            card.locator("dialog button").first.click()
+            assert not card.locator("dialog").count()
+            page.evaluate("window.mockHass={...window.mockHass,states:{...window.mockHass.states,'sensor.humidity':{state:'40',attributes:{unit_of_measurement:'%'}}}};window.card.hass=window.mockHass")
+            assert not card.locator(".tile").nth(2).evaluate("(n)=>n.classList.contains('alarm-active')")
+            assert not errors,errors
+            page.close()
+        for lang in ("en","de","es","it"):
+            page=browser.new_page(viewport={"width":850,"height":900})
+            errors=[];page.on("pageerror",lambda e: errors.append(str(e)))
+            page.goto(f"{url}?scene=editor&lang={lang}");page.wait_for_function("window.ready")
+            ed=page.locator("flexbutton-card-editor")
+            assert ed.locator(".fb-cell").count()==24
+            assert ed.locator(".fb-box").count()==4
+            box=ed.locator(".fb-box").first
+            bounds=box.bounding_box()
+            page.mouse.move(bounds["x"]+bounds["width"]/2,bounds["y"]+bounds["height"]/2)
+            page.mouse.down();page.mouse.move(bounds["x"]+bounds["width"]/2+80,bounds["y"]+bounds["height"]/2,steps=6);page.mouse.up()
+            assert page.evaluate("window.editor.undoStack.length")>=1
+            assert not errors,errors
+            page.close()
+        browser.close()
+    print("Mock browser checks passed")
+if __name__=="__main__":main()
