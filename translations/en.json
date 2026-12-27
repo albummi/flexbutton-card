@@ -240,5 +240,7 @@
   "preview_grid": "Show preview grid",
   "color_temperature": "Color temperature",
   "open_entity_list": "Open entity list",
-  "battery_limit": "Low battery threshold (%)"
+  "battery_limit": "Low battery threshold (%)",
+  "group_members": "Group members",
+  "groups_expanded": "Expand groups by default"
 }

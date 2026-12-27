@@ -240,5 +240,7 @@
   "preview_grid": "Mostra griglia di anteprima",
   "color_temperature": "Temperatura colore",
   "open_entity_list": "Apri elenco entità",
-  "battery_limit": "Soglia batteria scarica (%)"
+  "battery_limit": "Soglia batteria scarica (%)",
+  "group_members": "Membri del gruppo",
+  "groups_expanded": "Espandi gruppi per impostazione predefinita"
 }

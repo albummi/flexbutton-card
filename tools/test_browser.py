@@ -48,6 +48,23 @@ def main():
             card.locator("dialog").wait_for(state="detached")
             assert len(page.evaluate("window.calls"))==1
             assert page.evaluate("window.calls[0][2].entity_id")==["switch.pump"]
+            page.evaluate("""() => {
+                const states={...window.mockHass.states,'light.group':{state:'on',attributes:{friendly_name:'Light group',entity_id:['light.living','light.kitchen'],supported_color_modes:['rgb']}}};
+                window.mockHass={...window.mockHass,states};window.card.hass=window.mockHass;
+                window.card.setConfig({grid:{cols:4,rows:2},buttons:[{id:'g',name:'Group',position:{x:1,y:1,w:4,h:2},elements:[{id:'p',type:'power',entity:'light.group',position:{x:1,y:1,w:10,h:5}}]}]});window.calls=[];
+            }""")
+            card.locator(".item button").first.click()
+            assert page.evaluate("window.calls[0][2].entity_id")==["light.group"]
+            card.locator(".item button").nth(1).click()
+            group=card.locator("dialog details.fb-group")
+            assert group.count()==1 and not group.evaluate("(n)=>n.open")
+            group.locator("summary").click()
+            assert group.evaluate("(n)=>n.open")
+            group.locator(".fb-row button").nth(1).click()
+            assert page.evaluate("window.calls[-1][2].entity_id")=="light.living"
+            assert len(page.evaluate("window.calls"))==2
+            card.locator("dialog button").first.click()
+            card.locator("dialog").wait_for(state="detached")
             assert not errors,errors
             page.close()
         for lang in ("en","de","es","it"):

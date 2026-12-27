@@ -240,5 +240,7 @@
   "preview_grid": "Mostrar cuadrícula de vista previa",
   "color_temperature": "Temperatura de color",
   "open_entity_list": "Abrir lista de entidades",
-  "battery_limit": "Umbral de batería baja (%)"
+  "battery_limit": "Umbral de batería baja (%)",
+  "group_members": "Miembros del grupo",
+  "groups_expanded": "Expandir grupos por defecto"
 }

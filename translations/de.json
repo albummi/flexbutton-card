@@ -240,5 +240,7 @@
   "preview_grid": "Vorschauraster anzeigen",
   "color_temperature": "Farbtemperatur",
   "open_entity_list": "Entitätenliste öffnen",
-  "battery_limit": "Batterie-Warngrenze (%)"
+  "battery_limit": "Batterie-Warngrenze (%)",
+  "group_members": "Gruppenmitglieder",
+  "groups_expanded": "Gruppen standardmäßig aufklappen"
 }

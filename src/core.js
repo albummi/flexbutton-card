@@ -343,3 +343,16 @@ function restoreTemplateBackup(button){
   if(!button.template_backup)return null;
   const result=structuredClone(button.template_backup);result.id=button.id;result.position=structuredClone(button.position||result.position);delete result.template_id;delete result.template_backup;return result;
 }
+
+/* Group members are separate dialog rows, never implicit service targets. */
+function dialogTree(h,b,e){
+  const excluded=new Set(asList(e.exclude));const seenPaths=new Set();let remaining=500;
+  function branch(id,ancestors,path,entry){
+    if(remaining<=0||ancestors.has(id)||excluded.has(id)||!h.states[id]||seenPaths.has(path))return null;
+    remaining--;seenPaths.add(path);const s=h.states[id];const next=new Set([...ancestors,id]);
+    const children=e.type==='offline'?[]:[...new Set(asList(s.attributes?.entity_id))].filter(v=>typeof v==='string'&&v.includes('.')).map(child=>branch(child,next,path+'/'+child)).filter(Boolean);
+    return {id,path,name:entry?.name||s.attributes?.friendly_name||id,children};
+  }
+  return dialogEntries(h,b,e).map(entry=>branch(entry.id,new Set(),entry.id,entry)).filter(Boolean);
+}
+function dialogTreeKey(tree){return JSON.stringify(tree.map(x=>[x.path,x.name,dialogTreeKey(x.children)]));}

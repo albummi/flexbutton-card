@@ -1,5 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const c=vm.createContext({structuredClone});vm.runInContext(fs.readFileSync('src/core.js','utf8')+'\nObject.assign(globalThis,{grid,rect,layout,resizeRect,lightAppearance,resizeItems,stableId,ensureIds,cellOutside,conditionActive,summaryValue,entitiesFor,activeAlarms,alarmText,resolveButton,starter,outerLayout,matchingStyle,exportObject,importObject,migrateRoomPilot,dialogEntries,alarmPlan,duplicateButton,resolveAction,shapeContains,hexPoints,resizeAlarmPositions,linkTemplate,restoreTemplateBackup,buttonLightIds,powerPlan,compatibleLight,lightTemperatureRange});',c);
+const c=vm.createContext({structuredClone});vm.runInContext(fs.readFileSync('src/core.js','utf8')+'\nObject.assign(globalThis,{grid,rect,layout,resizeRect,lightAppearance,resizeItems,stableId,ensureIds,cellOutside,conditionActive,summaryValue,entitiesFor,activeAlarms,alarmText,resolveButton,starter,outerLayout,matchingStyle,exportObject,importObject,migrateRoomPilot,dialogEntries,alarmPlan,duplicateButton,resolveAction,shapeContains,hexPoints,resizeAlarmPositions,linkTemplate,restoreTemplateBackup,buttonLightIds,powerPlan,compatibleLight,lightTemperatureRange,dialogTree,dialogTreeKey});',c);
 const g=c.grid({cols:3,rows:2});const l=c.layout([{id:'fixed',position:{x:2,y:1,w:2,h:1}},{id:'overlap',position:{x:2,y:1}},{id:'auto',position:{mode:'auto'}}],g);assert.equal(l.collisions.length,1);assert.equal(l.positions.get('auto').x,1);assert.equal(l.positions.get('auto').y,1);
 const p=c.resizeRect({x:3,y:3,w:2,h:2},{cols:10,rows:10},{cols:20,rows:20});assert.equal(p.x,5);assert.equal(p.w,4);
 const s=[{state:'on',attributes:{brightness:128,rgb_color:[255,0,0]}},{state:'off',attributes:{}}];assert.equal(c.lightAppearance(s).color,'rgb(255,0,0)');assert.ok(c.lightAppearance(s).opacity<.4);assert.equal(c.lightAppearance(s,{follow_brightness:false}).opacity,1);assert.equal(c.lightAppearance(s,{follow_color:false,color:'blue'}).color,'blue');assert.equal(c.lightAppearance([{state:'unavailable'}]).opacity,1);assert.equal(c.lightAppearance([{state:'off'}]).opacity,.15);
@@ -80,3 +80,11 @@ assert.equal(c.compatibleLight(powerH.states['light.a'],'color'),false);
 assert.equal(c.compatibleLight(powerH.states['light.a'],'color_temperature'),true);
 const range=c.lightTemperatureRange([powerH.states['light.a'],powerH.states['light.b']]);assert.equal(range.min,2700);assert.equal(range.max,4000);assert.equal(range.value,3250);
 console.log('Power target safety and color-temperature capability tests passed');
+
+const nested={states:{'light.g':{state:'on',attributes:{entity_id:['light.a','light.nested','light.a']}},'light.a':{state:'on',attributes:{}},'light.nested':{state:'on',attributes:{entity_id:['light.g','light.b']}},'light.b':{state:'off',attributes:{}}}};
+const hierarchy=c.dialogTree(nested,{}, {type:'light',entity:'light.g'});
+assert.equal(hierarchy.length,1);assert.equal(hierarchy[0].children.length,2);
+assert.equal(hierarchy[0].children[1].children.length,1);assert.equal(hierarchy[0].children[1].children[0].id,'light.b');
+assert.equal(c.dialogTree(nested,{}, {type:'light',entity:'light.g',exclude:['light.a']})[0].children.length,1);
+assert.equal(c.powerPlan(nested,['light.g']).targets[0],'light.g');
+console.log('Group hierarchy, cycle protection and group service semantics passed');
