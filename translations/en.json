@@ -256,5 +256,11 @@
   "center_both": "Center both",
   "action_data": "Service data (JSON object)",
   "action_target": "Service target (JSON object)",
-  "transition": "Smooth transition"
+  "transition": "Smooth transition",
+  "button_settings": "Button settings",
+  "position_tab": "Position",
+  "element_type": "Element type",
+  "smart_home": "Smart home",
+  "appearance": "Appearance",
+  "values_controls": "Values and controls"
 }

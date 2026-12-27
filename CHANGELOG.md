@@ -2,6 +2,8 @@
 
 ## 0.0.4-dev
 
+- Separate card and button editor views with Elements, Position and Design tabs; categorize element selection.
+
 - Add independent main icon light sources, global alarm editing, centering, true empty presets, service action configuration and smooth transitions.
 
 - Add historical room preset rules and automatic own-value conditions; preserve text modes and unit selection; animate alarm surfaces separately from their controls.

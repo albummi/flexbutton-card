@@ -78,6 +78,7 @@ def main():
             assert not item.evaluate("(n)=>n.classList.contains('fb-state-pulse')")
             assert len(page.evaluate("window.calls"))==0
             page.evaluate("""() => {
+                window.mockHass={...window.mockHass,states:{...window.mockHass.states,'sensor.humidity':{state:'74',attributes:{unit_of_measurement:'%'}}}};window.card.hass=window.mockHass;
                 const b={id:'independent',name:'Independent',light_entity:'light.living',main:{entity:'light.kitchen'},background:{entity:'light.living',follow_color:true},position:{x:1,y:1,w:4,h:2},elements:[]};
                 window.card.setConfig({grid:{cols:4,rows:2},buttons:[b],alarms:[{entity:'sensor.humidity',trigger:'above',value:60,show:'card_text',text:'{sensor.humidity}',position:{x:1,y:1,w:4,h:1}}]});window.calls=[];
             }""")
@@ -113,6 +114,16 @@ def main():
             assert page.evaluate("window.editor.config.buttons[0].position.x")==before+1
             page.evaluate("window.editor.history(true)")
             assert page.evaluate("window.editor.config.buttons[0].position.x")==before
+            page.evaluate("window.editor.scope='inner';window.editor.editorTab='position';window.editor.render()")
+            assert ed.locator(".fb-tabs button").count()==3
+            assert ed.locator("details[data-section=layout]").is_visible()
+            assert not ed.locator("details[data-section=card_settings]").is_visible()
+            ed.locator(".fb-tabs button").first.click()
+            assert ed.locator("details[data-section=elements]").is_visible()
+            assert ed.locator("select optgroup").count()==3
+            ed.locator(".fb-tabs button").last.click()
+            assert ed.locator("details[data-section=design]").is_visible()
+            assert not ed.locator("details[data-section=elements]").is_visible()
             assert not errors,errors
             page.close()
         browser.close()

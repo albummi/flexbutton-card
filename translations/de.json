@@ -256,5 +256,11 @@
   "center_both": "Mittig ausrichten",
   "action_data": "Dienstdaten (JSON-Objekt)",
   "action_target": "Dienstziel (JSON-Objekt)",
-  "transition": "Sanfter Übergang"
+  "transition": "Sanfter Übergang",
+  "button_settings": "Button-Einstellungen",
+  "position_tab": "Position",
+  "element_type": "Elementtyp",
+  "smart_home": "Smart Home",
+  "appearance": "Gestaltung",
+  "values_controls": "Werte und Steuerung"
 }

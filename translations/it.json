@@ -256,5 +256,11 @@
   "center_both": "Centra entrambi",
   "action_data": "Dati servizio (oggetto JSON)",
   "action_target": "Destinazione servizio (oggetto JSON)",
-  "transition": "Transizione fluida"
+  "transition": "Transizione fluida",
+  "button_settings": "Impostazioni pulsante",
+  "position_tab": "Posizione",
+  "element_type": "Tipo di elemento",
+  "smart_home": "Casa intelligente",
+  "appearance": "Aspetto",
+  "values_controls": "Valori e controlli"
 }
