@@ -15,3 +15,5 @@ At c2eed779 the core, browser, package preflight and manual jobs passed; screens
 At b832601 the PR browser/core/manual workflows passed and the screenshot artifact was present. Added nested group member dialogs with independent service targets, collapsed/expanded configuration and per-light controls. New exact-head CI and acceptance remain pending. No release or merge authorized.
 
 Added maximum-capacity mock test, official HACS validation job, Pages-compatible manual artifact with screenshot gallery and explicitly gated publication workflows. New exact-head CI and acceptance remain pending. No release or merge authorized.
+
+The official HACS action reported missing repository description, topics, default-branch license, and README image; no checks are ignored. The license exists on the integration branch, not yet main. Browser failure in the new group regression used JavaScript negative indexing; fixed to Array.at(-1) without changing the member-target assertion. Added group-domain support and bounded-size nested group signatures. Manual/screenshot artifact was built successfully for 3123392. Retest required on the exact new head.

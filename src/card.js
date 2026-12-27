@@ -29,7 +29,7 @@ class FlexButtonCard extends HTMLElement{
   more(id){if(id)this.dispatchEvent(new CustomEvent('hass-more-info',{detail:{entityId:id},bubbles:true,composed:true}));}
   run(a,b,e){
     if(!a||a.action==='none'||!this._hass||this.config?.editor_preview||!this.isConnected)return;const h=this._hass,id=a.entity||a.entity_id||(e?this.ids(b,e)[0]:b.entity||b.light_entity||asList(b.light_entities)[0]||this.ids(b,{type:'light'})[0]);
-    switch(a.action){case 'more-info':this.more(id);break;case 'toggle':if(validState(h.states[id]))h.callService('homeassistant','toggle',{entity_id:id});break;
+    switch(a.action){case 'more-info':this.more(id);break;case 'toggle':if(switchable(h,id))h.callService('homeassistant','toggle',{entity_id:id});break;
     case 'navigate':if(typeof a.navigation_path==='string'&&/^(\/(?!\/)|#)/.test(a.navigation_path)){history.pushState(null,'',a.navigation_path);window.dispatchEvent(new CustomEvent('location-changed'));}break;
     case 'url':if(typeof a.url_path==='string'&&/^https?:\/\//i.test(a.url_path))window.open(a.url_path,'_blank','noopener,noreferrer');break;
     case 'perform-action':case 'call-service':{const s=String(a.perform_action||a.service||'').split('.');if(s.length===2&&s.every(x=>/^[a-z0-9_]+$/.test(x))){const data={...(a.service_data||a.data||{})};if(id&&!data.entity_id&&!a.target)data.entity_id=id;h.callService(s[0],s[1],data,a.target);}break;}

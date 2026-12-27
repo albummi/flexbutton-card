@@ -100,7 +100,7 @@ function normalizeEditorConfig(c){
 /* State and entity evaluation. No device actions in pure helpers. */
 const asList=v=>Array.isArray(v)?v:typeof v==='string'&&v?[v]:[];
 const validState=s=>s&&!['unknown','unavailable'].includes(s.state);
-const numeric=v=>v!==null&&v!==undefined&&v!==''&&typeof v!=='boolean'&&Number.isFinite(Number(v))?Number(v):null;
+const numeric=v=>v!==null&&v!==undefined&&!(typeof v==='string'&&!v.trim())&&typeof v!=='boolean'&&typeof v!=='object'&&Number.isFinite(Number(v))?Number(v):null;
 const truthStates=['on','true','open','home','playing','unlocked','detected','active'];
 const falseStates=['off','false','closed','not_home','locked','clear','idle','inactive'];
 const kindMatch=(id,s,type)=>{
@@ -116,7 +116,7 @@ const kindMatch=(id,s,type)=>{
 const AREA_CACHE=new WeakMap();
 function areaEntities(h,area){
   if(!area||!h?.entities)return [];
-  let entry=AREA_CACHE.get(h.entities);if(!entry||entry.devices!==h.devices){const map=new Map();for(const [id,e] of Object.entries(h.entities)){if(e.hidden||e.hidden_by)continue;const a=e.area_id||h.devices?.[e.device_id]?.area_id;if(a){if(!map.has(a))map.set(a,[]);map.get(a).push(id);}}entry={devices:h.devices,map};AREA_CACHE.set(h.entities,entry);}return entry.map.get(area)||[];
+  let entry=AREA_CACHE.get(h.entities);if(!entry||entry.devices!==h.devices){const map=new Map();for(const [id,e] of Object.entries(h.entities)){if(!e||e.hidden||e.hidden_by||e.disabled_by)continue;const a=e.area_id||h.devices?.[e.device_id]?.area_id;if(a){if(!map.has(a))map.set(a,[]);map.get(a).push(id);}}entry={devices:h.devices,map};AREA_CACHE.set(h.entities,entry);}return entry.map.get(area)||[];
 }
 function entitiesFor(h,b,e){
   const own=[...asList(e.entities),...asList(e.entity)],mode=e.source||(own.length?'manual':'auto');const exclude=new Set(asList(e.exclude));const area=e.area||b.area;
@@ -136,7 +136,7 @@ function buttonLightIds(h,b,area=b.area){
   const ids=configured.length?configured:areaEntities(h,area).filter(id=>id.startsWith('light.')&&h.states[id]&&!h.entities?.[id]?.entity_category).sort((a,b)=>(h.states[b]?.attributes?.entity_id?.length||0)-(h.states[a]?.attributes?.entity_id?.length||0));
   return [...new Set(ids)].filter(id=>typeof id==='string'&&id.startsWith('light.'));
 }
-const SWITCHABLE_DOMAINS=new Set(['light','switch','fan','input_boolean','automation','humidifier','media_player']);
+const SWITCHABLE_DOMAINS=new Set(['light','switch','fan','input_boolean','automation','humidifier','media_player','group']);
 function switchable(h,id){return typeof id==='string'&&SWITCHABLE_DOMAINS.has(id.split('.')[0])&&['on','off'].includes(h.states[id]?.state);}
 function powerPlan(h,ids){
   const targets=[...new Set(ids)].filter(id=>switchable(h,id));
@@ -355,4 +355,4 @@ function dialogTree(h,b,e){
   }
   return dialogEntries(h,b,e).map(entry=>branch(entry.id,new Set(),entry.id,entry)).filter(Boolean);
 }
-function dialogTreeKey(tree){return JSON.stringify(tree.map(x=>[x.path,x.name,dialogTreeKey(x.children)]));}
+function dialogTreeKey(tree){const key=nodes=>nodes.map(x=>[x.path,x.name,key(x.children)]);return JSON.stringify(key(tree));}

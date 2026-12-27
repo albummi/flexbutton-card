@@ -88,3 +88,9 @@ assert.equal(hierarchy[0].children[1].children.length,1);assert.equal(hierarchy[
 assert.equal(c.dialogTree(nested,{}, {type:'light',entity:'light.g',exclude:['light.a']})[0].children.length,1);
 assert.equal(c.powerPlan(nested,['light.g']).targets[0],'light.g');
 console.log('Group hierarchy, cycle protection and group service semantics passed');
+
+assert.equal(c.powerPlan({states:{'group.room':{state:'on'}}},['group.room']).targets[0],'group.room');
+assert.equal(c.summaryValue([{state:'  '},{state:'22'}],{type:'sensor',text_mode:'average'}),'22');
+const chain={states:{}};for(let i=0;i<30;i++)chain.states['group.n'+i]={state:'on',attributes:{entity_id:i<29?['group.n'+(i+1)]:[]}};
+assert.ok(c.dialogTreeKey(c.dialogTree(chain,{},{type:'power',entity:'group.n0'})).length<20000);
+console.log('Nested group key size and toggle domain safety passed');

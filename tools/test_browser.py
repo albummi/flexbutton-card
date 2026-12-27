@@ -61,7 +61,7 @@ def main():
             group.locator("summary").click()
             assert group.evaluate("(n)=>n.open")
             group.locator(".fb-row button").nth(1).click()
-            assert page.evaluate("window.calls[-1][2].entity_id")=="light.living"
+            assert page.evaluate("window.calls.at(-1)[2].entity_id")=="light.living"
             assert len(page.evaluate("window.calls"))==2
             card.locator("dialog button").first.click()
             card.locator("dialog").wait_for(state="detached")
