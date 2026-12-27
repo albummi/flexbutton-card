@@ -51,13 +51,47 @@ function ensureIds(items,prefix){
 function resizeItems(items,oldG,newG){
   return items.map(item=>({...item,position:{...resizeRect(rect(item.position,oldG),oldG,newG),...(item.position?.mode==='auto'?{mode:'auto'}:{})}}));
 }
-function shapeContains(shape,x,y){
+// Rounded hexagon uses a sampled quadratic corner, shared by renderer and contour tests.
+function hexPoints(rounded=false){
+  const vertices=[[.25,0],[.75,0],[1,.5],[.75,1],[.25,1],[0,.5]];
+  if(!rounded)return vertices;
+  const points=[];const lerp=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+  for(let i=0;i<vertices.length;i++){const v=vertices[i],p=lerp(v,vertices[(i+5)%6],.15),q=lerp(v,vertices[(i+1)%6],.15);
+    for(let j=0;j<=8;j++){const t=j/8;points.push(lerp(lerp(p,v,t),lerp(v,q,t),t));}}
+  return points;
+}
+function shapeContains(shape,x,y,radius=.12){
+  if(x<0||x>1||y<0||y>1)return false;
   if(shape==='circle')return (x-.5)**2+(y-.5)**2<=.25+1e-8;
-  if(shape==='hexagon'||shape==='rounded_hexagon')return x>=Math.abs(y-.5)*.5&&x<=1-Math.abs(y-.5)*.5;
+  if(shape==='hexagon'||shape==='rounded_hexagon'){
+    const points=hexPoints(shape==='rounded_hexagon');
+    return points.every((p,i)=>{const q=points[(i+1)%points.length];return (q[0]-p[0])*(y-p[1])-(q[1]-p[1])*(x-p[0])>=-1e-8;});
+  }
+  if(shape==='rounded_rectangle'||shape==='rounded_square'){
+    const r=clamp(radius,0,.5);const cx=clamp(x,r,1-r),cy=clamp(y,r,1-r);
+    return (x-cx)**2+(y-cy)**2<=r*r+1e-8;
+  }
   return true;
 }
 function cellOutside(shape,p,g){
-  return !shapeContains(shape,(p.x-.5)/g.cols,(p.y-.5)/g.rows);
+  // A cell touching the clipped contour is a warning, not a rejection.
+  return [[0,0],[0,1],[1,0],[1,1]].some(([dx,dy])=>!shapeContains(shape,(p.x-1+dx)/g.cols,(p.y-1+dy)/g.rows));
+}
+function duplicateButton(button,all,templates=[]){
+  const copy=structuredClone(resolveButton(button,templates));delete copy.template_id;
+  copy.id=stableId(all,'button');copy.position={...copy.position,mode:'auto'};
+  const map=new Map();copy.elements=(copy.elements||[]).map((e,i)=>{const id=copy.id+'-element'+(i+1);map.set(e.id,id);return {...e,id};});
+  copy.alarms=(copy.alarms||[]).map((a,i)=>({...a,id:copy.id+'-alarm'+(i+1),...(a.element_id&&map.has(a.element_id)?{element_id:map.get(a.element_id)}:{})}));
+  return copy;
+}
+function resolveAction(b,e,kind){
+  const key=kind+'_action';
+  if(e?.[key])return {action:e[key],element:e};
+  if(b[key])return {action:b[key],element:undefined};
+  if(kind==='tap')return {action:{action:e&&['window','door','openings','lock','switch','cover','battery','offline','power','presence','light','media','nowplaying'].includes(e.type)?'dialog':'more-info'},element:e};
+  if(kind==='double_tap'&&e?.type==='light')return {action:{action:'toggle'},element:e};
+  if(!e&&b.preset==='room'&&kind==='double_tap')return {action:{action:'toggle'},element:undefined};
+  return null;
 }
 function normalizeEditorConfig(c){
   const result=structuredClone(c);result.buttons=ensureIds(result.buttons||[],'button').map(normalizeButton);if(result.templates)result.templates=ensureIds(result.templates,'template').map(normalizeButton);return result;
@@ -101,18 +135,19 @@ function stateValue(s,e){
 function isActive(s,e){
   if(e.type==='offline')return s?.state==='unavailable';if(e.type==='battery')return !!s&&(!validState(s)||s.state==='on'||(numeric(s.state)!==null&&numeric(s.state)<(numeric(e.limit)??10)));
   if(!validState(s))return false;
+  if(e.type==='cover')return s.state!=='closed';if(e.type==='lock')return s.state!=='locked';
   return truthStates.includes(s.state)||['heat','cool','paused','opening','closing','cleaning','returning'].includes(s.state);
 }
 function summaryValue(states,e){
   const values=states.map(s=>stateValue(s,e)).filter(v=>v!==null&&v!==undefined);
   const numbers=values.map(numeric).filter(v=>v!==null);
-  const active=states.filter(s=>isActive(s,e)).length;
-  if(e.text_mode==='count')return active+'/'+states.length;
+  const counted=states.filter(s=>e.type==='battery'||e.type==='offline'?!!s:validState(s));const active=counted.filter(s=>isActive(s,e)).length;
+  if(e.text_mode==='count')return active+'/'+counted.length;
   if(e.text_mode==='active_count')return String(active);
-  if(e.text_mode==='inactive_count')return String(states.length-active);
+  if(e.text_mode==='inactive_count')return String(counted.length-active);
   if(e.text_mode==='custom')return e.text||'';
   if(e.text_mode==='name')return states[0]?.attributes?.friendly_name||'—';
-  if(['window','door','openings','lock','switch','power','presence','battery','offline'].includes(e.type)&&e.text_mode!=='value')return active+'/'+states.length;
+  if(['window','door','openings','lock','switch','power','presence','battery','offline'].includes(e.type)&&e.text_mode!=='value')return active+'/'+counted.length;
   if(e.text_mode==='average'||(!e.text_mode&&numbers.length&&numbers.length===values.length)){return numbers.length?String(Number((numbers.reduce((a,b)=>a+b,0)/numbers.length).toFixed(int(e.decimals,1,0,6)))):'—';}
   return values.length?String(values[0]):'—';
 }
@@ -153,7 +188,7 @@ function resolveButton(b,templates=[]){
 function starter(kind,name){
   const typeMap={room:['temperature','humidity','window','presence','co2','media'],light:['light','brightness','color','power'],heating:['temperature','sensor'],security:['window','door','lock','presence'],energy:['sensor','progress'],media:['media','power'],empty:[]};
   const icons={room:'mdi:sofa',light:'mdi:lightbulb',heating:'mdi:radiator',security:'mdi:shield-home',energy:'mdi:flash',media:'mdi:music',empty:'mdi:home'};
-  return {name,icon:icons[kind]||icons.empty,grid:{cols:10,rows:10},elements:[{id:'name',type:'name',position:{x:1,y:9,w:10,h:2}},...(typeMap[kind]||[]).map((type,i)=>({id:'element'+(i+1),type,position:{x:1+(i%2)*5,y:1+Math.floor(i/2)*2,w:5,h:2}}))]};
+  return {name,preset:kind,icon:icons[kind]||icons.empty,grid:{cols:10,rows:10},...(kind==='room'?{tap_action:{action:'dialog'},double_tap_action:{action:'toggle'}}:{}),elements:[{id:'name',type:'name',position:{x:1,y:9,w:10,h:2}},...(typeMap[kind]||[]).map((type,i)=>({id:'element'+(i+1),type,position:{x:1+(i%2)*5,y:1+Math.floor(i/2)*2,w:5,h:2}}))]};
 }
 function validateButtonImport(b){
   if(!b||typeof b!=='object'||Array.isArray(b))throw Error('invalid_import');
@@ -161,7 +196,7 @@ function validateButtonImport(b){
   for(const [key,max] of Object.entries(limits))if(b[key]!==undefined&&(!Array.isArray(b[key])||b[key].length>max||b[key].some(e=>!e||typeof e!=='object'||Array.isArray(e))))throw Error('invalid_import');
   if(b.grid!==undefined&&(!b.grid||typeof b.grid!=='object'||['cols','rows'].some(k=>b.grid[k]!==undefined&&(!Number.isInteger(b.grid[k])||b.grid[k]<1||b.grid[k]>20))))throw Error('invalid_import');
   if(b.template_id)throw Error('import_unresolved_template');
-  const seen=new Set();for(const e of b.elements||[]){if(typeof e.id==='string'&&seen.has(e.id))throw Error('invalid_import');seen.add(e.id);}
+  const seen=new Set();for(const e of b.elements||[]){if(typeof e.id==='string'){if(seen.has(e.id))throw Error('invalid_import');seen.add(e.id);}}
   return normalizeButton(structuredClone(b));
 }
 function exportObject(kind,b){return JSON.stringify({schema:1,kind,data:b},null,2);}

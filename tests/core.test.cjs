@@ -1,5 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const c=vm.createContext({structuredClone});vm.runInContext(fs.readFileSync('src/core.js','utf8')+'\nObject.assign(globalThis,{grid,rect,layout,resizeRect,lightAppearance,resizeItems,stableId,ensureIds,cellOutside,conditionActive,summaryValue,entitiesFor,activeAlarms,alarmText,resolveButton,starter,outerLayout,matchingStyle,exportObject,importObject,migrateRoomPilot,dialogEntries,alarmPlan});',c);
+const c=vm.createContext({structuredClone});vm.runInContext(fs.readFileSync('src/core.js','utf8')+'\nObject.assign(globalThis,{grid,rect,layout,resizeRect,lightAppearance,resizeItems,stableId,ensureIds,cellOutside,conditionActive,summaryValue,entitiesFor,activeAlarms,alarmText,resolveButton,starter,outerLayout,matchingStyle,exportObject,importObject,migrateRoomPilot,dialogEntries,alarmPlan,duplicateButton,resolveAction,shapeContains,hexPoints});',c);
 const g=c.grid({cols:3,rows:2});const l=c.layout([{id:'fixed',position:{x:2,y:1,w:2,h:1}},{id:'overlap',position:{x:2,y:1}},{id:'auto',position:{mode:'auto'}}],g);assert.equal(l.collisions.length,1);assert.equal(l.positions.get('auto').x,1);assert.equal(l.positions.get('auto').y,1);
 const p=c.resizeRect({x:3,y:3,w:2,h:2},{cols:10,rows:10},{cols:20,rows:20});assert.equal(p.x,5);assert.equal(p.w,4);
 const s=[{state:'on',attributes:{brightness:128,rgb_color:[255,0,0]}},{state:'off',attributes:{}}];assert.equal(c.lightAppearance(s).color,'rgb(255,0,0)');assert.ok(c.lightAppearance(s).opacity<.4);assert.equal(c.lightAppearance(s,{follow_brightness:false}).opacity,1);assert.equal(c.lightAppearance(s,{follow_color:false,color:'blue'}).color,'blue');assert.equal(c.lightAppearance([{state:'unavailable'}]).opacity,1);assert.equal(c.lightAppearance([{state:'off'}]).opacity,.15);
@@ -47,3 +47,16 @@ const plan=c.alarmPlan([{priority:3,target:'button',show:'card_icon',position:{x
 assert.equal(plan.surface.get('button').priority,3);assert.equal(plan.messages.length,2);
 assert.equal(c.dialogEntries(sample,{area:'room'},{type:'window'})[0].id,'binary_sensor.win');
 console.log('Dialog, alarm plan and migration checks passed');
+
+assert.equal(c.shapeContains('hexagon',.1,.5),true);
+assert.equal(c.shapeContains('hexagon',.1,.05),false);
+assert.equal(c.shapeContains('rounded_hexagon',.25,0),false);
+assert.ok(c.hexPoints(true).length>6);
+const original={id:'a',elements:[{id:'one',type:'text'}],alarms:[{id:'warning',target:'element',element_id:'one'}]};
+const duplicate=c.duplicateButton(original,[original]);assert.notEqual(duplicate.id,original.id);assert.notEqual(duplicate.elements[0].id,'one');assert.equal(duplicate.alarms[0].element_id,duplicate.elements[0].id);assert.equal(original.alarms[0].element_id,'one');
+const parent={tap_action:{action:'toggle'},entity:'light.a'};const child={type:'sensor',entity:'sensor.b'};
+assert.equal(c.resolveAction(parent,child,'tap').element,undefined);
+assert.equal(c.resolveAction(parent,{...child,tap_action:{action:'none'}},'tap').action.action,'none');
+assert.equal(c.resolveAction({}, {type:'light'},'double_tap').action.action,'toggle');
+assert.equal(c.summaryValue([{state:'on'},{state:'unavailable'}],{type:'switch'}),'1/1');
+console.log('Shape, duplication, inheritance and valid-state checks passed');

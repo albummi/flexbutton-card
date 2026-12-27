@@ -24,6 +24,19 @@ def main():
             assert not card.locator("dialog").count()
             page.evaluate("window.mockHass={...window.mockHass,states:{...window.mockHass.states,'sensor.humidity':{state:'40',attributes:{unit_of_measurement:'%'}}}};window.card.hass=window.mockHass")
             assert not card.locator(".tile").nth(2).evaluate("(n)=>n.classList.contains('alarm-active')")
+            page.evaluate("""() => {
+                const b={id:'single',name:'Single',entity:'switch.pump',shape:'circle',tap_action:{action:'toggle'},position:{x:1,y:1,w:4,h:2},elements:[{id:'text',type:'text',text:'Inherited action',position:{x:3,y:4,w:6,h:3}}]};
+                window.calls=[];window.card.setConfig({grid:{cols:4,rows:2},buttons:[b]});
+            }""")
+            tile=card.locator(".tile")
+            dimensions=tile.bounding_box()
+            assert abs(dimensions["width"]-dimensions["height"])<=1.5,dimensions
+            tile.locator(".item").click()
+            assert page.evaluate("window.calls")[-1][2]["entity_id"]=="switch.pump"
+            assert len(page.evaluate("window.calls"))==1
+            page.evaluate("window.card.setConfig({...window.card.config,editor_preview:true});window.calls=[]")
+            tile.locator(".item").click()
+            assert len(page.evaluate("window.calls"))==0
             assert not errors,errors
             page.close()
         for lang in ("en","de","es","it"):
