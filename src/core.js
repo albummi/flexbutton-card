@@ -77,7 +77,7 @@ const kindMatch=(id,s,type)=>{
   case 'co2':return c==='carbon_dioxide';case 'openings':return d==='binary_sensor'&&['door','window','opening','garage_door'].includes(c);case 'window':return d==='binary_sensor'&&c==='window';
   case 'door':return d==='binary_sensor'&&['door','opening','garage_door'].includes(c);
   case 'lock':case 'switch':case 'cover':return d===type;case 'battery':return c==='battery';
-  case 'media':return d==='media_player';case 'presence':return d==='person'||(d==='binary_sensor'&&['presence','occupancy'].includes(c));case 'offline':return true;default:return false;}
+  case 'media':case 'nowplaying':return d==='media_player';case 'presence':return d==='person'||(d==='binary_sensor'&&['presence','occupancy'].includes(c));case 'offline':return true;default:return false;}
 };
 const AREA_CACHE=new WeakMap();
 function areaEntities(h,area){
@@ -86,7 +86,7 @@ function areaEntities(h,area){
 }
 function entitiesFor(h,b,e){
   const own=[...asList(e.entities),...asList(e.entity)],mode=e.source||(own.length?'manual':'auto');const exclude=new Set(asList(e.exclude));const area=e.area||b.area;
-  const auto=areaEntities(h,area).filter(id=>kindMatch(id,h.states[id],e.type));
+  let auto=areaEntities(h,area).filter(id=>kindMatch(id,h.states[id],e.type));if(e.type==='power')auto=auto.sort((a,b)=>(h.states[b]?.attributes?.entity_id?.length||0)-(h.states[a]?.attributes?.entity_id?.length||0)).slice(0,1);
   const ids=mode==='manual'?own:[...asList(e.include),...auto];return [...new Set(ids)].filter(id=>!exclude.has(id)&&typeof id==='string'&&id.includes('.'));
 }
 function stateValue(s,e){
@@ -99,7 +99,7 @@ function stateValue(s,e){
   return s.state;
 }
 function isActive(s,e){
-  if(e.type==='offline')return s?.state==='unavailable';if(e.type==='battery')return s?.state==='unavailable'||(validState(s)&&(s.state==='on'||(numeric(s.state)!==null&&numeric(s.state)<(numeric(e.limit)??10))));
+  if(e.type==='offline')return s?.state==='unavailable';if(e.type==='battery')return !!s&&(!validState(s)||s.state==='on'||(numeric(s.state)!==null&&numeric(s.state)<(numeric(e.limit)??10)));
   if(!validState(s))return false;
   return truthStates.includes(s.state)||['heat','cool','paused','opening','closing','cleaning','returning'].includes(s.state);
 }
@@ -119,11 +119,19 @@ function summaryValue(states,e){
 function conditionActive(s,c={}){
   if(!validState(s))return false;let raw=c.attribute?s.attributes?.[c.attribute]:s.state;
   if(c.attribute==='volume_level'&&numeric(raw)!==null)raw=numeric(raw)*100;
-  const n=numeric(raw),v=numeric(c.value),a=numeric(c.from),b=numeric(c.to);
-  switch(c.trigger||'true'){case 'above':return n!==null&&v!==null&&n>v;case 'below':return n!==null&&v!==null&&n<v;case 'outside':return n!==null&&a!==null&&b!==null&&(n<Math.min(a,b)||n>Math.max(a,b));case 'false':return falseStates.includes(String(raw));case 'equals':return String(raw)===String(c.value);default:return truthStates.includes(String(raw));}
+  if(raw===undefined||raw===null)return false;const n=numeric(raw),v=numeric(c.value),a=numeric(c.from),b=numeric(c.to);
+  switch(c.trigger||'true'){case 'above':return n!==null&&v!==null&&n>v;case 'below':return n!==null&&v!==null&&n<v;case 'outside':return n!==null&&a!==null&&b!==null&&(n<Math.min(a,b)||n>Math.max(a,b));case 'false':return falseStates.includes(String(raw).toLowerCase());case 'equals':return String(raw)===String(c.value);default:return truthStates.includes(String(raw).toLowerCase());}
 }
 function displayVisible(h,c,states){switch(c.visibility){case 'hidden':return false;case 'active':return states.some(s=>isActive(s,c));case 'condition':return conditionActive(h.states[c.condition?.entity],c.condition);default:return true;}}
-function alarmText(h,a){const s=h.states[a.entity];const value=a.attribute?s?.attributes?.[a.attribute]:s?.state;return String(a.text||'{name}: {value}').replace(/\{([^{}]+)\}/g,(all,k)=>{if(k==='value')return String(value??'—');if(k==='limit')return String(a.value??'—');if(k==='name')return s?.attributes?.friendly_name||a.entity||'—';const [id,attr]=k.split('|');const target=h.states[id];return String((attr?target?.attributes?.[attr]:target?.state)??'—');});}
+function alarmText(h,a){
+  const s=h.states[a.entity];
+  const format=(st)=>{if(!st)return '—';try{if(typeof h.formatEntityState==='function')return h.formatEntityState(st);}catch(_){}return st.state;};
+  let value=a.attribute?s?.attributes?.[a.attribute]:format(s);
+  if(a.attribute==='volume_level'&&numeric(value)!==null)value=Math.round(numeric(value)*1000)/10;
+  else if(a.attribute&&typeof value==='number')value=Math.round(value*10)/10;
+  const limit=a.trigger==='outside'?[a.from??'',a.to??''].join('–'):a.value??'—';
+  return String(a.text||'{name}: {value}').replace(/\{([^{}]+)\}/g,(all,k)=>{if(k==='value')return String(value??'—');if(k==='limit')return String(limit);if(k==='name')return s?.attributes?.friendly_name||a.entity||'—';const [id,attr]=k.split('|');const target=h.states[id];return String((attr?target?.attributes?.[attr]:format(target))??'—');});
+}
 function activeAlarms(h,alarms){return (alarms||[]).filter(a=>conditionActive(h.states[a.entity],a)).sort((a,b)=>(numeric(b.priority)??0)-(numeric(a.priority)??0));}
 
 /* Config schema and reusable templates. Local fields override the shared template.
@@ -185,7 +193,7 @@ function matchingStyle(h,rules){
 }
 function migrateRoomPilot(c){
   if(!c||typeof c!=='object'||Array.isArray(c)||!['custom:roompilot-card','roompilot-card'].includes(c.type))throw Error('invalid_import');
-  const map={temp:'temperature',humidity:'humidity',co2:'co2',openings:'window',locks:'lock',switches:'switch',covers:'cover',batteries:'battery',offline:'offline',media:'media',nowplaying:'media',presence:'presence',light:'light',power:'power'};
+  const map={temp:'temperature',humidity:'humidity',co2:'co2',openings:'window',locks:'lock',switches:'switch',covers:'cover',batteries:'battery',offline:'offline',media:'media',nowplaying:'nowplaying',presence:'presence',light:'light',power:'power'};
   const recognized=new Set(['type','name','area','icon','layout_order','layout_rows','power_confirm']);
   const b={name:c.name||'',area:c.area,icon:c.icon||'mdi:home',grid:{cols:10,rows:10},elements:[{id:'name',type:'name',position:{x:1,y:9,w:10,h:2}}],main:{},migration:{unmapped:[],notes:[]}};
   const textModes={title:'name',entity:'other_entity',manual:'custom',count_of:'count',count_on:'active_count',count_off:'inactive_count',value:'value'};
@@ -204,8 +212,49 @@ function migrateRoomPilot(c){
   }
   for(const k of ['tap_action','double_tap_action','hold_action']){if(c[k]!==undefined){recognized.add(k);b[k]=structuredClone(c[k]);}}
   // Preserve all unconverted fields explicitly rather than silently dropping them.
+  for(const [kind,prefix,count] of [['buttons','btn',5],['alarms','alarm',5]]){
+    const records=Array.isArray(c[kind])?c[kind]:[];if(Array.isArray(c[kind]))recognized.add(kind);
+    for(let i=1;i<=count;i++){const record={...(records[i-1]||{})};for(const k of Object.keys(c))if(k.startsWith(prefix+i+'_')){record[k.slice((prefix+i+'_').length)]=structuredClone(c[k]);recognized.add(k);}
+      if(!Object.keys(record).length)continue;
+      if(kind==='buttons'){const e={...record,id:'custom'+i,type:'icon',position:{mode:'auto',w:5,h:2}};if(record.display)e.display=displayModes[record.display]||record.display;if(record.text_mode)e.text_mode=textModes[record.text_mode]||record.text_mode;b.elements.push(e);}
+      else{b.alarms=[...(b.alarms||[]),{...record,id:'alarm'+i,target:'button',position:{mode:'fixed',x:1,y:7,w:10,h:2}}];}
+    }
+    if(records.length>count)b.migration.notes.push(kind+': extra records beyond RoomPilot supported limit preserved in original');
+  }
   b.migration.unmapped=Object.keys(c).filter(k=>!recognized.has(k)).sort();
   b.migration.original=structuredClone(c);
-  b.migration.notes=['Review converted positions and verify all unmapped fields before use.'];
+  b.migration.notes.push('Review converted positions and verify all unmapped fields before use.');
   return b;
+}
+
+function dialogEntries(h,b,e){
+  const ids=entitiesFor(h,b,e).filter(id=>h.states[id]);const exclude=new Set(asList(e.exclude));const seen=new Set();
+  let entries=ids.map(id=>({id,state:h.states[id],name:h.states[id]?.attributes?.friendly_name||id}));
+  if(e.type==='offline'){
+    if((e.source||(asList(e.entities).length||e.entity?'manual':'auto'))==='manual')entries=entries.filter(x=>x.state.state==='unavailable');
+    else{const included=new Set(asList(e.include));const area=areaEntities(h,e.area||b.area);const groups=new Map();
+      for(const id of area){const device=h.entities?.[id]?.device_id;if(!device)continue;if(!groups.has(device))groups.set(device,[]);groups.get(device).push(id);}
+      entries=[];for(const [device,list] of groups){const existing=list.filter(id=>h.states[id]);if(list.some(id=>exclude.has(id))||!existing.length||!existing.every(id=>h.states[id].state==='unavailable'))continue;
+        existing.forEach(id=>seen.add(id));const id=existing[0];entries.push({id,state:h.states[id],name:h.devices?.[device]?.name_by_user||h.devices?.[device]?.name||h.states[id]?.attributes?.friendly_name||id});}
+      for(const id of included)if(!exclude.has(id)&&!seen.has(id)&&h.states[id]?.state==='unavailable')entries.push({id,state:h.states[id],name:h.states[id].attributes?.friendly_name||id});}
+  }
+  const order=e.sort||(e.type==='battery'?'level':e.type==='offline'?'recent':'manual');
+  const level=x=>validState(x.state)?(x.id.startsWith('binary_sensor.')?(x.state.state==='on'?0:100):numeric(x.state.state)??-1):-1;
+  const recent=x=>Date.parse(x.state.last_changed)||0;
+  if(order==='alpha')entries.sort((a,b)=>a.name.localeCompare(b.name,h.language||'en'));
+  if(order==='state')entries.sort((a,b)=>Number(isActive(b.state,e))-Number(isActive(a.state,e)));
+  if(order==='recent')entries.sort((a,b)=>recent(b)-recent(a));
+  if(order==='level')entries.sort((a,b)=>level(a)-level(b));
+  return entries;
+}
+function alarmPlan(alarms,targetKey,gridSize){
+  const surface=new Map(),messages=[],occupied=new Map();
+  for(const a of alarms){const target=targetKey(a),show=a.show||'card';if(show.includes('card')&&!surface.has(target))surface.set(target,a);
+    if(!show.includes('icon')&&!show.includes('text'))continue;
+    const pos=rect(a.position||{x:1,y:1,w:gridSize.cols,h:Math.min(2,gridSize.rows)},gridSize);const features=[];
+    for(const f of ['icon','text'])if(show.includes(f)&&cells(pos).every(k=>!occupied.get(k)?.has(f)))features.push(f);
+    if(!features.length)continue;
+    for(const k of cells(pos)){if(!occupied.has(k))occupied.set(k,new Set());for(const f of features)occupied.get(k).add(f);}
+    messages.push({alarm:a,position:pos,features});
+  }return {surface,messages};
 }

@@ -2,6 +2,8 @@
 
 ## 0.0.4-dev
 
+- Expand live device dialogs, confirmation and timeout, alarm presentation and migration, multi-entity pickers, light source and main icon controls.
+
 - Add shared templates and starter presets, validated JSON import/export, conservative RoomPilot migration, responsive collision-free placement, visibility conditions, state rules and animations, independent background, scaling, and optional native pickers.
 - Extend core assertions; pending complete feature parity and acceptance.
 

@@ -1,5 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const c=vm.createContext({structuredClone});vm.runInContext(fs.readFileSync('src/core.js','utf8')+'\nObject.assign(globalThis,{grid,rect,layout,resizeRect,lightAppearance,resizeItems,stableId,ensureIds,cellOutside,conditionActive,summaryValue,entitiesFor,activeAlarms,alarmText,resolveButton,starter,outerLayout,matchingStyle,exportObject,importObject,migrateRoomPilot});',c);
+const c=vm.createContext({structuredClone});vm.runInContext(fs.readFileSync('src/core.js','utf8')+'\nObject.assign(globalThis,{grid,rect,layout,resizeRect,lightAppearance,resizeItems,stableId,ensureIds,cellOutside,conditionActive,summaryValue,entitiesFor,activeAlarms,alarmText,resolveButton,starter,outerLayout,matchingStyle,exportObject,importObject,migrateRoomPilot,dialogEntries,alarmPlan});',c);
 const g=c.grid({cols:3,rows:2});const l=c.layout([{id:'fixed',position:{x:2,y:1,w:2,h:1}},{id:'overlap',position:{x:2,y:1}},{id:'auto',position:{mode:'auto'}}],g);assert.equal(l.collisions.length,1);assert.equal(l.positions.get('auto').x,1);assert.equal(l.positions.get('auto').y,1);
 const p=c.resizeRect({x:3,y:3,w:2,h:2},{cols:10,rows:10},{cols:20,rows:20});assert.equal(p.x,5);assert.equal(p.w,4);
 const s=[{state:'on',attributes:{brightness:128,rgb_color:[255,0,0]}},{state:'off',attributes:{}}];assert.equal(c.lightAppearance(s).color,'rgb(255,0,0)');assert.ok(c.lightAppearance(s).opacity<.4);assert.equal(c.lightAppearance(s,{follow_brightness:false}).opacity,1);assert.equal(c.lightAppearance(s,{follow_color:false,color:'blue'}).color,'blue');assert.equal(c.lightAppearance([{state:'unavailable'}]).opacity,1);assert.equal(c.lightAppearance([{state:'off'}]).opacity,.15);
@@ -39,3 +39,11 @@ const migrated=c.migrateRoomPilot({type:'custom:roompilot-card',area:'kitchen',t
 assert.equal(migrated.elements.find(e=>e.id==='temp').text_mode,'name');
 assert.ok(migrated.migration.unmapped.includes('future_setting'));
 console.log('Template, migration, style and responsive layout checks passed');
+
+const mp=c.migrateRoomPilot({type:'custom:roompilot-card',buttons:[{icon:'mdi:lightbulb',tap_action:{action:'toggle'}}],alarms:[{entity:'sensor.a',trigger:'above',value:20,text:'Hot'}]});
+assert.equal(mp.elements.find(e=>e.id==='custom1').tap_action.action,'toggle');assert.equal(mp.alarms[0].entity,'sensor.a');
+assert.equal(c.alarmText(sample,{entity:'sensor.a',trigger:'outside',from:10,to:30,text:'{limit}'}),'10–30');
+const plan=c.alarmPlan([{priority:3,target:'button',show:'card_icon',position:{x:1,y:1,w:2,h:2}},{priority:2,target:'button',show:'card_text',position:{x:1,y:1,w:2,h:2}},{priority:1,target:'button',show:'icon',position:{x:1,y:1,w:2,h:2}}],a=>a.target,{cols:4,rows:4});
+assert.equal(plan.surface.get('button').priority,3);assert.equal(plan.messages.length,2);
+assert.equal(c.dialogEntries(sample,{area:'room'},{type:'window'})[0].id,'binary_sensor.win');
+console.log('Dialog, alarm plan and migration checks passed');
