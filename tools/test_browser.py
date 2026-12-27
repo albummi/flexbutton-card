@@ -20,6 +20,7 @@ def main():
             assert card.locator("dialog").is_visible()
             assert len(page.evaluate("window.calls"))==1
             card.locator("dialog button").first.click()
+            card.locator("dialog").wait_for(state="detached")
             assert not card.locator("dialog").count()
             page.evaluate("window.mockHass={...window.mockHass,states:{...window.mockHass.states,'sensor.humidity':{state:'40',attributes:{unit_of_measurement:'%'}}}};window.card.hass=window.mockHass")
             assert not card.locator(".tile").nth(2).evaluate("(n)=>n.classList.contains('alarm-active')")
