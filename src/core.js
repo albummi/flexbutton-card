@@ -237,7 +237,7 @@ function starter(kind,name){
   const icons={room:'mdi:sofa',light:'mdi:lightbulb',heating:'mdi:radiator',security:'mdi:shield-home',energy:'mdi:flash',media:'mdi:music',empty:'mdi:home'};
   const elements=kind==='empty'?[]:[{id:'name',type:'name',position:{x:1,y:9,w:10,h:2}}];
   for(const [i,type] of (typeMap[kind]||[]).entries()){
-    const e={id:'element'+(i+1),type,position:{x:1+(i%2)*5,y:1+Math.floor(i/2)*2,w:5,h:2}};
+    const e={id:'element'+(i+1),type,position:{x:1+(i%2)*(kind==='room'?4:5),y:1+Math.floor(i/2)*2,w:kind==='room'?4:5,h:2}};
     if(kind==='room'){
       if(['openings','presence','nowplaying'].includes(type))e.visibility='active';
       if(type==='humidity'){e.visibility='condition';e.condition={trigger:'above',value:55};e.rules=[{trigger:'above',value:55,color:'var(--error-color,#e34c4c)',priority:1},{trigger:'above',value:70,color:'var(--error-color,#e34c4c)',animation:'pulse',priority:2}];}
@@ -438,4 +438,12 @@ function newButtonPlacement(config,kind,name){
   const position=placed.get(id);if(!position)return null;
   const rows=Math.max(g.rows,...[...placed.values()].map(p=>p.y+p.h-1));if(rows>20)return null;
   return {item,grid:{cols:g.cols,rows}};
+}
+
+function newElementPlacement(elements,g,type){
+  if(elements.length>=50)return null;
+  const item={id:stableId(elements,'element'),type,position:{mode:'auto',w:Math.min(2,g.cols),h:1}};
+  const position=layout([...elements,item],g).positions.get(item.id);
+  if(!position)return null;
+  return item;
 }

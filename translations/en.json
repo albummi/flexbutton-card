@@ -305,5 +305,6 @@
   "add_element": "Add element",
   "inner_element_hint": "Add an element inside this button’s grid.",
   "delete_button_confirm": "Delete this button?",
-  "grid_full": "The card grid has no space left. Reduce button sizes or increase the grid."
+  "grid_full": "The card grid has no space left. Reduce button sizes or increase the grid.",
+  "inner_grid_full": "No free cells in this button. Open Position to resize or rearrange the elements."
 }

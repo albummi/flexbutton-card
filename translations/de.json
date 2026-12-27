@@ -305,5 +305,6 @@
   "add_element": "Element hinzufügen",
   "inner_element_hint": "Füge ein Element innerhalb des Rasters dieses Buttons hinzu.",
   "delete_button_confirm": "Diesen Button löschen?",
-  "grid_full": "Das Kartenraster ist voll. Verkleinere Buttons oder vergrößere das Raster."
+  "grid_full": "Das Kartenraster ist voll. Verkleinere Buttons oder vergrößere das Raster.",
+  "inner_grid_full": "In diesem Button sind keine passenden Rasterzellen frei. Verkleinere oder verschiebe Elemente unter Position."
 }

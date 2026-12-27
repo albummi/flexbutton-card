@@ -305,5 +305,6 @@
   "add_element": "Añadir elemento",
   "inner_element_hint": "Añade un elemento dentro de la cuadrícula de este botón.",
   "delete_button_confirm": "¿Eliminar este botón?",
-  "grid_full": "La cuadrícula está llena. Reduce el tamaño de los botones o amplía la cuadrícula."
+  "grid_full": "La cuadrícula está llena. Reduce el tamaño de los botones o amplía la cuadrícula.",
+  "inner_grid_full": "No hay celdas libres en este botón. Abre Posición para redimensionar o mover los elementos."
 }

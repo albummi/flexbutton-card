@@ -29,6 +29,10 @@ def main():
             ed.get_by_role("button",name="Element hinzufügen",exact=True).click()
             assert page.evaluate("window.editor.config.buttons.length")==before
             assert page.evaluate("window.editor.selected().elements.length")==old+1
+            assert ed.locator("flexbutton-card .tile").count()==1
+            # The added element must actually be rendered inside the preview tile.
+            assert ed.locator("flexbutton-card .tile .inner .item").count()==old+1
+            page.screenshot(path=str(ROOT/"docs/screenshots/mobile-button-"+engine+".png"))
             ed.get_by_role("button",name="← Alle Buttons",exact=True).click()
             assert ed.locator(".fb-button-edit").count()==5
             # Verify real CSS geometry, not only configured grid-area strings.
