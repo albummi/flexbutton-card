@@ -65,6 +65,18 @@ def main():
             assert len(page.evaluate("window.calls"))==2
             card.locator("dialog button").first.click()
             card.locator("dialog").wait_for(state="detached")
+            page.evaluate("""() => {
+                const b={id:'rules',name:'Rules',position:{x:1,y:1,w:4,h:2},elements:[{id:'humidity',type:'humidity',entity:'sensor.humidity',visibility:'condition',condition:{trigger:'above',value:55},rules:[{trigger:'above',value:70,animation:'pulse',color:'red'}],position:{x:1,y:1,w:10,h:5}}]};
+                window.mockHass={...window.mockHass,states:{...window.mockHass.states,'sensor.humidity':{state:'74',attributes:{unit_of_measurement:'%'}}}};window.card.hass=window.mockHass;
+                window.card.setConfig({grid:{cols:4,rows:2},buttons:[b]});window.calls=[];
+            }""")
+            item=card.locator(".item")
+            assert item.is_visible()
+            assert item.evaluate("(n)=>n.classList.contains('fb-state-pulse')")
+            page.evaluate("window.mockHass={...window.mockHass,states:{...window.mockHass.states,'sensor.humidity':{state:'55',attributes:{unit_of_measurement:'%'}}}};window.card.hass=window.mockHass")
+            assert not item.is_visible()
+            assert not item.evaluate("(n)=>n.classList.contains('fb-state-pulse')")
+            assert len(page.evaluate("window.calls"))==0
             assert not errors,errors
             page.close()
         for lang in ("en","de","es","it"):

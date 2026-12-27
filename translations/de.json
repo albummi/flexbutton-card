@@ -242,5 +242,9 @@
   "open_entity_list": "Entitätenliste öffnen",
   "battery_limit": "Batterie-Warngrenze (%)",
   "group_members": "Gruppenmitglieder",
-  "groups_expanded": "Gruppen standardmäßig aufklappen"
+  "groups_expanded": "Gruppen standardmäßig aufklappen",
+  "at_least": "Mindestens",
+  "at_most": "Höchstens",
+  "inside": "Innerhalb des Bereichs",
+  "own_condition_hint": "Entität leer lassen, um die eigenen Zustände des Buttons oder Elements zu verwenden (numerische Werte werden gemittelt)."
 }

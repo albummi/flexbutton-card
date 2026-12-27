@@ -1,5 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const c=vm.createContext({structuredClone});vm.runInContext(fs.readFileSync('src/core.js','utf8')+'\nObject.assign(globalThis,{grid,rect,layout,resizeRect,lightAppearance,resizeItems,stableId,ensureIds,cellOutside,conditionActive,summaryValue,entitiesFor,activeAlarms,alarmText,resolveButton,starter,outerLayout,matchingStyle,exportObject,importObject,migrateRoomPilot,dialogEntries,alarmPlan,duplicateButton,resolveAction,shapeContains,hexPoints,resizeAlarmPositions,linkTemplate,restoreTemplateBackup,buttonLightIds,powerPlan,compatibleLight,lightTemperatureRange,dialogTree,dialogTreeKey});',c);
+const c=vm.createContext({structuredClone});vm.runInContext(fs.readFileSync('src/core.js','utf8')+'\nObject.assign(globalThis,{grid,rect,layout,resizeRect,lightAppearance,resizeItems,stableId,ensureIds,cellOutside,conditionActive,summaryValue,entitiesFor,activeAlarms,alarmText,resolveButton,starter,outerLayout,matchingStyle,exportObject,importObject,migrateRoomPilot,dialogEntries,alarmPlan,duplicateButton,resolveAction,shapeContains,hexPoints,resizeAlarmPositions,linkTemplate,restoreTemplateBackup,buttonLightIds,powerPlan,compatibleLight,lightTemperatureRange,dialogTree,dialogTreeKey,ownCondition,displayVisible});',c);
 const g=c.grid({cols:3,rows:2});const l=c.layout([{id:'fixed',position:{x:2,y:1,w:2,h:1}},{id:'overlap',position:{x:2,y:1}},{id:'auto',position:{mode:'auto'}}],g);assert.equal(l.collisions.length,1);assert.equal(l.positions.get('auto').x,1);assert.equal(l.positions.get('auto').y,1);
 const p=c.resizeRect({x:3,y:3,w:2,h:2},{cols:10,rows:10},{cols:20,rows:20});assert.equal(p.x,5);assert.equal(p.w,4);
 const s=[{state:'on',attributes:{brightness:128,rgb_color:[255,0,0]}},{state:'off',attributes:{}}];assert.equal(c.lightAppearance(s).color,'rgb(255,0,0)');assert.ok(c.lightAppearance(s).opacity<.4);assert.equal(c.lightAppearance(s,{follow_brightness:false}).opacity,1);assert.equal(c.lightAppearance(s,{follow_color:false,color:'blue'}).color,'blue');assert.equal(c.lightAppearance([{state:'unavailable'}]).opacity,1);assert.equal(c.lightAppearance([{state:'off'}]).opacity,.15);
@@ -94,3 +94,15 @@ assert.equal(c.summaryValue([{state:'  '},{state:'22'}],{type:'sensor',text_mode
 const chain={states:{}};for(let i=0;i<30;i++)chain.states['group.n'+i]={state:'on',attributes:{entity_id:i<29?['group.n'+(i+1)]:[]}};
 assert.ok(c.dialogTreeKey(c.dialogTree(chain,{},{type:'power',entity:'group.n0'})).length<20000);
 console.log('Nested group key size and toggle domain safety passed');
+
+const room=c.starter('room','Living'),humidity=room.elements.find(x=>x.type==='humidity'),co2=room.elements.find(x=>x.type==='co2');
+assert.equal(c.displayVisible({states:{}},humidity,[{state:'55'}]),false);
+assert.equal(c.displayVisible({states:{}},humidity,[{state:'56'},{state:'unknown'}]),true);
+assert.equal(c.matchingStyle({states:{}},humidity.rules,[{state:'70'}],humidity).animation,undefined);
+assert.equal(c.matchingStyle({states:{}},humidity.rules,[{state:'72'},{state:'74'}],humidity).animation,'pulse');
+assert.equal(c.displayVisible({states:{}},co2,[{state:'1000'}]),true);
+assert.equal(c.ownCondition({states:{}},{trigger:'inside',from:10,to:30},[{state:'20'}]),true);
+assert.equal(c.ownCondition({states:{}},{trigger:'above',value:20},[{state:'heat',attributes:{current_temperature:23}}],{type:'temperature'}),true);
+assert.equal(c.ownCondition({states:{}},{trigger:'above',value:0},[{state:'unknown'}]),false);
+assert.equal(c.matchingStyle({states:{'sensor.a':{state:'10'}}},[{entity:'sensor.a',trigger:'above',value:20,color:'red'}],[{state:'30'}]).color,undefined);
+console.log('Historical room preset, conditional averages and inclusive ranges passed');

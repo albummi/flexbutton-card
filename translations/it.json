@@ -242,5 +242,9 @@
   "open_entity_list": "Apri elenco entità",
   "battery_limit": "Soglia batteria scarica (%)",
   "group_members": "Membri del gruppo",
-  "groups_expanded": "Espandi gruppi per impostazione predefinita"
+  "groups_expanded": "Espandi gruppi per impostazione predefinita",
+  "at_least": "Almeno",
+  "at_most": "Al massimo",
+  "inside": "Dentro l'intervallo",
+  "own_condition_hint": "Lascia vuota l'entità per usare gli stati del pulsante o elemento (media dei valori numerici)."
 }

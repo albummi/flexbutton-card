@@ -190,9 +190,21 @@ function conditionActive(s,c={}){
   if(!validState(s))return false;let raw=c.attribute?s.attributes?.[c.attribute]:s.state;
   if(c.attribute==='volume_level'&&numeric(raw)!==null)raw=numeric(raw)*100;
   if(raw===undefined||raw===null)return false;const n=numeric(raw),v=numeric(c.value),a=numeric(c.from),b=numeric(c.to);
-  switch(c.trigger||'true'){case 'above':return n!==null&&v!==null&&n>v;case 'below':return n!==null&&v!==null&&n<v;case 'outside':return n!==null&&a!==null&&b!==null&&(n<Math.min(a,b)||n>Math.max(a,b));case 'false':return falseStates.includes(String(raw).toLowerCase());case 'equals':return String(raw)===String(c.value);default:return truthStates.includes(String(raw).toLowerCase());}
+  switch(c.trigger||'true'){case 'above':return n!==null&&v!==null&&n>v;case 'below':return n!==null&&v!==null&&n<v;case 'at_least':return n!==null&&v!==null&&n>=v;case 'at_most':return n!==null&&v!==null&&n<=v;case 'inside':return n!==null&&a!==null&&b!==null&&n>=Math.min(a,b)&&n<=Math.max(a,b);case 'outside':return n!==null&&a!==null&&b!==null&&(n<Math.min(a,b)||n>Math.max(a,b));case 'false':return falseStates.includes(String(raw).toLowerCase());case 'equals':return String(raw)===String(c.value);default:return truthStates.includes(String(raw).toLowerCase());}
 }
-function displayVisible(h,c,states){switch(c.visibility){case 'hidden':return false;case 'active':return states.some(s=>isActive(s,c));case 'condition':return conditionActive(h.states[c.condition?.entity],c.condition);default:return true;}}
+// An explicit entity always wins. Without one, a rule uses the element's own
+// valid values: numeric averages or any matching binary state.
+function ownCondition(h,c,states=[],element={}){
+  if(!c)return false;if(c.entity)return conditionActive(h.states[c.entity],c);
+  if(['above','below','at_least','at_most','inside','outside'].includes(c.trigger)){
+    const vals=states.filter(validState).map(s=>numeric(stateValue(s,{...element,attribute:c.attribute||element.attribute}))).filter(v=>v!==null);
+    if(!vals.length)return false;
+    const value=vals.reduce((a,b)=>a+b,0)/vals.length*(c.attribute==='volume_level'?100:1);
+    const copy={...c};delete copy.attribute;return conditionActive({state:String(value)},copy);
+  }
+  return states.some(s=>conditionActive(s,c));
+}
+function displayVisible(h,c,states){switch(c.visibility){case 'hidden':return false;case 'active':return states.some(s=>isActive(s,c));case 'condition':return ownCondition(h,c.condition,states,c);default:return true;}}
 function alarmText(h,a){
   const s=h.states[a.entity];
   const format=(st)=>{if(!st)return '—';try{if(typeof h.formatEntityState==='function')return h.formatEntityState(st);}catch(_){}return st.state;};
@@ -221,9 +233,22 @@ function resolveButton(b,templates=[]){
   return out;
 }
 function starter(kind,name){
-  const typeMap={room:['temperature','humidity','window','presence','co2','media'],light:['light','brightness','color','power'],heating:['temperature','sensor'],security:['window','door','lock','presence'],energy:['sensor','progress'],media:['media','power'],empty:[]};
+  const typeMap={room:['temperature','humidity','openings','presence','co2','nowplaying','light','power'],light:['light','brightness','color','power'],heating:['temperature','sensor'],security:['window','door','lock','presence'],energy:['sensor','progress'],media:['media','power'],empty:[]};
   const icons={room:'mdi:sofa',light:'mdi:lightbulb',heating:'mdi:radiator',security:'mdi:shield-home',energy:'mdi:flash',media:'mdi:music',empty:'mdi:home'};
-  return {name,preset:kind,icon:icons[kind]||icons.empty,grid:{cols:10,rows:10},...(kind==='room'?{tap_action:{action:'dialog'},double_tap_action:{action:'toggle'}}:{}),elements:[{id:'name',type:'name',position:{x:1,y:9,w:10,h:2}},...(typeMap[kind]||[]).map((type,i)=>({id:'element'+(i+1),type,position:{x:1+(i%2)*5,y:1+Math.floor(i/2)*2,w:5,h:2}}))]};
+  const elements=[{id:'name',type:'name',position:{x:1,y:9,w:10,h:2}}];
+  for(const [i,type] of (typeMap[kind]||[]).entries()){
+    const e={id:'element'+(i+1),type,position:{x:1+(i%2)*5,y:1+Math.floor(i/2)*2,w:5,h:2}};
+    if(kind==='room'){
+      if(['openings','presence','nowplaying'].includes(type))e.visibility='active';
+      if(type==='humidity'){e.visibility='condition';e.condition={trigger:'above',value:55};e.rules=[{trigger:'above',value:55,color:'var(--error-color,#e34c4c)',priority:1},{trigger:'above',value:70,color:'var(--error-color,#e34c4c)',animation:'pulse',priority:2}];}
+      if(type==='co2'){e.visibility='condition';e.condition={trigger:'at_least',value:1000};e.rules=[{trigger:'at_least',value:1000,color:'var(--warning-color,#e8a124)',priority:1}];}
+      if(type!=='power')e.tap_action={action:['openings','presence','nowplaying','light'].includes(type)?'dialog':'more-info'};
+      if(type==='light')e.double_tap_action={action:'toggle'};
+      else if(type!=='power')e.double_tap_action={action:'none'};
+    }
+    elements.push(e);
+  }
+  return {name,preset:kind,icon:icons[kind]||icons.empty,grid:{cols:10,rows:10},...(kind==='room'?{tap_action:{action:'dialog'},double_tap_action:{action:'toggle'}}:{}),elements};
 }
 function validateButtonImport(b){
   if(!b||typeof b!=='object'||Array.isArray(b))throw Error('invalid_import');
@@ -256,8 +281,8 @@ function outerLayout(items,configured,cols,hideMode='preserve',hidden=new Set())
   for(const {b,w,h} of pending){const p=seek(w,h);if(p)reserve(b.id,p);}
   return map;
 }
-function matchingStyle(h,rules){
-  const selected=(rules||[]).filter(r=>r&&conditionActive(h.states[r.entity],r)).sort((a,b)=>(numeric(b.priority)??0)-(numeric(a.priority)??0));
+function matchingStyle(h,rules,states=[],element={}){
+  const selected=(rules||[]).filter(r=>r&&ownCondition(h,r,states,element)).sort((a,b)=>(numeric(b.priority)??0)-(numeric(a.priority)??0));
   const style={};for(const r of selected)for(const k of ['icon','color','background','text','animation'])if(style[k]===undefined&&r[k]!==undefined&&r[k]!=='')style[k]=r[k];
   return style;
 }

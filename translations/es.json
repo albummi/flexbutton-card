@@ -242,5 +242,9 @@
   "open_entity_list": "Abrir lista de entidades",
   "battery_limit": "Umbral de batería baja (%)",
   "group_members": "Miembros del grupo",
-  "groups_expanded": "Expandir grupos por defecto"
+  "groups_expanded": "Expandir grupos por defecto",
+  "at_least": "Como mínimo",
+  "at_most": "Como máximo",
+  "inside": "Dentro del rango",
+  "own_condition_hint": "Deje la entidad vacía para usar los estados del botón o elemento (se promedian los valores numéricos)."
 }

@@ -2,6 +2,8 @@
 
 ## 0.0.4-dev
 
+- Add historical room preset rules and automatic own-value conditions; preserve text modes and unit selection; animate alarm surfaces separately from their controls.
+
 - Add expandable nested groups with individual device controls.
 
 - Honor configured light sources for automatic power/brightness selection; prevent switching sensor IDs and newly introduced confirmation targets. Add color-temperature sliders and low-battery threshold configuration.
