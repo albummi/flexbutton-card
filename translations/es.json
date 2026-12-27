@@ -340,5 +340,6 @@
   "main_layout_hint": "Arrastra los botones y ajusta su tamaño por la esquina. Deshacer restaura las posiciones anteriores.",
   "area_proposal_hint": "Opcional: añade los tipos de dispositivos detectados en el área. Puedes empezar sin elementos.",
   "suggest_from_area": "Sugerir desde el área",
-  "show_standard_slots": "Mostrar posiciones estándar"
+  "show_standard_slots": "Mostrar posiciones estándar",
+  "honeycomb_cell": "Celda de panal regular"
 }

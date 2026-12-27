@@ -340,5 +340,6 @@
   "main_layout_hint": "Ziehe Hauptbuttons im Raster und ändere ihre Größe an der Ecke. Vorlagen ändern die Startpositionen; Rückgängig stellt die bisherigen Positionen wieder her.",
   "area_proposal_hint": "Optional: Übernimm vorhandene Gerätearten aus dem Bereich. Ohne Vorschlag kannst du leer beginnen.",
   "suggest_from_area": "Vorschlag aus Bereich",
-  "show_standard_slots": "Standardplätze anzeigen"
+  "show_standard_slots": "Standardplätze anzeigen",
+  "honeycomb_cell": "Wabe"
 }

@@ -2,6 +2,8 @@
 
 ## 0.0.4-dev
 
+- Add a regular honeycomb cell as a standalone shape; place standard positions for curved and hexagonal shapes in staggered center and contour rows with mirrored side slots.
+
 - Add oval shape, editable outer layout templates (horizontal, vertical, two columns, three columns, mosaic and free placement), shape-aware standard slots and optional RoomPilot-ordered area proposals including climate entities.
 
 - Add optional honeycomb card layout with true flat-top hexagonal geometry, adjustable gap, independently stored positions, drag/tap placement and swapping. Rectangular layout remains unchanged.

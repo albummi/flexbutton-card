@@ -340,5 +340,6 @@
   "main_layout_hint": "Trascina i pulsanti e ridimensionali dall'angolo. Annulla ripristina le posizioni precedenti.",
   "area_proposal_hint": "Facoltativo: aggiungi i tipi di dispositivi rilevati nell'area. Puoi iniziare da zero.",
   "suggest_from_area": "Suggerisci dall'area",
-  "show_standard_slots": "Mostra posizioni standard"
+  "show_standard_slots": "Mostra posizioni standard",
+  "honeycomb_cell": "Cella esagonale regolare"
 }

@@ -340,5 +340,6 @@
   "main_layout_hint": "Drag main buttons and resize at the corner. Templates set initial positions; undo restores previous positions.",
   "area_proposal_hint": "Optional: add detected device types from the area. Skip to start empty.",
   "suggest_from_area": "Suggest from area",
-  "show_standard_slots": "Show standard positions"
+  "show_standard_slots": "Show standard positions",
+  "honeycomb_cell": "Regular honeycomb cell"
 }

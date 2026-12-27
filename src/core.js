@@ -63,7 +63,7 @@ function hexPoints(rounded=false){
 function shapeContains(shape,x,y,radius=.12){
   if(x<0||x>1||y<0||y>1)return false;
   if(shape==='circle'||shape==='oval')return (x-.5)**2+(y-.5)**2<=.25+1e-8;
-  if(shape==='hexagon'||shape==='rounded_hexagon'){
+  if(['hexagon','rounded_hexagon','honeycomb_cell'].includes(shape)){
     const points=hexPoints(shape==='rounded_hexagon');
     return points.every((p,i)=>{const q=points[(i+1)%points.length];return (q[0]-p[0])*(y-p[1])-(q[1]-p[1])*(x-p[0])>=-1e-8;});
   }
@@ -477,7 +477,7 @@ function honeycombGeometry(width,cols,gap,positions){
   for(const [id,p] of positions){const left=(p.x-1)*dx,top=(p.y-1)*dy+((p.x-1)%2)*dy/2;boxes.set(id,{left,top,width:w,height:h});height=Math.max(height,top+h);}
   return {boxes,height,w,h,dx,dy,gap:separation};
 }
-function honeycombShape(shape,fallback='hexagon'){return shape==='hexagon'||shape==='rounded_hexagon'?shape:fallback==='rounded_hexagon'?'rounded_hexagon':'hexagon';}
+function honeycombShape(shape,fallback='hexagon'){const forms=['hexagon','rounded_hexagon','honeycomb_cell'];return forms.includes(shape)?shape:forms.includes(fallback)?fallback:'hexagon';}
 function honeycombMove(items,cols,id,target){
   const slots=honeycombSlots(items,cols),from=slots.get(id);
   const x=int(target.x,1,1,cols),y=int(target.y,1,1,20);
@@ -503,7 +503,30 @@ function outerPreset(items,kind,oldGrid){
   }
   return {outer_layout:'rectangular',grid:{cols,rows:Math.max(1,...buttons.map(b=>b.position.y+b.position.h-1))},buttons};
 }
+// Four centered rows of three slots, with four staggered side pairs.
+function contourStandardSlots(shape){
+  const g={cols:10,rows:10},slots=[];
+  const safe=p=>cells(p).every(k=>{const [x,y]=k.split(':').map(Number);return !cellOutside(shape,{x,y},g);});
+  for(const y of [2,3,4,5,6,7,8,9]){
+    if([2,4,7,9].includes(y)){
+      for(const x of [3,5,7])slots.push({x,y,w:2,h:1});
+    }else{
+      // Follow the contour independently on each row, keeping equal element widths.
+      const left=[1,2,3,4].find(x=>safe({x,y,w:2,h:1}));
+      if(left===undefined)return [];
+      slots.push({x:left,y,w:2,h:1},{x:10-left,y,w:2,h:1});
+    }
+  }
+  return slots.every(safe)?slots:[];
+}
 function standardSlots(g,shape='rounded_rectangle'){
+  if(['circle','oval','hexagon','rounded_hexagon','honeycomb_cell'].includes(shape)){
+    const base=contourStandardSlots(shape);
+    const slots=base.map(p=>resizeRect(p,{cols:10,rows:10},g));
+    const used=new Set();let valid=slots.length===20;
+    for(const p of slots)for(const k of cells(p)){const [x,y]=k.split(':').map(Number);if(used.has(k)||cellOutside(shape,{x,y},g))valid=false;used.add(k);}
+    if(valid)return slots;
+  }
   const safe=p=>!cellOutside(shape,p,g)&&[[p.x-1,p.y-1],[p.x+p.w-1,p.y-1],[p.x-1,p.y+p.h-1],[p.x+p.w-1,p.y+p.h-1]].every(([x,y])=>shapeContains(shape,x/g.cols,y/g.rows));
   const collect=(w,h)=>{const a=[];for(let y=1;y<=g.rows-h+1;y+=h){let xs=[];for(let x=1;x<=g.cols-w+1;x++){const p={x,y,w,h};if(safe(p))xs.push(x);}if(!xs.length)continue;const first=xs[0],last=xs.at(-1),count=Math.floor((last-first)/w)+1,start=first+Math.floor((last-first-(count-1)*w)/2);for(let i=0;i<count;i++){const p={x:start+i*w,y,w,h};if(safe(p))a.push(p);}}return a;};
   let candidates=collect(Math.max(1,Math.floor(g.cols/5)),Math.max(1,Math.floor(g.rows/5)));

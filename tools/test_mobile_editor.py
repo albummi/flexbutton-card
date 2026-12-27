@@ -180,8 +180,13 @@ def main():
             assert abs((d["y"]-a["y"])-a["height"])<2,(a,d)
             assert card.locator(".grid").evaluate("(n)=>getComputedStyle(n).backgroundColor")=="rgba(0, 0, 0, 0)"
             page.screenshot(path=str(ROOT/"docs/screenshots"/("honeycomb-"+engine+".png")))
+            # A standalone honeycomb cell remains a regular hexagon in an oversized rectangle.
+            card.evaluate("""n=>n.setConfig({grid:{cols:4,rows:2},buttons:[{id:'regular',shape:'honeycomb_cell',position:{x:1,y:1,w:4,h:2},elements:[]}]})""")
+            regular=card.locator(".tile.honeycomb_cell").bounding_box()
+            assert abs(regular["width"]/regular["height"]-2/(3**.5))<.035,regular
+            assert card.locator(".tile").evaluate("(n)=>getComputedStyle(n).clipPath")!="none"
             # Transparent host and grid must not paint the clipped corner areas.
-            for shape in ("hexagon","rounded_hexagon","circle","oval"):
+            for shape in ("hexagon","rounded_hexagon","circle","oval","honeycomb_cell"):
                 result=card.evaluate("""(n,shape)=>{
                     n.style.background='rgb(40,40,40)';n.style.boxShadow='0 0 4px red';
                     n.setConfig({grid:{cols:2,rows:2},buttons:[{id:'shape',name:'Shape',shape,position:{x:1,y:1,w:2,h:2},background:{color:'#bb5533'},elements:[]}]});

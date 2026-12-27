@@ -182,7 +182,7 @@ assert.equal(c.honeycombShape('circle','rounded_hexagon'),'rounded_hexagon');
 const narrow=c.honeycombGeometry(80,20,40,c.honeycombSlots(hcButtons,20));assert.ok(narrow.w>0);
 console.log('Honeycomb spacing, geometry, placement, swap and responsive tests passed');
 
-for(const shape of ['rectangle','rounded_rectangle','square','rounded_square','circle','oval','hexagon','rounded_hexagon']){
+for(const shape of ['rectangle','rounded_rectangle','square','rounded_square','circle','oval','hexagon','rounded_hexagon','honeycomb_cell']){
   const g={cols:10,rows:10},slots=c.standardSlots(g,shape);
   assert.equal(slots.length,20,shape);
   const occupied=new Set();
@@ -208,3 +208,20 @@ console.log('Shape-aware 20 standard positions, main templates and area proposal
 assert.equal(c.starter('room','Room').elements.map(e=>e.type).slice(0,4).join(','),'name,power,nowplaying,light');
 const shapedPreset=c.newButtonPlacement({shape:'oval',grid:{cols:4,rows:2},buttons:[]},'room','Room').item;
 assert.ok(shapedPreset.elements.every(e=>{const p=e.position;for(let y=p.y;y<p.y+p.h;y++)for(let x=p.x;x<p.x+p.w;x++)if(c.cellOutside('oval',{x,y},shapedPreset.grid))return false;return true;}));
+
+for(const shape of ['circle','oval','hexagon','rounded_hexagon','honeycomb_cell']){
+  const g={cols:10,rows:10},slots=c.standardSlots(g,shape);
+  for(const y of [2,4,7,9])assert.equal(slots.filter(p=>p.y===y).length,3,shape+' center row '+y);
+  for(const y of [3,5,6,8]){
+    const row=slots.filter(p=>p.y===y);assert.equal(row.length,2,shape+' edge row '+y);
+    assert.equal(row[0].x+row[1].x,10,shape+' mirrored edges');
+    for(let x=1;x<row[0].x;x++)assert.ok([x,x+1].some(cell=>c.cellOutside(shape,{x:cell,y},g)),shape+' edge placement');
+  }
+  for(const p of slots)assert.equal(p.w,2);
+  assert.equal(slots.filter(p=>p.x<=2).length>=2,true);
+}
+assert.equal(c.honeycombShape('honeycomb_cell'),'honeycomb_cell');
+assert.equal(c.honeycombShape('oval','honeycomb_cell'),'honeycomb_cell');
+assert.equal(c.shapeContains('honeycomb_cell',0,0),false);
+assert.equal(c.shapeContains('honeycomb_cell',.5,.5),true);
+console.log('Staggered contour positions and regular honeycomb shape passed');
