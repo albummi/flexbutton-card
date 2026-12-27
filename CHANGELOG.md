@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.0.3-dev
+
+- Add initial runtime state discovery, value and visibility logic, gesture actions, group power, simple dialogs and light controls, basic visual elements and alarms; extend editor settings and core assertions.
+- Development milestone only; incomplete feature parity and no live HA validation.
+
 ## 0.0.2-dev
 
 - Add visual and numeric editors for both grids, occupancy and overlap indicators, approximate shape warnings, pointer drag/resize, undo/redo, element management and preview.

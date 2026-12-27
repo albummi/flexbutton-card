@@ -62,3 +62,66 @@ function cellOutside(shape,p,g){
 function normalizeEditorConfig(c){
   const result=structuredClone(c);result.buttons=ensureIds(result.buttons||[],'button').map(b=>({...b,elements:ensureIds(b.elements||[],'element')}));return result;
 }
+
+/* State and entity evaluation. No device actions in pure helpers. */
+const asList=v=>Array.isArray(v)?v:typeof v==='string'&&v?[v]:[];
+const validState=s=>s&&!['unknown','unavailable'].includes(s.state);
+const numeric=v=>v!==null&&v!==undefined&&v!==''&&typeof v!=='boolean'&&Number.isFinite(Number(v))?Number(v):null;
+const truthStates=['on','true','open','home','playing','unlocked','detected','active'];
+const falseStates=['off','false','closed','not_home','locked','clear','idle','inactive'];
+const kindMatch=(id,s,type)=>{
+  const d=id.split('.')[0],c=s?.attributes?.device_class;
+  switch(type){case 'light':case 'brightness':case 'color':case 'power':return d==='light';
+  case 'temperature':return c==='temperature'||(d==='climate'&&s.attributes.current_temperature!==undefined);
+  case 'humidity':return c==='humidity'||(d==='climate'&&s.attributes.current_humidity!==undefined);
+  case 'co2':return c==='carbon_dioxide';case 'window':return d==='binary_sensor'&&c==='window';
+  case 'door':return d==='binary_sensor'&&['door','opening','garage_door'].includes(c);
+  case 'lock':case 'switch':case 'cover':return d===type;case 'battery':return c==='battery';
+  case 'media':return d==='media_player';case 'presence':return d==='person'||(d==='binary_sensor'&&['presence','occupancy'].includes(c));case 'offline':return true;default:return false;}
+};
+const AREA_CACHE=new WeakMap();
+function areaEntities(h,area){
+  if(!area||!h?.entities)return [];
+  let entry=AREA_CACHE.get(h.entities);if(!entry||entry.devices!==h.devices){const map=new Map();for(const [id,e] of Object.entries(h.entities)){if(e.hidden||e.hidden_by)continue;const a=e.area_id||h.devices?.[e.device_id]?.area_id;if(a){if(!map.has(a))map.set(a,[]);map.get(a).push(id);}}entry={devices:h.devices,map};AREA_CACHE.set(h.entities,entry);}return entry.map.get(area)||[];
+}
+function entitiesFor(h,b,e){
+  const own=[...asList(e.entities),...asList(e.entity)],mode=e.source||(own.length?'manual':'auto');const exclude=new Set(asList(e.exclude));const area=e.area||b.area;
+  const auto=areaEntities(h,area).filter(id=>kindMatch(id,h.states[id],e.type));
+  const ids=mode==='manual'?own:[...asList(e.include),...auto];return [...new Set(ids)].filter(id=>!exclude.has(id)&&typeof id==='string'&&id.includes('.'));
+}
+function stateValue(s,e){
+  if(!validState(s))return null;if(e.attribute)return s.attributes?.[e.attribute]??null;
+  if(e.type==='temperature'&&s.attributes?.current_temperature!==undefined)return s.attributes.current_temperature;
+  if(e.type==='humidity'&&s.attributes?.current_humidity!==undefined)return s.attributes.current_humidity;
+  if(['brightness','light'].includes(e.type)&&s.state==='on')return Math.round((numeric(s.attributes?.brightness)??255)*100/255);
+  if(['brightness','light'].includes(e.type)&&s.state==='off')return 0;
+  if(e.type==='cover'&&s.attributes?.current_position!==undefined)return s.attributes.current_position;
+  return s.state;
+}
+function isActive(s,e){
+  if(e.type==='offline')return s?.state==='unavailable';if(e.type==='battery')return s?.state==='unavailable'||(validState(s)&&(s.state==='on'||(numeric(s.state)!==null&&numeric(s.state)<(numeric(e.limit)??10))));
+  if(!validState(s))return false;
+  return truthStates.includes(s.state)||['heat','cool','paused','opening','closing','cleaning','returning'].includes(s.state);
+}
+function summaryValue(states,e){
+  const values=states.map(s=>stateValue(s,e)).filter(v=>v!==null&&v!==undefined);
+  const numbers=values.map(numeric).filter(v=>v!==null);
+  const active=states.filter(s=>isActive(s,e)).length;
+  if(e.text_mode==='count')return active+'/'+states.length;
+  if(e.text_mode==='active_count')return String(active);
+  if(e.text_mode==='inactive_count')return String(states.length-active);
+  if(e.text_mode==='custom')return e.text||'';
+  if(e.text_mode==='name')return states[0]?.attributes?.friendly_name||'—';
+  if(['window','door','lock','switch','power','presence','battery','offline'].includes(e.type)&&e.text_mode!=='value')return active+'/'+states.length;
+  if(e.text_mode==='average'||(!e.text_mode&&numbers.length&&numbers.length===values.length)){return numbers.length?String(Number((numbers.reduce((a,b)=>a+b,0)/numbers.length).toFixed(int(e.decimals,1,0,6)))):'—';}
+  return values.length?String(values[0]):'—';
+}
+function conditionActive(s,c={}){
+  if(!validState(s))return false;let raw=c.attribute?s.attributes?.[c.attribute]:s.state;
+  if(c.attribute==='volume_level'&&numeric(raw)!==null)raw=numeric(raw)*100;
+  const n=numeric(raw),v=numeric(c.value),a=numeric(c.from),b=numeric(c.to);
+  switch(c.trigger||'true'){case 'above':return n!==null&&v!==null&&n>v;case 'below':return n!==null&&v!==null&&n<v;case 'outside':return n!==null&&a!==null&&b!==null&&(n<Math.min(a,b)||n>Math.max(a,b));case 'false':return falseStates.includes(String(raw));case 'equals':return String(raw)===String(c.value);default:return truthStates.includes(String(raw));}
+}
+function displayVisible(h,c,states){switch(c.visibility){case 'hidden':return false;case 'active':return states.some(s=>isActive(s,c));case 'condition':return conditionActive(h.states[c.condition?.entity],c.condition);default:return true;}}
+function alarmText(h,a){const s=h.states[a.entity];const value=a.attribute?s?.attributes?.[a.attribute]:s?.state;return String(a.text||'{name}: {value}').replace(/\{([^{}]+)\}/g,(all,k)=>{if(k==='value')return String(value??'—');if(k==='limit')return String(a.value??'—');if(k==='name')return s?.attributes?.friendly_name||a.entity||'—';const [id,attr]=k.split('|');const target=h.states[id];return String((attr?target?.attributes?.[attr]:target?.state)??'—');});}
+function activeAlarms(h,alarms){return (alarms||[]).filter(a=>conditionActive(h.states[a.entity],a)).sort((a,b)=>(numeric(b.priority)??0)-(numeric(a.priority)??0));}
