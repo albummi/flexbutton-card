@@ -1,0 +1,10 @@
+{
+  "prototype": "Development prototype",
+  "button": "Button",
+  "name": "Name",
+  "icon": "Icon",
+  "follow_brightness": "Follow light brightness",
+  "follow_color": "Follow light color",
+  "donate": "Support FlexButton",
+  "unplaced": "Not enough grid space"
+}

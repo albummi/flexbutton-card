@@ -1,0 +1,10 @@
+{
+  "prototype": "Prototipo di sviluppo",
+  "button": "Pulsante",
+  "name": "Nome",
+  "icon": "Icona",
+  "follow_brightness": "Segui luminosità",
+  "follow_color": "Segui colore luce",
+  "donate": "Sostieni FlexButton",
+  "unplaced": "Spazio insufficiente"
+}
