@@ -2,6 +2,8 @@
 
 ## 0.0.4-dev
 
+- Add hue and saturation sliders and independently configurable light-dialog controls; preserve color-control settings during RoomPilot import.
+
 - Add configurable per-element submenu entries with state-aware appearance, independent actions and migration.
 
 - Add hold and slide group confirmations, preserve confirmation settings during import and test incomplete gestures and numeric code rejection.

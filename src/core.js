@@ -105,7 +105,7 @@ const truthStates=['on','true','open','home','playing','unlocked','detected','ac
 const falseStates=['off','false','closed','not_home','locked','clear','idle','inactive'];
 const kindMatch=(id,s,type)=>{
   const d=id.split('.')[0],c=s?.attributes?.device_class;
-  switch(type){case 'light':case 'brightness':case 'color':case 'color_temperature':case 'power':return d==='light';
+  switch(type){case 'light':case 'brightness':case 'color':case 'color_temperature':case 'hue':case 'saturation':case 'power':return d==='light';
   case 'temperature':return c==='temperature'||(d==='climate'&&s?.attributes?.current_temperature!==undefined);
   case 'humidity':return c==='humidity'||(d==='climate'&&s?.attributes?.current_humidity!==undefined);
   case 'co2':return c==='carbon_dioxide';case 'openings':return d==='binary_sensor'&&['door','window','opening','garage_door'].includes(c);case 'window':return d==='binary_sensor'&&c==='window';
@@ -122,10 +122,10 @@ function entitiesFor(h,b,e){
   const own=[...asList(e.entities),...asList(e.entity)],mode=e.source||(own.length?'manual':'auto');const exclude=new Set(asList(e.exclude));const area=e.area||b.area;
   if(mode==='manual')return [...new Set(own)].filter(id=>typeof id==='string'&&id.includes('.')&&!exclude.has(id));
   let auto=areaEntities(h,area).filter(id=>h.states[id]&&kindMatch(id,h.states[id],e.type)&&(['battery','offline'].includes(e.type)||!h.entities?.[id]?.entity_category));
-  if(['light','brightness','color','color_temperature','power'].includes(e.type)){
+  if(['light','brightness','color','color_temperature','hue','saturation','power'].includes(e.type)){
     auto=auto.sort((a,b)=>(h.states[b]?.attributes?.entity_id?.length||0)-(h.states[a]?.attributes?.entity_id?.length||0));
     if(e.type==='power')auto=buttonLightIds(h,b,area).slice(0,1);
-    else if(['brightness','color','color_temperature'].includes(e.type)&&!e.area)auto=buttonLightIds(h,b,area);
+    else if(['brightness','color','color_temperature','hue','saturation'].includes(e.type)&&!e.area)auto=buttonLightIds(h,b,area);
   }
   const inc=asList(e.include);
   const ids=['power','window','door','openings','lock','switch','cover','battery','offline','presence','vacuum'].includes(e.type)?[...auto,...inc]:[...inc,...auto];
@@ -302,7 +302,7 @@ function migrateRoomPilot(c){
     if(!present)continue;
     if(old==='openings')e.type='openings';
     if(old==='power'){e.confirm=!!c.power_confirm||!!(c.power_confirm_mode&&c.power_confirm_mode!=='none');if(c.power_confirm_mode==='code'&&/^\d+$/.test(String(c.power_confirm_code??''))){e.confirm_mode='code';e.confirm_code=String(c.power_confirm_code);recognized.add('power_confirm_code');}else if(['hold','slide','dialog','none'].includes(c.power_confirm_mode)){e.confirm_mode=c.power_confirm_mode;e.confirm=c.power_confirm_mode!=='none';if(c.power_confirm_mode==='hold'){e.confirm_seconds=int(c.power_confirm_seconds,3,1,30);recognized.add('power_confirm_seconds');}}else if(c.power_confirm_mode&& !['none','dialog'].includes(c.power_confirm_mode)){e.confirm=true;b.migration.notes.push('Unsupported or invalid power confirmation mode converted to explicit confirmation dialog; review before use.');}recognized.add('power_confirm_mode');}
-    if(old==='light'){b.light_entities=[...asList(e.entities),...asList(e.entity)];}
+    if(old==='light'){b.light_entities=[...asList(e.entities),...asList(e.entity)];for(const [field,t] of [['light_show_brightness','brightness'],['light_show_color','hue'],['light_show_saturation','saturation'],['light_show_color_temperature','color_temperature']]){if(typeof c[field]==='boolean'){e['show_'+t]=c[field];recognized.add(field);}else if(c.light_color_control===true&&t!=='brightness')e['show_'+t]=true;}if(c.light_show_color!==undefined)e.show_color=c.light_show_color;if(c.light_color_control!==undefined)recognized.add('light_color_control');}
     e.position={mode:'auto',w:5,h:2};b.elements.push(e);index++;
   }
   for(const k of ['tap_action','double_tap_action','hold_action']){if(c[k]!==undefined){recognized.add(k);b[k]=structuredClone(c[k]);}}
@@ -414,3 +414,18 @@ function submenuState(entry,h){
   if(state&&typeof h.formatEntityState==='function')try{value=h.formatEntityState(state);}catch(_){}
   return {active,label:entry.label||state?.attributes?.friendly_name||entry.entity||'',icon:entry.icon||state?.attributes?.icon||'mdi:gesture-tap',color:active?(entry.color||'var(--info-color,#2196f3)'):'var(--secondary-text-color)',value};
 }
+
+function lightHS(a){
+  if(Array.isArray(a?.hs_color)&&a.hs_color.length>=2&&a.hs_color.slice(0,2).every(Number.isFinite))return [((a.hs_color[0]%360)+360)%360,clamp(a.hs_color[1],0,100)];
+  const color=rgb(a||{});if(!color)return null;
+  const [r,g,b]=color.map(v=>v/255),max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min;
+  let h=0;if(d)h=max===r?60*((g-b)/d):max===g?60*((b-r)/d+2):60*((r-g)/d+4);
+  return [((h%360)+360)%360,max?100*d/max:0];
+}
+function averageHS(states){
+  const values=states.filter(validState).map(s=>lightHS(s.attributes)).filter(Boolean);if(!values.length)return null;
+  const x=values.reduce((v,a)=>v+Math.cos(a[0]*Math.PI/180),0),y=values.reduce((v,a)=>v+Math.sin(a[0]*Math.PI/180),0);
+  return [Math.round((Math.atan2(y,x)*180/Math.PI+360)%360)%360,Math.round(values.reduce((v,a)=>v+a[1],0)/values.length)];
+}
+const LIGHT_CONTROL_TYPES=['brightness','color','hue','saturation','color_temperature'];
+function lightDialogTypes(e){return LIGHT_CONTROL_TYPES.filter(t=>e?.['show_'+t]!==false);}

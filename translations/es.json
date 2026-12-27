@@ -289,5 +289,12 @@
   "add_submenu_entry": "Añadir entrada de submenú",
   "submenu_entry": "Entrada de submenú",
   "label": "Etiqueta",
-  "active_state": "Estado activo"
+  "active_state": "Estado activo",
+  "hue": "Tono",
+  "saturation": "Saturación",
+  "show_brightness": "Mostrar control de brillo",
+  "show_color": "Mostrar selector RGB",
+  "show_hue": "Mostrar control de tono",
+  "show_saturation": "Mostrar control de saturación",
+  "show_color_temperature": "Mostrar control de temperatura de color"
 }

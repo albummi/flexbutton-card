@@ -289,5 +289,12 @@
   "add_submenu_entry": "Add submenu entry",
   "submenu_entry": "Submenu entry",
   "label": "Label",
-  "active_state": "Active state"
+  "active_state": "Active state",
+  "hue": "Hue",
+  "saturation": "Saturation",
+  "show_brightness": "Show brightness control",
+  "show_color": "Show RGB color picker",
+  "show_hue": "Show hue slider",
+  "show_saturation": "Show saturation slider",
+  "show_color_temperature": "Show color temperature control"
 }

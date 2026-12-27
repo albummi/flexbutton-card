@@ -1,5 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const c=vm.createContext({structuredClone});vm.runInContext(fs.readFileSync('src/core.js','utf8')+'\nObject.assign(globalThis,{grid,rect,layout,resizeRect,lightAppearance,resizeItems,stableId,ensureIds,cellOutside,conditionActive,summaryValue,entitiesFor,activeAlarms,alarmText,resolveButton,starter,outerLayout,matchingStyle,exportObject,importObject,migrateRoomPilot,dialogEntries,alarmPlan,duplicateButton,resolveAction,shapeContains,hexPoints,resizeAlarmPositions,linkTemplate,restoreTemplateBackup,buttonLightIds,powerPlan,compatibleLight,lightTemperatureRange,dialogTree,dialogTreeKey,ownCondition,displayVisible,mainLightIds,centerRect,alarmDependencies,normalizeEditorConfig,vacuumSupports,vacuumStyle,confirmationMode,submenuEntries,submenuState});',c);
+const c=vm.createContext({structuredClone});vm.runInContext(fs.readFileSync('src/core.js','utf8')+'\nObject.assign(globalThis,{grid,rect,layout,resizeRect,lightAppearance,resizeItems,stableId,ensureIds,cellOutside,conditionActive,summaryValue,entitiesFor,activeAlarms,alarmText,resolveButton,starter,outerLayout,matchingStyle,exportObject,importObject,migrateRoomPilot,dialogEntries,alarmPlan,duplicateButton,resolveAction,shapeContains,hexPoints,resizeAlarmPositions,linkTemplate,restoreTemplateBackup,buttonLightIds,powerPlan,compatibleLight,lightTemperatureRange,dialogTree,dialogTreeKey,ownCondition,displayVisible,mainLightIds,centerRect,alarmDependencies,normalizeEditorConfig,vacuumSupports,vacuumStyle,confirmationMode,submenuEntries,submenuState,lightHS,averageHS,lightDialogTypes});',c);
 const g=c.grid({cols:3,rows:2});const l=c.layout([{id:'fixed',position:{x:2,y:1,w:2,h:1}},{id:'overlap',position:{x:2,y:1}},{id:'auto',position:{mode:'auto'}}],g);assert.equal(l.collisions.length,1);assert.equal(l.positions.get('auto').x,1);assert.equal(l.positions.get('auto').y,1);
 const p=c.resizeRect({x:3,y:3,w:2,h:2},{cols:10,rows:10},{cols:20,rows:20});assert.equal(p.x,5);assert.equal(p.w,4);
 const s=[{state:'on',attributes:{brightness:128,rgb_color:[255,0,0]}},{state:'off',attributes:{}}];assert.equal(c.lightAppearance(s).color,'rgb(255,0,0)');assert.ok(c.lightAppearance(s).opacity<.4);assert.equal(c.lightAppearance(s,{follow_brightness:false}).opacity,1);assert.equal(c.lightAppearance(s,{follow_color:false,color:'blue'}).color,'blue');assert.equal(c.lightAppearance([{state:'unavailable'}]).opacity,1);assert.equal(c.lightAppearance([{state:'off'}]).opacity,.15);
@@ -142,3 +142,12 @@ const sub=c.submenuState({entity:'light.a',active_state:'off',label:'Lamp'},powe
 assert.equal(sub.active,true);assert.equal(sub.label,'Lamp');
 assert.equal(c.migrateRoomPilot({type:'custom:roompilot-card',light_submenu:[{entity:'switch.a',action:{action:'toggle'}}]}).elements.find(e=>e.type==='light').submenu[0].entity,'switch.a');
 console.log('Custom submenu limits, state and migration passed');
+
+assert.equal(Math.round(c.lightHS({rgb_color:[255,0,0]})[0]),0);
+assert.equal(c.averageHS([{state:'on',attributes:{hs_color:[350,80]}},{state:'on',attributes:{hs_color:[10,60]}}])[0],0);
+assert.equal(c.averageHS([{state:'on',attributes:{hs_color:[350,80]}},{state:'on',attributes:{hs_color:[10,60]}}])[1],70);
+assert.equal(c.lightDialogTypes({show_hue:false}).includes('hue'),false);
+const importedLight=c.migrateRoomPilot({type:'custom:roompilot-card',light_entity:'light.a',light_show_saturation:false,light_show_color:true}).elements.find(e=>e.type==='light');
+assert.equal(importedLight.show_saturation,false);assert.equal(importedLight.show_hue,true);
+assert.equal(c.entitiesFor(powerH,{area:'r',light_entities:['light.a','light.b']},{type:'saturation'}).length,2);
+console.log('Hue, saturation and light dialog configuration passed');

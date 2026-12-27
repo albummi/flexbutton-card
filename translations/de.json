@@ -289,5 +289,12 @@
   "add_submenu_entry": "Untermenü-Eintrag hinzufügen",
   "submenu_entry": "Untermenü-Eintrag",
   "label": "Bezeichnung",
-  "active_state": "Aktiver Zustand"
+  "active_state": "Aktiver Zustand",
+  "hue": "Farbton",
+  "saturation": "Sättigung",
+  "show_brightness": "Helligkeitsregler anzeigen",
+  "show_color": "RGB-Farbauswahl anzeigen",
+  "show_hue": "Farbtonregler anzeigen",
+  "show_saturation": "Sättigungsregler anzeigen",
+  "show_color_temperature": "Farbtemperaturregler anzeigen"
 }

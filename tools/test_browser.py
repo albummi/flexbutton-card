@@ -154,6 +154,15 @@ def main():
             assert len(page.evaluate("window.calls"))==1
             assert page.evaluate("window.calls[0][2].entity_id")=="switch.pump"
             assert trigger.get_attribute("aria-expanded")=="false"
+            page.evaluate("""() => {
+                const b={id:'color',name:'Color',position:{x:1,y:1,w:4,h:2},entity:'switch.pump',tap_action:{action:'toggle'},elements:[{id:'sat',type:'saturation',entities:['light.living','light.kitchen'],position:{x:1,y:1,w:10,h:5}}]};
+                window.card.setConfig({grid:{cols:4,rows:2},buttons:[b]});window.calls=[];
+            }""")
+            slider=card.locator(".item input[type=range]")
+            slider.evaluate("(n)=>{n.value='45';n.dispatchEvent(new Event('change',{bubbles:true}));}")
+            assert len(page.evaluate("window.calls"))==1
+            assert page.evaluate("window.calls[0][2].entity_id")==["light.living"]
+            assert page.evaluate("window.calls[0][2].hs_color[1]")==45
             assert not errors,errors
             page.close()
         for lang in ("en","de","es","it"):
