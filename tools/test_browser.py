@@ -98,7 +98,7 @@ def main():
             card.locator(".item").click()
             dialog=card.locator("dialog")
             assert dialog.is_visible()
-            dialog.get_by_role("button",name={"en":"Start","de":"Starten"}.get(lang,"Start"),exact=True).click()
+            dialog.get_by_role("button",name="Start",exact=True).click()
             assert page.evaluate("window.calls[0][0:2]")==["vacuum","start"]
             dialog.locator("select").select_option("turbo")
             assert page.evaluate("window.calls.at(-1)[2].fan_speed")=="turbo"
