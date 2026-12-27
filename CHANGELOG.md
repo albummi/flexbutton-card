@@ -2,6 +2,8 @@
 
 ## 0.0.4-dev
 
+- Add independent main icon light sources, global alarm editing, centering, true empty presets, service action configuration and smooth transitions.
+
 - Add historical room preset rules and automatic own-value conditions; preserve text modes and unit selection; animate alarm surfaces separately from their controls.
 
 - Add expandable nested groups with individual device controls.

@@ -246,5 +246,15 @@
   "at_least": "At least",
   "at_most": "At most",
   "inside": "Inside range",
-  "own_condition_hint": "Leave the entity empty to use this button or element's own states (numeric values are averaged)."
+  "own_condition_hint": "Leave the entity empty to use this button or element's own states (numeric values are averaged).",
+  "main_entity": "Main icon light entity",
+  "main_entities": "Main icon light entities",
+  "background_entities": "Background light entities",
+  "global_alarms": "Global alarms",
+  "center_x": "Center horizontally",
+  "center_y": "Center vertically",
+  "center_both": "Center both",
+  "action_data": "Service data (JSON object)",
+  "action_target": "Service target (JSON object)",
+  "transition": "Smooth transition"
 }

@@ -246,5 +246,15 @@
   "at_least": "Mindestens",
   "at_most": "Höchstens",
   "inside": "Innerhalb des Bereichs",
-  "own_condition_hint": "Entität leer lassen, um die eigenen Zustände des Buttons oder Elements zu verwenden (numerische Werte werden gemittelt)."
+  "own_condition_hint": "Entität leer lassen, um die eigenen Zustände des Buttons oder Elements zu verwenden (numerische Werte werden gemittelt).",
+  "main_entity": "Main-Icon-Lichtentität",
+  "main_entities": "Main-Icon-Lichtentitäten",
+  "background_entities": "Hintergrund-Lichtentitäten",
+  "global_alarms": "Globale Alarme",
+  "center_x": "Horizontal zentrieren",
+  "center_y": "Vertikal zentrieren",
+  "center_both": "Mittig ausrichten",
+  "action_data": "Dienstdaten (JSON-Objekt)",
+  "action_target": "Dienstziel (JSON-Objekt)",
+  "transition": "Sanfter Übergang"
 }

@@ -77,6 +77,17 @@ def main():
             assert not item.is_visible()
             assert not item.evaluate("(n)=>n.classList.contains('fb-state-pulse')")
             assert len(page.evaluate("window.calls"))==0
+            page.evaluate("""() => {
+                const b={id:'independent',name:'Independent',light_entity:'light.living',main:{entity:'light.kitchen'},background:{entity:'light.living',follow_color:true},position:{x:1,y:1,w:4,h:2},elements:[]};
+                window.card.setConfig({grid:{cols:4,rows:2},buttons:[b],alarms:[{entity:'sensor.humidity',trigger:'above',value:60,show:'card_text',text:'{sensor.humidity}',position:{x:1,y:1,w:4,h:1}}]});window.calls=[];
+            }""")
+            assert card.locator(".grid").evaluate("(n)=>n.classList.contains('alarm-active')")
+            assert card.locator(".fb-global-alarm").count()==1
+            assert float(card.locator(".main").evaluate("(n)=>n.style.opacity"))<0.2
+            page.evaluate("window.mockHass={...window.mockHass,states:{...window.mockHass.states,'sensor.humidity':{state:'50',attributes:{}}}};window.card.hass=window.mockHass")
+            assert not card.locator(".grid").evaluate("(n)=>n.classList.contains('alarm-active')")
+            assert card.locator(".fb-global-alarm").count()==0
+            assert len(page.evaluate("window.calls"))==0
             assert not errors,errors
             page.close()
         for lang in ("en","de","es","it"):

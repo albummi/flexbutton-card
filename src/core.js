@@ -94,7 +94,7 @@ function resolveAction(b,e,kind){
   return null;
 }
 function normalizeEditorConfig(c){
-  const result=structuredClone(c);result.buttons=ensureIds(result.buttons||[],'button').map(normalizeButton);if(result.templates)result.templates=ensureIds(result.templates,'template').map(normalizeButton);return result;
+  const result=structuredClone(c);result.buttons=ensureIds(result.buttons||[],'button').map(normalizeButton);if(result.templates)result.templates=ensureIds(result.templates,'template').map(normalizeButton);if(Array.isArray(result.alarms))result.alarms=ensureIds(result.alarms,'global-alarm').map(a=>({...a,target:'card'}));return result;
 }
 
 /* State and entity evaluation. No device actions in pure helpers. */
@@ -235,7 +235,7 @@ function resolveButton(b,templates=[]){
 function starter(kind,name){
   const typeMap={room:['temperature','humidity','openings','presence','co2','nowplaying','light','power'],light:['light','brightness','color','power'],heating:['temperature','sensor'],security:['window','door','lock','presence'],energy:['sensor','progress'],media:['media','power'],empty:[]};
   const icons={room:'mdi:sofa',light:'mdi:lightbulb',heating:'mdi:radiator',security:'mdi:shield-home',energy:'mdi:flash',media:'mdi:music',empty:'mdi:home'};
-  const elements=[{id:'name',type:'name',position:{x:1,y:9,w:10,h:2}}];
+  const elements=kind==='empty'?[]:[{id:'name',type:'name',position:{x:1,y:9,w:10,h:2}}];
   for(const [i,type] of (typeMap[kind]||[]).entries()){
     const e={id:'element'+(i+1),type,position:{x:1+(i%2)*5,y:1+Math.floor(i/2)*2,w:5,h:2}};
     if(kind==='room'){
@@ -381,3 +381,14 @@ function dialogTree(h,b,e){
   return dialogEntries(h,b,e).map(entry=>branch(entry.id,new Set(),entry.id,entry)).filter(Boolean);
 }
 function dialogTreeKey(tree){const key=nodes=>nodes.map(x=>[x.path,x.name,key(x.children)]);return JSON.stringify(key(tree));}
+
+function mainLightIds(h,b){
+  const cfg=b.main||{};const own=cfg.entity?[cfg.entity]:asList(cfg.entities);
+  return own.length?[...new Set(own)]:buttonLightIds(h,b);
+}
+function centerRect(p,g,axis){
+  const current=rect(p,g);return rect({...current,...(axis==='x'||axis==='both'?{x:Math.floor((g.cols-current.w)/2)+1}:{}),...(axis==='y'||axis==='both'?{y:Math.floor((g.rows-current.h)/2)+1}:{})},g);
+}
+function alarmDependencies(a){
+  const ids=new Set(asList(a.entity));for(const m of String(a.text||'').matchAll(/\{([a-z0-9_]+\.[a-z0-9_]+)(?:\|[^}]+)?\}/gi))ids.add(m[1]);return [...ids];
+}

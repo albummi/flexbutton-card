@@ -246,5 +246,15 @@
   "at_least": "Como mínimo",
   "at_most": "Como máximo",
   "inside": "Dentro del rango",
-  "own_condition_hint": "Deje la entidad vacía para usar los estados del botón o elemento (se promedian los valores numéricos)."
+  "own_condition_hint": "Deje la entidad vacía para usar los estados del botón o elemento (se promedian los valores numéricos).",
+  "main_entity": "Entidad de luz del icono principal",
+  "main_entities": "Entidades de luz del icono principal",
+  "background_entities": "Entidades de luz del fondo",
+  "global_alarms": "Alarmas globales",
+  "center_x": "Centrar horizontalmente",
+  "center_y": "Centrar verticalmente",
+  "center_both": "Centrar ambos",
+  "action_data": "Datos del servicio (objeto JSON)",
+  "action_target": "Destino del servicio (objeto JSON)",
+  "transition": "Transición suave"
 }

@@ -246,5 +246,15 @@
   "at_least": "Almeno",
   "at_most": "Al massimo",
   "inside": "Dentro l'intervallo",
-  "own_condition_hint": "Lascia vuota l'entità per usare gli stati del pulsante o elemento (media dei valori numerici)."
+  "own_condition_hint": "Lascia vuota l'entità per usare gli stati del pulsante o elemento (media dei valori numerici).",
+  "main_entity": "Entità luce icona principale",
+  "main_entities": "Entità luci icona principale",
+  "background_entities": "Entità luci sfondo",
+  "global_alarms": "Allarmi globali",
+  "center_x": "Centra orizzontalmente",
+  "center_y": "Centra verticalmente",
+  "center_both": "Centra entrambi",
+  "action_data": "Dati servizio (oggetto JSON)",
+  "action_target": "Destinazione servizio (oggetto JSON)",
+  "transition": "Transizione fluida"
 }
