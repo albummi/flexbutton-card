@@ -124,6 +124,24 @@ def main():
             ed.locator(".fb-tabs button").last.click()
             assert ed.locator("details[data-section=design]").is_visible()
             assert not ed.locator("details[data-section=elements]").is_visible()
+            page.evaluate("""() => {
+                const ed=window.editor,b=ed.config.buttons[0];
+                b.main={position:{x:3,y:3,w:4,h:3}};
+                b.elements[1].visibility='active';
+                ed.scope='inner';ed.editorTab='position';ed.selectedElement='main-icon-1';ed.render();
+            }""")
+            main_box=ed.locator(".fb-main-box")
+            assert main_box.count()==1
+            main_box.scroll_into_view_if_needed()
+            bounds=main_box.bounding_box()
+            cell=ed.locator(".fb-grid").bounding_box()["width"]/10
+            x=bounds["x"]+bounds["width"]/2
+            y=bounds["y"]+bounds["height"]/2
+            page.mouse.move(x,y);page.mouse.down();page.mouse.move(x+cell,y,steps=6);page.mouse.up()
+            assert page.evaluate("window.editor.config.buttons[0].main.position.x")==4
+            assert page.evaluate("window.editor.config.buttons[0].elements[0].position.x")==2
+            page.evaluate("window.editor.hass={...window.mockHass,states:{...window.mockHass.states,'binary_sensor.window':{state:'off',attributes:{device_class:'window'}}}}")
+            assert ed.locator(".fb-box.fb-live-hidden").count()==1
             assert not errors,errors
             page.close()
         browser.close()

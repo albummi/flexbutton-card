@@ -262,5 +262,8 @@
   "element_type": "Element type",
   "smart_home": "Smart home",
   "appearance": "Appearance",
-  "values_controls": "Values and controls"
+  "values_controls": "Values and controls",
+  "main_icon": "Main icon",
+  "select_main_icon": "Select main icon",
+  "live_hidden": "Currently hidden"
 }

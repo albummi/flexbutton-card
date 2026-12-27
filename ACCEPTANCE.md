@@ -55,3 +55,7 @@ Group power tests cover manual/automatic targets, exclusion of sensor and unavai
 ### Release preparation after b832601
 
 The previous head passed its PR validation/manual workflows, and `flexbutton-mock-screenshots` was present. New evidence includes recursive group/cycle checks and browser group-versus-member action tests; capacity verification measures 20/1000/200 configuration limits and unrelated-state skipping; HACS official action and screenshot-containing Pages artifact are now configured. Exact-head results must be checked. All unresolved acceptance rows remain open; do not treat configured jobs as passing results.
+
+### Verification at d72618d
+
+Core, build, browser, capacity, screenshot and manual jobs passed. Official HACS passed after the repository metadata and default-branch license were corrected (rerun of 52128712102). The new main-icon overlay and live-state occupancy indicators have browser assertions pending exact-head execution. Full parity, remaining mobile/editor checks and live HA acceptance are not signed off.

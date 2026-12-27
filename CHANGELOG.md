@@ -2,6 +2,8 @@
 
 ## 0.0.4-dev
 
+- Position the main icon graphically without reserving element cells and mark currently hidden elements in the editor grid.
+
 - Separate card and button editor views with Elements, Position and Design tabs; categorize element selection.
 
 - Add independent main icon light sources, global alarm editing, centering, true empty presets, service action configuration and smooth transitions.
