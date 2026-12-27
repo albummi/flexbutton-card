@@ -49,10 +49,19 @@ def main():
             page.evaluate("window.editor.previewGrid=true;window.editor.render()")
             assert ed.locator("flexbutton-card .fb-preview-grid").count()==1
             box=ed.locator(".fb-box").first
+            box.scroll_into_view_if_needed()
             bounds=box.bounding_box()
-            page.mouse.move(bounds["x"]+bounds["width"]/2,bounds["y"]+bounds["height"]/2)
-            page.mouse.down();page.mouse.move(bounds["x"]+bounds["width"]/2+80,bounds["y"]+bounds["height"]/2,steps=6);page.mouse.up()
+            cell=ed.locator(".fb-grid").bounding_box()["width"]/6
+            before=page.evaluate("window.editor.config.buttons[0].position.x")
+            x=bounds["x"]+bounds["width"]/2
+            y=bounds["y"]+bounds["height"]/2
+            assert 0<y<900 and 0<x<x+cell<850
+            page.mouse.move(x,y)
+            page.mouse.down();page.mouse.move(x+cell,y,steps=6);page.mouse.up()
             assert page.evaluate("window.editor.undoStack.length")>=1
+            assert page.evaluate("window.editor.config.buttons[0].position.x")==before+1
+            page.evaluate("window.editor.history(true)")
+            assert page.evaluate("window.editor.config.buttons[0].position.x")==before
             assert not errors,errors
             page.close()
         browser.close()
