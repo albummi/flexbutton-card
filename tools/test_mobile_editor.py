@@ -51,6 +51,21 @@ def main():
             for x in (left,right):
                 assert a["x"]<=x["x"] and x["x"]+x["width"]<=a["x"]+a["width"]+1
                 assert a["y"]<=x["y"] and x["y"]+x["height"]<=a["y"]+a["height"]+1
+            # Transparent host and grid must not paint the clipped corner areas.
+            for shape in ("hexagon","rounded_hexagon","circle"):
+                result=card.evaluate("""(n,shape)=>{
+                    n.style.background='rgb(40,40,40)';n.style.boxShadow='0 0 4px red';
+                    n.setConfig({grid:{cols:2,rows:2},buttons:[{id:'shape',name:'Shape',shape,position:{x:1,y:1,w:2,h:2},background:{color:'#bb5533'},elements:[]}]});
+                    const root=n.shadowRoot,grid=root.querySelector('.grid'),tile=root.querySelector('.tile'),r=tile.getBoundingClientRect();
+                    const hit=root.elementFromPoint(r.left+r.width*.04,r.top+r.height*.04);
+                    const center=root.elementFromPoint(r.left+r.width*.5,r.top+r.height*.5);
+                    return {host:getComputedStyle(n).backgroundColor,grid:getComputedStyle(grid).backgroundColor,shadow:getComputedStyle(n).boxShadow,cornerHitsTile:!!hit&&(hit===tile||tile.contains(hit)),centerHitsTile:!!center&&(center===tile||tile.contains(center))};
+                }""",shape)
+                assert result["host"]=="rgba(0, 0, 0, 0)" and result["grid"]=="rgba(0, 0, 0, 0)",result
+                assert result["shadow"]=="none" and not result["cornerHitsTile"] and result["centerHitsTile"],result
+                card.screenshot(path=str(ROOT/"docs/screenshots"/("transparent-"+shape+"-"+engine+".png")))
+            card.evaluate("""n=>n.setConfig({background:'#445566',grid:{cols:2,rows:2},buttons:[{id:'explicit',position:{x:1,y:1,w:2,h:2},shape:'hexagon'}]})""")
+            assert card.locator(".grid").evaluate("(n)=>getComputedStyle(n).backgroundColor")=="rgb(68, 85, 102)"
             assert not errors,errors
             browser.close()
             print(engine+": mobile button creation, inner element creation and grid geometry passed")

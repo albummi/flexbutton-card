@@ -2,6 +2,8 @@
 
 ## 0.0.4-dev
 
+- Keep the custom-card host transparent, including theme-applied rectangular backgrounds and shadows; clip the full button surface for circle and hexagon shapes. Preserve explicitly configured card-grid backgrounds.
+
 - Leave free cells in new room presets and reject additions that would not fit in the inner grid with an explicit position-editing hint.
 
 - Fix narrow mobile editor: clearly separate adding cards from adding elements inside a button, use labeled full-width preset controls and compact per-button actions. New buttons use half the outer grid width by default; preserve existing layouts. Add mobile Chromium and WebKit workflow and grid geometry tests.
