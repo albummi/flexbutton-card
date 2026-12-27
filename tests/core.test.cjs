@@ -1,5 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const c=vm.createContext({structuredClone});vm.runInContext(fs.readFileSync('src/core.js','utf8')+'\nObject.assign(globalThis,{grid,rect,layout,resizeRect,lightAppearance,resizeItems,stableId,ensureIds,cellOutside,conditionActive,summaryValue,entitiesFor,activeAlarms,alarmText,resolveButton,starter,outerLayout,matchingStyle,exportObject,importObject,migrateRoomPilot,dialogEntries,alarmPlan,duplicateButton,resolveAction,shapeContains,hexPoints,resizeAlarmPositions,linkTemplate,restoreTemplateBackup,buttonLightIds,powerPlan,compatibleLight,lightTemperatureRange,dialogTree,dialogTreeKey,ownCondition,displayVisible,mainLightIds,centerRect,alarmDependencies,normalizeEditorConfig,vacuumSupports,vacuumStyle,confirmationMode,submenuEntries,submenuState,lightHS,averageHS,lightDialogTypes,newButtonPlacement,newElementPlacement,honeycombSlots,honeycombGeometry,honeycombMove,honeycombShape});',c);
+const c=vm.createContext({structuredClone});vm.runInContext(fs.readFileSync('src/core.js','utf8')+'\nObject.assign(globalThis,{grid,rect,layout,resizeRect,lightAppearance,resizeItems,stableId,ensureIds,cellOutside,conditionActive,summaryValue,entitiesFor,activeAlarms,alarmText,resolveButton,starter,outerLayout,matchingStyle,exportObject,importObject,migrateRoomPilot,dialogEntries,alarmPlan,duplicateButton,resolveAction,shapeContains,hexPoints,resizeAlarmPositions,linkTemplate,restoreTemplateBackup,buttonLightIds,powerPlan,compatibleLight,lightTemperatureRange,dialogTree,dialogTreeKey,ownCondition,displayVisible,mainLightIds,centerRect,alarmDependencies,normalizeEditorConfig,vacuumSupports,vacuumStyle,confirmationMode,submenuEntries,submenuState,lightHS,averageHS,lightDialogTypes,newButtonPlacement,newElementPlacement,honeycombSlots,honeycombGeometry,honeycombMove,honeycombShape,outerPreset,standardSlots,freeStandardSlot,areaProposal,ROOM_AREA_ORDER});',c);
 const g=c.grid({cols:3,rows:2});const l=c.layout([{id:'fixed',position:{x:2,y:1,w:2,h:1}},{id:'overlap',position:{x:2,y:1}},{id:'auto',position:{mode:'auto'}}],g);assert.equal(l.collisions.length,1);assert.equal(l.positions.get('auto').x,1);assert.equal(l.positions.get('auto').y,1);
 const p=c.resizeRect({x:3,y:3,w:2,h:2},{cols:10,rows:10},{cols:20,rows:20});assert.equal(p.x,5);assert.equal(p.w,4);
 const s=[{state:'on',attributes:{brightness:128,rgb_color:[255,0,0]}},{state:'off',attributes:{}}];assert.equal(c.lightAppearance(s).color,'rgb(255,0,0)');assert.ok(c.lightAppearance(s).opacity<.4);assert.equal(c.lightAppearance(s,{follow_brightness:false}).opacity,1);assert.equal(c.lightAppearance(s,{follow_color:false,color:'blue'}).color,'blue');assert.equal(c.lightAppearance([{state:'unavailable'}]).opacity,1);assert.equal(c.lightAppearance([{state:'off'}]).opacity,.15);
@@ -181,3 +181,26 @@ assert.equal(c.honeycombSlots(hcButtons,3,2,'reflow',new Set(['hex0'])).size,6);
 assert.equal(c.honeycombShape('circle','rounded_hexagon'),'rounded_hexagon');
 const narrow=c.honeycombGeometry(80,20,40,c.honeycombSlots(hcButtons,20));assert.ok(narrow.w>0);
 console.log('Honeycomb spacing, geometry, placement, swap and responsive tests passed');
+
+for(const shape of ['rectangle','rounded_rectangle','square','rounded_square','circle','oval','hexagon','rounded_hexagon']){
+  const g={cols:10,rows:10},slots=c.standardSlots(g,shape);
+  assert.equal(slots.length,20,shape);
+  const occupied=new Set();
+  for(const p of slots){for(let y=p.y;y<p.y+p.h;y++)for(let x=p.x;x<p.x+p.w;x++){assert.ok(!occupied.has(x+':'+y),shape);occupied.add(x+':'+y);assert.equal(c.cellOutside(shape,{x,y},g),false,shape);}}
+  const added=[];for(let i=0;i<20;i++){const e=c.newElementPlacement(added,g,'sensor',shape);assert.ok(e,shape);added.push(e);}
+  assert.equal(c.layout(added,g).collisions.length,0);
+}
+const templateItems=Array.from({length:20},(_,i)=>({id:'b'+i,position:{x:1,y:1,w:1,h:1}}));
+for(const kind of ['horizontal','vertical','two_columns','three_columns','mosaic']){
+  const p=c.outerPreset(templateItems,kind,{cols:4,rows:2});assert.ok(p,kind);assert.equal(p.buttons.length,20);assert.equal(c.layout(p.buttons,p.grid).collisions.length,0);assert.ok(p.grid.rows<=20);assert.ok(p.grid.cols<=20);
+}
+const ah={states:{'light.l':{state:'off',attributes:{}},'climate.c':{state:'heat',attributes:{current_temperature:21}},'media_player.m':{state:'idle',attributes:{}},'sensor.h':{state:'44',attributes:{device_class:'humidity'}},'switch.x':{state:'on',attributes:{}}},entities:{}};
+for(const id of Object.keys(ah.states))ah.entities[id]={area_id:id==='switch.x'?'other':'room'};
+const ap=c.areaProposal(ah,{area:'room'},{cols:10,rows:10},'oval');
+assert.ok(ap.elements.some(e=>e.type==='climate'));assert.ok(ap.elements.some(e=>e.type==='media'));assert.ok(!ap.elements.some(e=>e.type==='switch'));
+assert.equal(ap.elements[0].type,'name');assert.equal(ap.elements[1].type,'power');
+assert.ok(ap.elements.findIndex(e=>e.type==='nowplaying')<ap.elements.findIndex(e=>e.type==='light'));
+assert.equal(c.layout(ap.elements,{cols:10,rows:10}).collisions.length,0);
+assert.equal(c.areaProposal(ah,{area:'room'},{cols:10,rows:10},'oval',ap.elements).elements.length,0);
+assert.equal(c.areaProposal(ah,{area:'missing'},{cols:10,rows:10},'oval').elements.length,0);
+console.log('Shape-aware 20 standard positions, main templates and area proposal passed');

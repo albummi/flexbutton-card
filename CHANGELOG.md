@@ -2,6 +2,8 @@
 
 ## 0.0.4-dev
 
+- Add oval shape, editable outer layout templates (horizontal, vertical, two columns, three columns, mosaic and free placement), shape-aware standard slots and optional RoomPilot-ordered area proposals including climate entities.
+
 - Add optional honeycomb card layout with true flat-top hexagonal geometry, adjustable gap, independently stored positions, drag/tap placement and swapping. Rectangular layout remains unchanged.
 
 - Simplify element editing with contextual, collapsible General, Design, Actions, Submenu, State Rules and Advanced groups. Position and size are configured only on the interactive preview; placement mode, layers and centering stay next to it. Preserve existing YAML and add missing translations.

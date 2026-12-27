@@ -116,6 +116,27 @@ def main():
             assert page.evaluate("window.editor.config.buttons[0].position")=={"x":1,"y":1,"w":2,"h":2}
             assert len(page.evaluate("window.calls"))==0
             page.screenshot(path=str(ROOT/"docs/screenshots"/("honeycomb-editor-"+engine+".png")))
+            page.evaluate("""() => {const e=window.editor;e.setConfig({grid:{cols:4,rows:2},buttons:Array.from({length:5},(_,i)=>({id:'layout'+i,name:'Layout '+i,shape:'oval',position:{x:1,y:1,w:1,h:1},elements:[]}))});e.scope='outer';e._opened.add('layout');e.render();}""")
+            ed.get_by_label("Layout-Vorlage").select_option("two_columns")
+            ed.get_by_role("button",name="Layout anwenden",exact=True).click()
+            assert page.evaluate("window.editor.config.grid.cols")==2
+            assert page.evaluate("window.editor.config.buttons[2].position")=={"x":1,"y":2,"w":1,"h":1}
+            ed.get_by_label("Layout-Vorlage").select_option("mosaic")
+            ed.get_by_role("button",name="Layout anwenden",exact=True).click()
+            assert page.evaluate("window.editor.config.buttons[0].position.w")==2
+            assert ed.locator(".fb-outer-box[data-shape=oval]").count()==5
+            page.evaluate("""() => {const e=window.editor;const states={...window.mockHass.states,'climate.test_area':{state:'heat',attributes:{current_temperature:22}},'media_player.test_area':{state:'idle',attributes:{}},'light.test_area':{state:'off',attributes:{}}};const entities={...window.mockHass.entities};for(const id of ['climate.test_area','media_player.test_area','light.test_area'])entities[id]={area_id:'test_area'};window.mockHass={...window.mockHass,states,entities};e.hass=window.mockHass;e.setConfig({grid:{cols:4,rows:2},buttons:[{id:'empty',area:'test_area',shape:'oval',position:{x:1,y:1,w:2,h:2},elements:[]}]});e.scope='inner';e.editorTab='elements';e.selectedButton='empty';e.selectedElement=null;e.render();window.calls=[];}""")
+            assert page.evaluate("window.editor.selected().elements.length")==0
+            ed.get_by_role("button",name="Vorschlag aus Bereich",exact=True).click()
+            types=page.evaluate("window.editor.selected().elements.map(e=>e.type)")
+            assert "climate" in types and "media" in types and "light" in types
+            assert types[:2]==["name","power"]
+            assert types.index("nowplaying")<types.index("light")
+            assert ed.get_by_role("button",name="Vorschlag aus Bereich",exact=True).is_disabled()
+            ed.get_by_label("Standardplätze anzeigen").check()
+            assert ed.locator(".fb-standard-slot").count()==20
+            assert len(page.evaluate("window.calls"))==0
+            page.screenshot(path=str(ROOT/"docs/screenshots"/("area-standard-slots-"+engine+".png")))
             # Verify real CSS geometry, not only configured grid-area strings.
             page.goto(url+"?theme=dark");page.wait_for_function("window.ready")
             card=page.locator("flexbutton-card")
