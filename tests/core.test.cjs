@@ -204,3 +204,7 @@ assert.equal(c.layout(ap.elements,{cols:10,rows:10}).collisions.length,0);
 assert.equal(c.areaProposal(ah,{area:'room'},{cols:10,rows:10},'oval',ap.elements).elements.length,0);
 assert.equal(c.areaProposal(ah,{area:'missing'},{cols:10,rows:10},'oval').elements.length,0);
 console.log('Shape-aware 20 standard positions, main templates and area proposal passed');
+
+assert.equal(c.starter('room','Room').elements.map(e=>e.type).slice(0,4).join(','),'name,power,nowplaying,light');
+const shapedPreset=c.newButtonPlacement({shape:'oval',grid:{cols:4,rows:2},buttons:[]},'room','Room').item;
+assert.ok(shapedPreset.elements.every(e=>{const p=e.position;for(let y=p.y;y<p.y+p.h;y++)for(let x=p.x;x<p.x+p.w;x++)if(c.cellOutside('oval',{x,y},shapedPreset.grid))return false;return true;}));

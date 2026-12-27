@@ -233,7 +233,7 @@ function resolveButton(b,templates=[]){
   return out;
 }
 function starter(kind,name){
-  const typeMap={room:['temperature','humidity','openings','presence','co2','nowplaying','light','power'],light:['light','brightness','color','power'],heating:['temperature','sensor'],security:['window','door','lock','presence'],energy:['sensor','progress'],media:['media','power'],empty:[]};
+  const typeMap={room:['power','nowplaying','light','temperature','humidity','co2','openings','presence'],light:['light','brightness','color','power'],heating:['temperature','sensor'],security:['window','door','lock','presence'],energy:['sensor','progress'],media:['media','power'],empty:[]};
   const icons={room:'mdi:sofa',light:'mdi:lightbulb',heating:'mdi:radiator',security:'mdi:shield-home',energy:'mdi:flash',media:'mdi:music',empty:'mdi:home'};
   const elements=kind==='empty'?[]:[{id:'name',type:'name',position:{x:1,y:9,w:10,h:2}}];
   for(const [i,type] of (typeMap[kind]||[]).entries()){
@@ -248,6 +248,7 @@ function starter(kind,name){
     }
     elements.push(e);
   }
+  const slots=standardSlots({cols:10,rows:10},'rounded_rectangle');for(const [i,e] of elements.entries())if(slots[i])e.position={...slots[i]};
   return {name,preset:kind,icon:icons[kind]||icons.empty,grid:{cols:10,rows:10},...(kind==='room'?{tap_action:{action:'dialog'},double_tap_action:{action:'toggle'}}:{}),elements};
 }
 function validateButtonImport(b){
@@ -433,7 +434,7 @@ function lightDialogTypes(e){return LIGHT_CONTROL_TYPES.filter(t=>e?.['show_'+t]
 /* Allocate a new outer button without changing existing sizes or coordinates. */
 function newButtonPlacement(config,kind,name){
   const g=grid(config.grid),list=config.buttons||[],id=stableId(list,'button');
-  const item={...starter(kind,name),id,position:{mode:'auto',w:Math.max(1,Math.floor(g.cols/2)),h:Math.min(2,g.rows)}};
+  const item={...starter(kind,name),id,position:{mode:'auto',w:Math.max(1,Math.floor(g.cols/2)),h:Math.min(2,g.rows)}};const shape=config.outer_layout==='honeycomb'?honeycombShape(config.shape,config.honeycomb_shape):config.shape||'rounded_rectangle';const slots=standardSlots(item.grid,shape);for(const [i,e] of item.elements.entries())if(slots[i])e.position={...slots[i]};
   const proposed=[...list,item],placed=outerLayout(proposed,g,g.cols);
   const position=placed.get(id);if(!position)return null;
   const rows=Math.max(g.rows,...[...placed.values()].map(p=>p.y+p.h-1));if(rows>20&&config.outer_layout!=='honeycomb')return null;
@@ -504,7 +505,6 @@ function outerPreset(items,kind,oldGrid){
 }
 function standardSlots(g,shape='rounded_rectangle'){
   const safe=p=>!cellOutside(shape,p,g)&&[[p.x-1,p.y-1],[p.x+p.w-1,p.y-1],[p.x-1,p.y+p.h-1],[p.x+p.w-1,p.y+p.h-1]].every(([x,y])=>shapeContains(shape,x/g.cols,y/g.rows));
-  const curved=['circle','oval','hexagon','rounded_hexagon','rounded_rectangle','rounded_square'].includes(shape);
   const collect=(w,h)=>{const a=[];for(let y=1;y<=g.rows-h+1;y+=h){let xs=[];for(let x=1;x<=g.cols-w+1;x++){const p={x,y,w,h};if(safe(p))xs.push(x);}if(!xs.length)continue;const first=xs[0],last=xs.at(-1),count=Math.floor((last-first)/w)+1,start=first+Math.floor((last-first-(count-1)*w)/2);for(let i=0;i<count;i++){const p={x:start+i*w,y,w,h};if(safe(p))a.push(p);}}return a;};
   let candidates=collect(Math.max(1,Math.floor(g.cols/5)),Math.max(1,Math.floor(g.rows/5)));
   if(candidates.length<20)candidates=collect(Math.max(1,Math.floor(g.cols/5)),1);

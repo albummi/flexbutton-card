@@ -125,8 +125,27 @@ def main():
             ed.get_by_role("button",name="Layout anwenden",exact=True).click()
             assert page.evaluate("window.editor.config.buttons[0].position.w")==2
             assert ed.locator(".fb-outer-box[data-shape=oval]").count()==5
+            # Resize an oval main button with the visual outer-grid handle.
+            page.evaluate("""() => {const e=window.editor;e.setConfig({grid:{cols:4,rows:4},buttons:[{id:'resize',name:'Resize',shape:'oval',position:{x:1,y:1,w:1,h:2},elements:[]}]});e.scope='outer';e.selectedButton='resize';e._opened.add('layout');e.render();}""")
+            mainbox=ed.locator(".fb-outer-box")
+            handle=mainbox.locator(".fb-handle")
+            handle.scroll_into_view_if_needed()
+            r=handle.bounding_box();g=ed.locator(".fb-grid").bounding_box()
+            x=r["x"]+r["width"]/2;y=r["y"]+r["height"]/2
+            tx=x+g["width"]/4;ty=y
+            if engine=="chromium":
+                session=page.context.new_cdp_session(page)
+                session.send("Input.dispatchTouchEvent",{"type":"touchStart","touchPoints":[{"x":x,"y":y}]})
+                for step in range(1,7):
+                    session.send("Input.dispatchTouchEvent",{"type":"touchMove","touchPoints":[{"x":x+(tx-x)*step/6,"y":y}]})
+                session.send("Input.dispatchTouchEvent",{"type":"touchEnd","touchPoints":[]})
+                session.detach()
+            else:
+                page.mouse.move(x,y);page.mouse.down();page.mouse.move(tx,ty,steps=6);page.mouse.up()
+            assert page.evaluate("window.editor.config.buttons[0].position")=={"x":1,"y":1,"w":2,"h":2}
             page.evaluate("""() => {const e=window.editor;const states={...window.mockHass.states,'climate.test_area':{state:'heat',attributes:{current_temperature:22}},'media_player.test_area':{state:'idle',attributes:{}},'light.test_area':{state:'off',attributes:{}}};const entities={...window.mockHass.entities};for(const id of ['climate.test_area','media_player.test_area','light.test_area'])entities[id]={area_id:'test_area'};window.mockHass={...window.mockHass,states,entities};e.hass=window.mockHass;e.setConfig({grid:{cols:4,rows:2},buttons:[{id:'empty',area:'test_area',shape:'oval',position:{x:1,y:1,w:2,h:2},elements:[]}]});e.scope='inner';e.editorTab='elements';e.selectedButton='empty';e.selectedElement=null;e.render();window.calls=[];}""")
             assert page.evaluate("window.editor.selected().elements.length")==0
+            assert ed.get_by_label("Elementtyp").locator("option[value=climate]").count()==1
             ed.get_by_role("button",name="Vorschlag aus Bereich",exact=True).click()
             types=page.evaluate("window.editor.selected().elements.map(e=>e.type)")
             assert "climate" in types and "media" in types and "light" in types
@@ -162,7 +181,7 @@ def main():
             assert card.locator(".grid").evaluate("(n)=>getComputedStyle(n).backgroundColor")=="rgba(0, 0, 0, 0)"
             page.screenshot(path=str(ROOT/"docs/screenshots"/("honeycomb-"+engine+".png")))
             # Transparent host and grid must not paint the clipped corner areas.
-            for shape in ("hexagon","rounded_hexagon","circle"):
+            for shape in ("hexagon","rounded_hexagon","circle","oval"):
                 result=card.evaluate("""(n,shape)=>{
                     n.style.background='rgb(40,40,40)';n.style.boxShadow='0 0 4px red';
                     n.setConfig({grid:{cols:2,rows:2},buttons:[{id:'shape',name:'Shape',shape,position:{x:1,y:1,w:2,h:2},background:{color:'#bb5533'},elements:[]}]});
