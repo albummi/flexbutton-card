@@ -51,3 +51,7 @@ This is an engineering checklist, not a release sign-off. **All rows remain open
 ### Additional checks added after c2eed779
 
 Group power tests cover manual/automatic targets, exclusion of sensor and unavailable states, and a real browser confirmation gesture. Color-temperature core tests cover capability and intersected ranges. These checks do not substitute for the remaining UI and live HA verification. New exact-head CI must pass before acceptance.
+
+### Release preparation after b832601
+
+The previous head passed its PR validation/manual workflows, and `flexbutton-mock-screenshots` was present. New evidence includes recursive group/cycle checks and browser group-versus-member action tests; capacity verification measures 20/1000/200 configuration limits and unrelated-state skipping; HACS official action and screenshot-containing Pages artifact are now configured. Exact-head results must be checked. All unresolved acceptance rows remain open; do not treat configured jobs as passing results.

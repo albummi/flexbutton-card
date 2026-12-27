@@ -6,7 +6,7 @@ Independent Lovelace card for Home Assistant, inspired by [button-card](https://
 
 > Development prototype 0.0.4-dev. Not a complete or published HACS release. See [STATUS.md](STATUS.md) for implemented and pending features, and [AGENTS.md](AGENTS.md) for the approved product specification.
 
-The initial editor supports visual grid occupancy, drag/resize, numeric positions, basic button/element management and preview. Initial state/average/count display, actions, group power, light controls, dialogs and alarms are now present, but not feature-complete. Review STATUS.md before testing. Screenshots and browser tests are pending.
+The initial editor supports visual grid occupancy, drag/resize, numeric positions, basic button/element management and preview. Initial state/average/count display, actions, group power, light controls, dialogs and alarms are now present, but not feature-complete. Review STATUS.md before testing. Browser tests and mock screenshot generation are part of CI. Full acceptance is pending.
 
 ## Developer preview
 
@@ -41,3 +41,7 @@ Templates and JSON import/export are now implemented on the integration branch. 
 Linking a button to a shared template retains its local name, area, entity and light assignments, as well as a restorable copy of its previous configuration. Inherited elements and alarms must be overridden before editing them locally. The editor preview grid is not part of the stored dashboard layout. Card-level alarm coordinates follow the outer grid and are remapped at narrower responsive widths.
 
 [MIT license](LICENSE) · [Acceptance matrix](ACCEPTANCE.md). `python tools/check_package.py` checks the local package; official HACS validation and live HA verification remain separate outstanding gates.
+
+## Validation and release preparation
+
+The official HACS action, maximum-capacity browser check and Pages-compatible documentation artifact are included in CI. The manual artifact contains the mock screenshot gallery; the Pages deployment workflow is manually triggered on main and gated by explicit release approval. No release is published automatically from the integration branch.

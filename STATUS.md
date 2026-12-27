@@ -13,3 +13,5 @@ Verified `b002b0c` against its successful PR validation job (core assertions, mo
 At c2eed779 the core, browser, package preflight and manual jobs passed; screenshots were generated. New changes align automatic light/group selection with configured light sources and RoomPilot discovery, filter nonswitchable power targets, constrain confirmed actions to the original target set, add capability-aware color-temperature controls and battery limit editor, and test group confirmation. Exact-head tests pending; remaining acceptance gates stay open.
 
 At b832601 the PR browser/core/manual workflows passed and the screenshot artifact was present. Added nested group member dialogs with independent service targets, collapsed/expanded configuration and per-light controls. New exact-head CI and acceptance remain pending. No release or merge authorized.
+
+Added maximum-capacity mock test, official HACS validation job, Pages-compatible manual artifact with screenshot gallery and explicitly gated publication workflows. New exact-head CI and acceptance remain pending. No release or merge authorized.

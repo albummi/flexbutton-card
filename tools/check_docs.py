@@ -12,3 +12,11 @@ assert {'installation','layout','elements','actions','alarms','limitations','sup
 assert 'https://www.paypal.com/donate/?hosted_button_id=QBFETK4U74HK4' in m.links
 assert all(l[1:] in m.ids for l in m.links if l.startswith('#'))
 print('Feature manual checks passed')
+
+import sys
+if '--require-screenshots' in sys.argv:
+    for theme in ('light','dark'):
+        for scene in ('card','editor','dialog','marketing'):
+            path=root/'docs'/'screenshots'/f'{scene}-{theme}.png'
+            assert path.is_file() and path.read_bytes().startswith(b'\x89PNG\r\n\x1a\n'),path
+    print('All eight mock screenshot files verified')

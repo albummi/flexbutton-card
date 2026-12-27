@@ -16,10 +16,18 @@ jobs:
         with:
           python-version: '3.12'
       - run: python tools/test.py
+      - run: python tools/check_package.py
+      - uses: hacs/action@main
+        with:
+          category: plugin
+          comment: 'false'
       - run: git diff --exit-code flexbutton-card.js
       - run: pip install playwright
       - run: python -m playwright install --with-deps chromium
       - run: python tools/test_browser.py
+      - run: python tools/test_capacity.py
+      - run: python tools/run.py
+      - run: python tools/check_docs.py --require-screenshots
       - name: Require completed release checklist
         run: test -f RELEASE_APPROVED.md && grep -Fx 'Approved for release' RELEASE_APPROVED.md
       - name: Publish release
