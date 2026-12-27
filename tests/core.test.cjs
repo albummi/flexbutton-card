@@ -209,19 +209,32 @@ assert.equal(c.starter('room','Room').elements.map(e=>e.type).slice(0,4).join(',
 const shapedPreset=c.newButtonPlacement({shape:'oval',grid:{cols:4,rows:2},buttons:[]},'room','Room').item;
 assert.ok(shapedPreset.elements.every(e=>{const p=e.position;for(let y=p.y;y<p.y+p.h;y++)for(let x=p.x;x<p.x+p.w;x++)if(c.cellOutside('oval',{x,y},shapedPreset.grid))return false;return true;}));
 
-for(const shape of ['circle','oval','hexagon','rounded_hexagon','honeycomb_cell']){
+for(const shape of ['rectangle','rounded_rectangle','square','rounded_square','circle','oval','hexagon','rounded_hexagon','honeycomb_cell']){
   const g={cols:10,rows:10},slots=c.standardSlots(g,shape);
-  for(const y of [2,4,7,9])assert.equal(slots.filter(p=>p.y===y).length,3,shape+' center row '+y);
-  for(const y of [3,5,6,8]){
-    const row=slots.filter(p=>p.y===y);assert.equal(row.length,2,shape+' edge row '+y);
-    assert.equal(row[0].x+row[1].x,10,shape+' mirrored edges');
-    for(let x=1;x<row[0].x;x++)assert.ok([x,x+1].some(cell=>c.cellOutside(shape,{x:cell,y},g)),shape+' edge placement');
+  const curved=['circle','oval','hexagon','rounded_hexagon','honeycomb_cell'].includes(shape);
+  const rows=curved?[['circle','oval'].includes(shape)?2:1,3,5,6,7,9]:[1,3,5,7,9];
+  const counts=curved?[2,4,4,4,4,2]:[4,4,4,4,4];
+  assert.equal(slots.length,20,shape);
+  assert.equal(rows.map(y=>slots.filter(p=>p.y===y).length).join(','),counts.join(','),shape+' row pattern');
+  const occupied=new Set();
+  for(const p of slots)for(let y=p.y;y<p.y+p.h;y++)for(let x=p.x;x<p.x+p.w;x++){assert.ok(!occupied.has(x+':'+y));occupied.add(x+':'+y);assert.equal(c.cellOutside(shape,{x,y},g),false);}
+  for(const y of [5,6])for(const x of [5,6])assert.ok(occupied.has(x+':'+y),shape+' center must be occupied');
+  for(const y of rows){
+    const band=slots.filter(p=>p.y===y),h=band[0].h;
+    for(let x=1;x<=10;x++){
+      const safe=Array.from({length:h},(_,j)=>!c.cellOutside(shape,{x,y:y+j},g)).every(Boolean);
+      if(safe)for(let j=0;j<h;j++)assert.ok(occupied.has(x+':'+(y+j)),shape+' unused safe band cell');
+    }
+    for(let i=0;i<band.length-1;i++)assert.equal(band[i].x+band[i].w,band[i+1].x,shape+' gap inside row');
   }
-  for(const p of slots)assert.equal(p.w,2);
-  assert.equal(slots.filter(p=>p.x<=2).length>=2,true);
+  // Existing custom coordinates stay intact, extra elements are allowed where space remains.
+  const custom=[{id:'custom',position:{x:5,y:5,w:1,h:1}}],saved=JSON.stringify(custom);
+  const extra=c.newElementPlacement(custom,g,'sensor',shape);
+  assert.ok(extra);assert.equal(JSON.stringify(custom),saved);
+  assert.equal(c.layout([...custom,extra],g).collisions.length,0);
 }
 assert.equal(c.honeycombShape('honeycomb_cell'),'honeycomb_cell');
 assert.equal(c.honeycombShape('oval','honeycomb_cell'),'honeycomb_cell');
 assert.equal(c.shapeContains('honeycomb_cell',0,0),false);
 assert.equal(c.shapeContains('honeycomb_cell',.5,.5),true);
-console.log('Staggered contour positions and regular honeycomb shape passed');
+console.log('Full-surface, center-filled and contour-safe standard positions for all nine shapes passed');

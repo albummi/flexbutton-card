@@ -156,6 +156,18 @@ def main():
             assert ed.locator(".fb-standard-slot").count()==20
             assert len(page.evaluate("window.calls"))==0
             page.screenshot(path=str(ROOT/"docs/screenshots"/("area-standard-slots-"+engine+".png")))
+            # Every shape uses the entire safe horizontal bands, including the center.
+            for shape in ("rectangle","rounded_rectangle","square","rounded_square","hexagon","rounded_hexagon","honeycomb_cell","circle","oval"):
+                page.evaluate("""shape=>{const e=window.editor;e.setConfig({grid:{cols:4,rows:2},buttons:[{id:'surface',name:'Surface',shape,position:{x:1,y:1,w:2,h:2},elements:[]}]});e.scope='inner';e.editorTab='elements';e.selectedButton='surface';e.selectedElement=null;e.showStandardSlots=true;e.previewGrid=true;e.render();}""",shape)
+                slots=ed.locator(".fb-standard-slot")
+                assert slots.count()==20,shape
+                occupied=slots.evaluate_all("""nodes=>{const out=[];for(const n of nodes){const [y,x,h,w]=n.style.gridArea.split('/').map(s=>Number(s.trim().replace('span ','')));for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)out.push(i+':'+j);}return out;}""")
+                assert len(occupied)==len(set(occupied)),shape
+                assert all(k in occupied for k in ("5:5","6:5","5:6","6:6")),shape
+                assert page.evaluate("window.editor.selected().elements.length")==0
+                ed.locator(".fb-preview-stage").scroll_into_view_if_needed()
+                ed.locator(".fb-preview-stage").screenshot(path=str(ROOT/"docs/screenshots"/("full-surface-"+shape+"-"+engine+".png")))
+            assert len(page.evaluate("window.calls"))==0
             # Verify real CSS geometry, not only configured grid-area strings.
             page.goto(url+"?theme=dark");page.wait_for_function("window.ready")
             card=page.locator("flexbutton-card")

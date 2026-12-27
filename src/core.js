@@ -504,29 +504,40 @@ function outerPreset(items,kind,oldGrid){
   return {outer_layout:'rectangular',grid:{cols,rows:Math.max(1,...buttons.map(b=>b.position.y+b.position.h-1))},buttons};
 }
 // Four centered rows of three slots, with four staggered side pairs.
-function contourStandardSlots(shape){
-  const g={cols:10,rows:10},slots=[];
-  const safe=p=>cells(p).every(k=>{const [x,y]=k.split(':').map(Number);return !cellOutside(shape,{x,y},g);});
-  for(const y of [2,3,4,5,6,7,8,9]){
-    if([2,4,7,9].includes(y)){
-      for(const x of [3,5,7])slots.push({x,y,w:2,h:1});
-    }else{
-      // Follow the contour independently on each row, keeping equal element widths.
-      const left=[1,2,3,4].find(x=>safe({x,y,w:2,h:1}));
-      if(left===undefined)return [];
-      slots.push({x:left,y,w:2,h:1},{x:10-left,y,w:2,h:1});
+/* Default layout fills continuous horizontal bands, including the center.
+   Every band is split into contiguous, contour-safe slots; side slots can
+   have a different width where the shape narrows. */
+function fullSurfaceSlots(shape){
+  const g={cols:10,rows:10};
+  const curved=['circle','oval','hexagon','rounded_hexagon','honeycomb_cell'].includes(shape);
+  const ellipse=['circle','oval'].includes(shape);
+  const bands=curved?[
+    [ellipse?2:1,ellipse?1:2,2],[3,2,4],[5,1,4],[6,1,4],[7,2,4],[9,ellipse?1:2,2]
+  ]:[[1,2,4],[3,2,4],[5,2,4],[7,2,4],[9,2,4]];
+  const slots=[];
+  for(const [y,h,count] of bands){
+    const safe=[];
+    for(let x=1;x<=g.cols;x++){
+      if(Array.from({length:h},(_,j)=>!cellOutside(shape,{x,y:y+j},g)).every(Boolean))safe.push(x);
     }
+    if(safe.length<count)return [];
+    const first=safe[0],last=safe.at(-1),width=last-first+1;
+    if(width!==safe.length)return [];
+    // Symmetric widths: distribute pairs from the center outwards.
+    const widths=Array(count).fill(Math.floor(width/count));let extra=width%count;
+    for(let i=0;extra>=2&&i<count/2;i++){widths[count/2-1-i]++;widths[count/2+i]++;extra-=2;}
+    if(extra)widths[Math.floor(count/2)]++;
+    let x=first;
+    for(const w of widths){slots.push({x,y,w,h});x+=w;}
   }
-  return slots.every(safe)?slots:[];
+  return slots;
 }
 function standardSlots(g,shape='rounded_rectangle'){
-  if(['circle','oval','hexagon','rounded_hexagon','honeycomb_cell'].includes(shape)){
-    const base=contourStandardSlots(shape);
-    const slots=base.map(p=>resizeRect(p,{cols:10,rows:10},g));
-    const used=new Set();let valid=slots.length===20;
-    for(const p of slots)for(const k of cells(p)){const [x,y]=k.split(':').map(Number);if(used.has(k)||cellOutside(shape,{x,y},g))valid=false;used.add(k);}
-    if(valid)return slots;
-  }
+  const base=fullSurfaceSlots(shape);
+  const slots=base.map(p=>resizeRect(p,{cols:10,rows:10},g));
+  const used=new Set();let valid=slots.length===20;
+  for(const p of slots)for(const k of cells(p)){const [x,y]=k.split(':').map(Number);if(used.has(k)||cellOutside(shape,{x,y},g))valid=false;used.add(k);}
+  if(valid)return slots;
   const safe=p=>!cellOutside(shape,p,g)&&[[p.x-1,p.y-1],[p.x+p.w-1,p.y-1],[p.x-1,p.y+p.h-1],[p.x+p.w-1,p.y+p.h-1]].every(([x,y])=>shapeContains(shape,x/g.cols,y/g.rows));
   const collect=(w,h)=>{const a=[];for(let y=1;y<=g.rows-h+1;y+=h){let xs=[];for(let x=1;x<=g.cols-w+1;x++){const p={x,y,w,h};if(safe(p))xs.push(x);}if(!xs.length)continue;const first=xs[0],last=xs.at(-1),count=Math.floor((last-first)/w)+1,start=first+Math.floor((last-first-(count-1)*w)/2);for(let i=0;i<count;i++){const p={x:start+i*w,y,w,h};if(safe(p))a.push(p);}}return a;};
   let candidates=collect(Math.max(1,Math.floor(g.cols/5)),Math.max(1,Math.floor(g.rows/5)));
