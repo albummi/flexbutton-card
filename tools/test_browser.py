@@ -89,6 +89,22 @@ def main():
             assert not card.locator(".grid").evaluate("(n)=>n.classList.contains('alarm-active')")
             assert card.locator(".fb-global-alarm").count()==0
             assert len(page.evaluate("window.calls"))==0
+            page.evaluate("""() => {
+                const b={id:'robot',name:'Robot',position:{x:1,y:1,w:4,h:2},elements:[{id:'vac',type:'vacuum',entity:'vacuum.robot',text_mode:'battery',position:{x:1,y:1,w:10,h:5}}]};
+                window.mockHass={...window.mockHass,states:{...window.mockHass.states,'vacuum.robot':{state:'cleaning',attributes:{friendly_name:'Robot',battery_level:75,fan_speed:'quiet',fan_speed_list:['quiet','turbo'],supported_features:8192+4+32}}}};window.card.hass=window.mockHass;
+                window.card.setConfig({grid:{cols:4,rows:2},buttons:[b]});window.calls=[];
+            }""")
+            assert "75%" in card.locator(".item").inner_text()
+            card.locator(".item").click()
+            dialog=card.locator("dialog")
+            assert dialog.is_visible()
+            dialog.get_by_role("button",name={"en":"Start","de":"Starten"}.get(lang,"Start"),exact=True).click()
+            assert page.evaluate("window.calls[0][0:2]")==["vacuum","start"]
+            dialog.locator("select").select_option("turbo")
+            assert page.evaluate("window.calls.at(-1)[2].fan_speed")=="turbo"
+            page.evaluate("window.mockHass={...window.mockHass,states:{...window.mockHass.states,'vacuum.robot':{state:'unavailable',attributes:{supported_features:8192+4+32,fan_speed_list:['quiet','turbo']}}}};window.card.hass=window.mockHass")
+            assert dialog.locator("select").is_disabled()
+            assert len(page.evaluate("window.calls"))==2
             assert not errors,errors
             page.close()
         for lang in ("en","de","es","it"):

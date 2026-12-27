@@ -25,3 +25,5 @@ At faecb1a the exact-head core/browser/capacity and manual checks passed (20/100
 Editor now separates card-level settings from individual button editing, adds Elements/Position/Design tabs and categorized searchable element choices. Browser tests check the section switching in each language and reset humidity before the independent global alarm scenario. Exact-head tests pending; this is not a release sign-off.
 
 On d72618d the test and manual jobs passed. After the owner metadata update and identical MIT license added to main, the retried official HACS job passed. Added a draggable and numerically editable main-icon overlay that does not reserve element cells, editor live-hidden markers updated on state changes, and overlap selection layering. Exact-head browser checks are required. No claim of full RoomPilot parity or release approval.
+
+Current RoomPilot comparison identified the new vacuum element. Added vacuum discovery, grouping, battery/fan text modes, state colors, capability-gated dialog commands and fan-speed selection, four languages and regression assertions. Exact-head tests pending; other parity and editor checks remain open.

@@ -88,7 +88,7 @@ function resolveAction(b,e,kind){
   const key=kind+'_action';
   if(e?.[key])return {action:e[key],element:e};
   if(b[key])return {action:b[key],element:undefined};
-  if(kind==='tap')return {action:{action:e&&['window','door','openings','lock','switch','cover','battery','offline','power','presence','light','media','nowplaying'].includes(e.type)?'dialog':'more-info'},element:e};
+  if(kind==='tap')return {action:{action:e&&['window','door','openings','lock','switch','cover','battery','offline','power','presence','light','media','nowplaying','vacuum'].includes(e.type)?'dialog':'more-info'},element:e};
   if(kind==='double_tap'&&e?.type==='light')return {action:{action:'toggle'},element:e};
   if(!e&&b.preset==='room'&&kind==='double_tap')return {action:{action:'toggle'},element:undefined};
   return null;
@@ -110,7 +110,7 @@ const kindMatch=(id,s,type)=>{
   case 'humidity':return c==='humidity'||(d==='climate'&&s?.attributes?.current_humidity!==undefined);
   case 'co2':return c==='carbon_dioxide';case 'openings':return d==='binary_sensor'&&['door','window','opening','garage_door'].includes(c);case 'window':return d==='binary_sensor'&&c==='window';
   case 'door':return d==='binary_sensor'&&['door','opening','garage_door'].includes(c);
-  case 'lock':case 'switch':case 'cover':return d===type;case 'battery':return c==='battery';
+  case 'lock':case 'switch':case 'cover':case 'vacuum':return d===type;case 'battery':return c==='battery';
   case 'media':case 'nowplaying':return d==='media_player';case 'presence':return d==='person'||(d==='binary_sensor'&&['presence','occupancy'].includes(c));case 'offline':return true;default:return false;}
 };
 const AREA_CACHE=new WeakMap();
@@ -128,7 +128,7 @@ function entitiesFor(h,b,e){
     else if(['brightness','color','color_temperature'].includes(e.type)&&!e.area)auto=buttonLightIds(h,b,area);
   }
   const inc=asList(e.include);
-  const ids=['power','window','door','openings','lock','switch','cover','battery','offline','presence'].includes(e.type)?[...auto,...inc]:[...inc,...auto];
+  const ids=['power','window','door','openings','lock','switch','cover','battery','offline','presence','vacuum'].includes(e.type)?[...auto,...inc]:[...inc,...auto];
   return [...new Set(ids)].filter(id=>typeof id==='string'&&id.includes('.')&&!exclude.has(id));
 }
 function buttonLightIds(h,b,area=b.area){
@@ -170,7 +170,7 @@ function stateValue(s,e){
 function isActive(s,e){
   if(e.type==='offline')return s?.state==='unavailable';if(e.type==='battery')return !!s&&(!validState(s)||s.state==='on'||(numeric(s.state)!==null&&numeric(s.state)<(numeric(e.limit)??10)));
   if(!validState(s))return false;
-  if(e.type==='cover')return s.state!=='closed';if(e.type==='lock')return s.state!=='locked';
+  if(e.type==='vacuum')return ['cleaning','returning','error'].includes(s.state);if(e.type==='cover')return s.state!=='closed';if(e.type==='lock')return s.state!=='locked';
   return truthStates.includes(s.state)||['heat','cool','paused','opening','closing','cleaning','returning'].includes(s.state);
 }
 function summaryValue(states,e){
@@ -180,7 +180,7 @@ function summaryValue(states,e){
   if(e.text_mode==='count')return active+'/'+counted.length;
   if(e.text_mode==='active_count')return String(active);
   if(e.text_mode==='inactive_count')return String(counted.length-active);
-  if(e.text_mode==='custom')return e.text||'';
+  if(e.text_mode==='battery'&&e.type==='vacuum'){const levels=states.filter(validState).map(s=>numeric(s.attributes?.battery_level)).filter(v=>v!==null);return levels.length?String(Math.round(levels.reduce((a,b)=>a+b,0)/levels.length))+'%':'—';}if(e.text_mode==='fan'&&e.type==='vacuum')return states.find(validState)?.attributes?.fan_speed||'—';if(e.text_mode==='custom')return e.text||'';
   if(e.text_mode==='name')return states[0]?.attributes?.friendly_name||'—';
   if(['window','door','openings','lock','switch','power','presence','battery','offline'].includes(e.type)&&e.text_mode!=='value')return active+'/'+counted.length;
   if(e.text_mode==='average'||(!e.text_mode&&numbers.length&&numbers.length===values.length)){return numbers.length?String(Number((numbers.reduce((a,b)=>a+b,0)/numbers.length).toFixed(int(e.decimals,1,0,6)))):'—';}
@@ -288,7 +288,7 @@ function matchingStyle(h,rules,states=[],element={}){
 }
 function migrateRoomPilot(c){
   if(!c||typeof c!=='object'||Array.isArray(c)||!['custom:roompilot-card','roompilot-card'].includes(c.type))throw Error('invalid_import');
-  const map={temp:'temperature',humidity:'humidity',co2:'co2',openings:'window',locks:'lock',switches:'switch',covers:'cover',batteries:'battery',offline:'offline',media:'media',nowplaying:'nowplaying',presence:'presence',light:'light',power:'power'};
+  const map={temp:'temperature',humidity:'humidity',co2:'co2',openings:'window',locks:'lock',switches:'switch',covers:'cover',batteries:'battery',offline:'offline',vacuum:'vacuum',media:'media',nowplaying:'nowplaying',presence:'presence',light:'light',power:'power'};
   const recognized=new Set(['type','name','area','icon','layout_order','layout_rows','power_confirm']);
   const b={name:c.name||'',area:c.area,icon:c.icon||'mdi:home',grid:{cols:10,rows:10},elements:[{id:'name',type:'name',position:{x:1,y:9,w:10,h:2}}],main:{},migration:{unmapped:[],notes:[]}};
   const textModes={title:'name',entity:'other_entity',manual:'custom',count_of:'count',count_on:'active_count',count_off:'inactive_count',value:'value'};
@@ -391,4 +391,11 @@ function centerRect(p,g,axis){
 }
 function alarmDependencies(a){
   const ids=new Set(asList(a.entity));for(const m of String(a.text||'').matchAll(/\{([a-z0-9_]+\.[a-z0-9_]+)(?:\|[^}]+)?\}/gi))ids.add(m[1]);return [...ids];
+}
+
+const VACUUM_COMMANDS=[['start',8192],['pause',4],['stop',8],['return_to_base',16],['locate',512]];
+function vacuumSupports(s,flag){return validState(s)&&s.attributes?.supported_features!=null&&!!(Number(s.attributes.supported_features)&flag);}
+function vacuumStyle(s){
+  const styles={cleaning:['mdi:robot-vacuum','var(--info-color,#2196f3)'],returning:['mdi:home-import-outline','var(--info-color,#2196f3)'],docked:['mdi:robot-vacuum-off','var(--success-color,#4caf50)'],paused:['mdi:pause-circle','var(--warning-color,#ffa600)'],error:['mdi:alert-circle','var(--error-color,#f44336)']};
+  return styles[s?.state]||['mdi:robot-vacuum',validState(s)?'var(--secondary-text-color)':'var(--warning-color,#ffa600)'];
 }

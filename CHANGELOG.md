@@ -2,6 +2,8 @@
 
 ## 0.0.4-dev
 
+- Add robot vacuum element with battery/fan displays and supported device controls.
+
 - Position the main icon graphically without reserving element cells and mark currently hidden elements in the editor grid.
 
 - Separate card and button editor views with Elements, Position and Design tabs; categorize element selection.

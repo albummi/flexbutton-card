@@ -265,5 +265,19 @@
   "values_controls": "Valori e controlli",
   "main_icon": "Icona principale",
   "select_main_icon": "Seleziona icona principale",
-  "live_hidden": "Attualmente nascosto"
+  "live_hidden": "Attualmente nascosto",
+  "vacuum": "Robot aspirapolvere",
+  "fan": "Potenza",
+  "vac_fan": "Potenza",
+  "vac_start": "Avvia",
+  "vac_pause": "Pausa",
+  "vac_stop": "Arresta",
+  "vac_return_to_base": "Torna alla base",
+  "vac_locate": "Localizza",
+  "vac_cleaning": "Pulizia",
+  "vac_returning": "Ritorno",
+  "vac_docked": "Alla base",
+  "vac_paused": "In pausa",
+  "vac_idle": "Inattivo",
+  "vac_error": "Errore"
 }

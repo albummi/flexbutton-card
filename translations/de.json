@@ -265,5 +265,19 @@
   "values_controls": "Werte und Steuerung",
   "main_icon": "Main-Icon",
   "select_main_icon": "Main-Icon auswählen",
-  "live_hidden": "Aktuell ausgeblendet"
+  "live_hidden": "Aktuell ausgeblendet",
+  "vacuum": "Saugroboter",
+  "fan": "Saugstufe",
+  "vac_fan": "Saugstufe",
+  "vac_start": "Starten",
+  "vac_pause": "Pausieren",
+  "vac_stop": "Stoppen",
+  "vac_return_to_base": "Zur Station",
+  "vac_locate": "Lokalisieren",
+  "vac_cleaning": "Reinigt",
+  "vac_returning": "Kehrt zurück",
+  "vac_docked": "An Station",
+  "vac_paused": "Pausiert",
+  "vac_idle": "Bereit",
+  "vac_error": "Fehler"
 }

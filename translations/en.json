@@ -265,5 +265,19 @@
   "values_controls": "Values and controls",
   "main_icon": "Main icon",
   "select_main_icon": "Select main icon",
-  "live_hidden": "Currently hidden"
+  "live_hidden": "Currently hidden",
+  "vacuum": "Robot vacuum",
+  "fan": "Fan speed",
+  "vac_fan": "Fan speed",
+  "vac_start": "Start",
+  "vac_pause": "Pause",
+  "vac_stop": "Stop",
+  "vac_return_to_base": "Return to dock",
+  "vac_locate": "Locate",
+  "vac_cleaning": "Cleaning",
+  "vac_returning": "Returning",
+  "vac_docked": "Docked",
+  "vac_paused": "Paused",
+  "vac_idle": "Idle",
+  "vac_error": "Error"
 }
