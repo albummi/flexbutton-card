@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.0.4-dev
+
+- Add shared templates and starter presets, validated JSON import/export, conservative RoomPilot migration, responsive collision-free placement, visibility conditions, state rules and animations, independent background, scaling, and optional native pickers.
+- Extend core assertions; pending complete feature parity and acceptance.
+
 ## 0.0.3-dev
 
 - Add a browser harness, mock UI regression checks, reproducible light/dark screenshots, development manual and marketing drafts, documentation validation and a gated release workflow.

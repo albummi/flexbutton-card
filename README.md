@@ -4,7 +4,7 @@
 
 Independent Lovelace card for Home Assistant, inspired by [button-card](https://github.com/custom-cards/button-card) and [RoomPilot](https://github.com/albummi/roompilot-card).
 
-> Development prototype 0.0.3-dev. Not a complete or published HACS release. See [STATUS.md](STATUS.md) for implemented and pending features, and [AGENTS.md](AGENTS.md) for the approved product specification.
+> Development prototype 0.0.4-dev. Not a complete or published HACS release. See [STATUS.md](STATUS.md) for implemented and pending features, and [AGENTS.md](AGENTS.md) for the approved product specification.
 
 The initial editor supports visual grid occupancy, drag/resize, numeric positions, basic button/element management and preview. Initial state/average/count display, actions, group power, light controls, dialogs and alarms are now present, but not feature-complete. Review STATUS.md before testing. Screenshots and browser tests are pending.
 
@@ -33,3 +33,5 @@ buttons:
 ## Mock browser checks and screenshots
 
 Run `pip install playwright`, `python -m playwright install chromium`, `python tools/test_browser.py` and `python tools/run.py`. The CI artifact `flexbutton-mock-screenshots` contains reproducible screenshots; these are not screenshots of a live Home Assistant instance. The [development feature manual](docs/index.html) is automatically checked. The [marketing drafts](docs/marketing.md) are development previews only.
+
+Templates and JSON import/export are now implemented on the integration branch. The RoomPilot importer preserves the original and reports unmapped fields for review; do not assume complete migration compatibility. See STATUS.md for remaining acceptance gaps.

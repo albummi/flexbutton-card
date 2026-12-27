@@ -60,7 +60,7 @@ function cellOutside(shape,p,g){
   return !shapeContains(shape,(p.x-.5)/g.cols,(p.y-.5)/g.rows);
 }
 function normalizeEditorConfig(c){
-  const result=structuredClone(c);result.buttons=ensureIds(result.buttons||[],'button').map(b=>({...b,elements:ensureIds(b.elements||[],'element')}));return result;
+  const result=structuredClone(c);result.buttons=ensureIds(result.buttons||[],'button').map(normalizeButton);if(result.templates)result.templates=ensureIds(result.templates,'template').map(normalizeButton);return result;
 }
 
 /* State and entity evaluation. No device actions in pure helpers. */
@@ -72,9 +72,9 @@ const falseStates=['off','false','closed','not_home','locked','clear','idle','in
 const kindMatch=(id,s,type)=>{
   const d=id.split('.')[0],c=s?.attributes?.device_class;
   switch(type){case 'light':case 'brightness':case 'color':case 'power':return d==='light';
-  case 'temperature':return c==='temperature'||(d==='climate'&&s.attributes.current_temperature!==undefined);
-  case 'humidity':return c==='humidity'||(d==='climate'&&s.attributes.current_humidity!==undefined);
-  case 'co2':return c==='carbon_dioxide';case 'window':return d==='binary_sensor'&&c==='window';
+  case 'temperature':return c==='temperature'||(d==='climate'&&s?.attributes?.current_temperature!==undefined);
+  case 'humidity':return c==='humidity'||(d==='climate'&&s?.attributes?.current_humidity!==undefined);
+  case 'co2':return c==='carbon_dioxide';case 'openings':return d==='binary_sensor'&&['door','window','opening','garage_door'].includes(c);case 'window':return d==='binary_sensor'&&c==='window';
   case 'door':return d==='binary_sensor'&&['door','opening','garage_door'].includes(c);
   case 'lock':case 'switch':case 'cover':return d===type;case 'battery':return c==='battery';
   case 'media':return d==='media_player';case 'presence':return d==='person'||(d==='binary_sensor'&&['presence','occupancy'].includes(c));case 'offline':return true;default:return false;}
@@ -112,7 +112,7 @@ function summaryValue(states,e){
   if(e.text_mode==='inactive_count')return String(states.length-active);
   if(e.text_mode==='custom')return e.text||'';
   if(e.text_mode==='name')return states[0]?.attributes?.friendly_name||'—';
-  if(['window','door','lock','switch','power','presence','battery','offline'].includes(e.type)&&e.text_mode!=='value')return active+'/'+states.length;
+  if(['window','door','openings','lock','switch','power','presence','battery','offline'].includes(e.type)&&e.text_mode!=='value')return active+'/'+states.length;
   if(e.text_mode==='average'||(!e.text_mode&&numbers.length&&numbers.length===values.length)){return numbers.length?String(Number((numbers.reduce((a,b)=>a+b,0)/numbers.length).toFixed(int(e.decimals,1,0,6)))):'—';}
   return values.length?String(values[0]):'—';
 }
@@ -125,3 +125,87 @@ function conditionActive(s,c={}){
 function displayVisible(h,c,states){switch(c.visibility){case 'hidden':return false;case 'active':return states.some(s=>isActive(s,c));case 'condition':return conditionActive(h.states[c.condition?.entity],c.condition);default:return true;}}
 function alarmText(h,a){const s=h.states[a.entity];const value=a.attribute?s?.attributes?.[a.attribute]:s?.state;return String(a.text||'{name}: {value}').replace(/\{([^{}]+)\}/g,(all,k)=>{if(k==='value')return String(value??'—');if(k==='limit')return String(a.value??'—');if(k==='name')return s?.attributes?.friendly_name||a.entity||'—';const [id,attr]=k.split('|');const target=h.states[id];return String((attr?target?.attributes?.[attr]:target?.state)??'—');});}
 function activeAlarms(h,alarms){return (alarms||[]).filter(a=>conditionActive(h.states[a.entity],a)).sort((a,b)=>(numeric(b.priority)??0)-(numeric(a.priority)??0));}
+
+/* Config schema and reusable templates. Local fields override the shared template.
+   Local element/alarms arrays are complete overrides, never implicitly merged. */
+function normalizeButton(b){
+  const copy={...b};
+  if(Array.isArray(b.elements))copy.elements=ensureIds(b.elements,'element');
+  else if(!b.template_id)copy.elements=[];
+  if(Array.isArray(b.alarms))copy.alarms=ensureIds(b.alarms,'alarm');
+  return copy;
+}
+function resolveButton(b,templates=[]){
+  const t=templates.find(x=>x.id===b.template_id);
+  if(!t)return b;
+  const out={...t,...b,id:b.id};
+  for(const key of ['main','background','grid'])if(t[key]||b[key])out[key]={...t[key],...b[key]};
+  return out;
+}
+function starter(kind,name){
+  const typeMap={room:['temperature','humidity','window','presence','co2','media'],light:['light','brightness','color','power'],heating:['temperature','sensor'],security:['window','door','lock','presence'],energy:['sensor','progress'],media:['media','power'],empty:[]};
+  const icons={room:'mdi:sofa',light:'mdi:lightbulb',heating:'mdi:radiator',security:'mdi:shield-home',energy:'mdi:flash',media:'mdi:music',empty:'mdi:home'};
+  return {name,icon:icons[kind]||icons.empty,grid:{cols:10,rows:10},elements:[{id:'name',type:'name',position:{x:1,y:9,w:10,h:2}},...(typeMap[kind]||[]).map((type,i)=>({id:'element'+(i+1),type,position:{x:1+(i%2)*5,y:1+Math.floor(i/2)*2,w:5,h:2}}))]};
+}
+function validateButtonImport(b){
+  if(!b||typeof b!=='object'||Array.isArray(b))throw Error('invalid_import');
+  const limits={elements:50,alarms:10};
+  for(const [key,max] of Object.entries(limits))if(b[key]!==undefined&&(!Array.isArray(b[key])||b[key].length>max||b[key].some(e=>!e||typeof e!=='object'||Array.isArray(e))))throw Error('invalid_import');
+  if(b.grid!==undefined&&(!b.grid||typeof b.grid!=='object'||['cols','rows'].some(k=>b.grid[k]!==undefined&&(!Number.isInteger(b.grid[k])||b.grid[k]<1||b.grid[k]>20))))throw Error('invalid_import');
+  if(b.template_id)throw Error('import_unresolved_template');
+  const seen=new Set();for(const e of b.elements||[]){if(typeof e.id==='string'&&seen.has(e.id))throw Error('invalid_import');seen.add(e.id);}
+  return normalizeButton(structuredClone(b));
+}
+function exportObject(kind,b){return JSON.stringify({schema:1,kind,data:b},null,2);}
+function importObject(raw,kind){
+  const v=JSON.parse(raw);
+  if(v?.schema!==1||v.kind!==kind)throw Error('invalid_import');
+  return validateButtonImport(v.data);
+}
+function outerLayout(items,configured,cols,hideMode='preserve',hidden=new Set()){
+  const g={cols:clamp(cols,1,configured.cols),rows:configured.rows},map=new Map(),used=new Set();
+  const reserve=(id,p)=>{map.set(id,p);cells(p).forEach(k=>used.add(k));};
+  const seek=(w,h)=>{for(let y=1;y<=g.rows+items.length*20;y++)for(let x=1;x<=g.cols-w+1;x++){const p={x,y,w,h};if(cells(p).every(k=>!used.has(k)))return p;}return null;};
+  const list=items.filter(b=>hideMode!=='reflow'||!hidden.has(b.id));
+  const pending=[];
+  for(const b of list){
+    const p=rect(b.position,configured);const w=Math.max(1,Math.min(g.cols,Math.round(p.w*g.cols/configured.cols)));
+    const x=Math.min(g.cols-w+1,Math.floor((p.x-1)*g.cols/configured.cols)+1);
+    const target={x,y:p.y,w,h:p.h};
+    if(b.position?.mode==='auto'||hideMode==='reflow'||cells(target).some(k=>used.has(k)))pending.push({b,w,h:p.h});
+    else reserve(b.id,target);
+  }
+  for(const {b,w,h} of pending){const p=seek(w,h);if(p)reserve(b.id,p);}
+  return map;
+}
+function matchingStyle(h,rules){
+  const selected=(rules||[]).filter(r=>r&&conditionActive(h.states[r.entity],r)).sort((a,b)=>(numeric(b.priority)??0)-(numeric(a.priority)??0));
+  const style={};for(const r of selected)for(const k of ['icon','color','background','text','animation'])if(style[k]===undefined&&r[k]!==undefined&&r[k]!=='')style[k]=r[k];
+  return style;
+}
+function migrateRoomPilot(c){
+  if(!c||typeof c!=='object'||Array.isArray(c)||!['custom:roompilot-card','roompilot-card'].includes(c.type))throw Error('invalid_import');
+  const map={temp:'temperature',humidity:'humidity',co2:'co2',openings:'window',locks:'lock',switches:'switch',covers:'cover',batteries:'battery',offline:'offline',media:'media',nowplaying:'media',presence:'presence',light:'light',power:'power'};
+  const recognized=new Set(['type','name','area','icon','layout_order','layout_rows','power_confirm']);
+  const b={name:c.name||'',area:c.area,icon:c.icon||'mdi:home',grid:{cols:10,rows:10},elements:[{id:'name',type:'name',position:{x:1,y:9,w:10,h:2}}],main:{},migration:{unmapped:[],notes:[]}};
+  const textModes={title:'name',entity:'other_entity',manual:'custom',count_of:'count',count_on:'active_count',count_off:'inactive_count',value:'value'};
+  const displayModes={icon_text:'both',icon_text_plain:'both_plain',icon:'icon',text:'text',text_plain:'text_plain'};
+  const keys=['source','entity','entities','include','exclude','text','text_entity','visibility','icon','color','tap_action','double_tap_action','hold_action'];
+  const order=[...new Set([...(Array.isArray(c.layout_order)?c.layout_order:[]),...Object.keys(map)])];let index=0;
+  for(const old of order){if(!map[old])continue;const e={id:old,type:map[old],position:{mode:'auto',w:5,h:2}};let present=old==='power'?c.power_hide!==true:false;
+    for(const k of keys){const full=old+'_'+k;if(c[full]!==undefined){recognized.add(full);e[k]=structuredClone(c[full]);present=true;}}
+    for(const k of ['display','text_mode','hide','sort']){const full=old+'_'+k;if(c[full]!==undefined){recognized.add(full);present=true;if(k==='display')e.display=displayModes[c[full]]||c[full];if(k==='text_mode')e.text_mode=textModes[c[full]]||c[full];if(k==='hide'&&c[full])e.visibility='hidden';if(k==='sort')e.sort=c[full];}}
+    if(!present&&Array.isArray(c.layout_order)&&c.layout_order.includes(old))present=true;
+    if(!present)continue;
+    if(old==='openings')e.type='openings';
+    if(old==='power')e.confirm=!!c.power_confirm;
+    if(old==='light'){b.light_entities=[...asList(e.entities),...asList(e.entity)];}
+    e.position={mode:'auto',w:5,h:2};b.elements.push(e);index++;
+  }
+  for(const k of ['tap_action','double_tap_action','hold_action']){if(c[k]!==undefined){recognized.add(k);b[k]=structuredClone(c[k]);}}
+  // Preserve all unconverted fields explicitly rather than silently dropping them.
+  b.migration.unmapped=Object.keys(c).filter(k=>!recognized.has(k)).sort();
+  b.migration.original=structuredClone(c);
+  b.migration.notes=['Review converted positions and verify all unmapped fields before use.'];
+  return b;
+}
