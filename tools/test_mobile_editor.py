@@ -168,6 +168,39 @@ def main():
                 ed.locator(".fb-preview-stage").scroll_into_view_if_needed()
                 ed.locator(".fb-preview-stage").screenshot(path=str(ROOT/"docs/screenshots"/("full-surface-"+shape+"-"+engine+".png")))
             assert len(page.evaluate("window.calls"))==0
+            # Linked templates retain instance placement and expose transfer controls while editing.
+            page.evaluate("""() => {const e=window.editor;e.scope='outer';e.editingTemplate=null;e.selectedButton='one';e.setConfig({grid:{cols:4,rows:2},buttons:[{id:'one',name:'One',position:{x:1,y:1,w:2,h:2},honeycomb_position:{x:2,y:3},elements:[]},{id:'two',name:'Two',position:{x:3,y:1,w:2,h:2},elements:[]}],templates:[{id:'t',name:'Shared',elements:[{id:'label',type:'text',text:'Original',position:{x:4,y:5,w:2,h:1}}]}]});e._opened.add('templates');e._opened.add('transfer');e.render();}""")
+            templates=ed.locator('details[data-section="templates"]')
+            templates.get_by_role("button",name="Vorlage verknüpfen",exact=True).click()
+            assert page.evaluate("window.editor.config.buttons[0].template_id")=="t"
+            assert page.evaluate("window.editor.config.buttons[0].honeycomb_position")=={"x":2,"y":3}
+            templates.get_by_role("button",name="Vorlage bearbeiten",exact=True).click()
+            transfer=ed.locator('details[data-section="transfer"]')
+            assert transfer.is_visible()
+            transfer.get_by_role("button",name="Vorlage exportieren",exact=True).click()
+            exported=transfer.locator("textarea").input_value()
+            assert '"kind": "template"' in exported
+            assert '"honeycomb_position"' not in exported
+            ed.get_by_label("Element positionieren").select_option("label")
+            details=ed.locator('details[data-section="element_settings"]')
+            details.locator('[data-element-group="general"]').get_by_label("Text",exact=True).fill("Updated")
+            details.locator('[data-element-group="general"]').get_by_label("Text",exact=True).press("Tab")
+            assert page.evaluate("window.editor.config.templates[0].elements[0].text")=="Updated"
+            ed.get_by_role("button",name="← Alle Buttons",exact=True).click()
+            page.evaluate("""() => {const e=window.editor;e.selectedButton='one';e.scope='inner';e.editorTab='design';e.render();}""")
+            assert templates.is_visible()
+            templates.get_by_role("button",name="Vorlage ablösen",exact=True).click()
+            assert page.evaluate("window.editor.config.buttons[0].elements[0].text")=="Updated"
+            assert page.evaluate("window.editor.config.buttons[0].honeycomb_position")=={"x":2,"y":3}
+            ed.get_by_role("button",name="← Alle Buttons",exact=True).click()
+            transfer.locator("textarea").fill(exported)
+            transfer.get_by_role("button",name="Vorlage importieren",exact=True).click()
+            assert page.evaluate("window.editor.config.templates.length")==2
+            assert transfer.is_visible()
+            transfer.get_by_role("button",name="Vorlage exportieren",exact=True).click()
+            assert '"kind": "template"' in transfer.locator("textarea").input_value()
+            ed.get_by_role("button",name="← Alle Buttons",exact=True).click()
+            assert len(page.evaluate("window.calls"))==0
             # Verify real CSS geometry, not only configured grid-area strings.
             page.goto(url+"?theme=dark");page.wait_for_function("window.ready")
             card=page.locator("flexbutton-card")

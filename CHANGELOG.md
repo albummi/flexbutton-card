@@ -2,6 +2,8 @@
 
 ## 0.0.4-dev
 
+- Make shared-template transfer reachable from template editing and linked-button design; keep instance honeycomb coordinates independent from portable templates. Validate available card space before importing buttons and run mobile regressions in the release workflow.
+
 - Use the center and full safe horizontal bands for all nine standard slot layouts; no artificial blank center. Preserve manual geometry and the existing 50-element limit.
 
 - Add a regular honeycomb cell as a standalone shape; place standard positions for curved and hexagonal shapes in staggered center and contour rows with mirrored side slots.

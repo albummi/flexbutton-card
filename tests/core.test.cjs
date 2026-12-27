@@ -1,5 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const c=vm.createContext({structuredClone});vm.runInContext(fs.readFileSync('src/core.js','utf8')+'\nObject.assign(globalThis,{grid,rect,layout,resizeRect,lightAppearance,resizeItems,stableId,ensureIds,cellOutside,conditionActive,summaryValue,entitiesFor,activeAlarms,alarmText,resolveButton,starter,outerLayout,matchingStyle,exportObject,importObject,migrateRoomPilot,dialogEntries,alarmPlan,duplicateButton,resolveAction,shapeContains,hexPoints,resizeAlarmPositions,linkTemplate,restoreTemplateBackup,buttonLightIds,powerPlan,compatibleLight,lightTemperatureRange,dialogTree,dialogTreeKey,ownCondition,displayVisible,mainLightIds,centerRect,alarmDependencies,normalizeEditorConfig,vacuumSupports,vacuumStyle,confirmationMode,submenuEntries,submenuState,lightHS,averageHS,lightDialogTypes,newButtonPlacement,newElementPlacement,honeycombSlots,honeycombGeometry,honeycombMove,honeycombShape,outerPreset,standardSlots,freeStandardSlot,areaProposal,ROOM_AREA_ORDER});',c);
+const c=vm.createContext({structuredClone});vm.runInContext(fs.readFileSync('src/core.js','utf8')+'\nObject.assign(globalThis,{grid,rect,layout,resizeRect,lightAppearance,resizeItems,stableId,ensureIds,cellOutside,conditionActive,summaryValue,entitiesFor,activeAlarms,alarmText,resolveButton,starter,outerLayout,matchingStyle,exportObject,importObject,migrateRoomPilot,dialogEntries,alarmPlan,duplicateButton,resolveAction,shapeContains,hexPoints,resizeAlarmPositions,linkTemplate,restoreTemplateBackup,buttonLightIds,powerPlan,compatibleLight,lightTemperatureRange,dialogTree,dialogTreeKey,ownCondition,displayVisible,mainLightIds,centerRect,alarmDependencies,normalizeEditorConfig,vacuumSupports,vacuumStyle,confirmationMode,submenuEntries,submenuState,lightHS,averageHS,lightDialogTypes,newButtonPlacement,newElementPlacement,honeycombSlots,honeycombGeometry,honeycombMove,honeycombShape,outerPreset,standardSlots,freeStandardSlot,areaProposal,ROOM_AREA_ORDER,placeImportedButton,portableTemplate});',c);
 const g=c.grid({cols:3,rows:2});const l=c.layout([{id:'fixed',position:{x:2,y:1,w:2,h:1}},{id:'overlap',position:{x:2,y:1}},{id:'auto',position:{mode:'auto'}}],g);assert.equal(l.collisions.length,1);assert.equal(l.positions.get('auto').x,1);assert.equal(l.positions.get('auto').y,1);
 const p=c.resizeRect({x:3,y:3,w:2,h:2},{cols:10,rows:10},{cols:20,rows:20});assert.equal(p.x,5);assert.equal(p.w,4);
 const s=[{state:'on',attributes:{brightness:128,rgb_color:[255,0,0]}},{state:'off',attributes:{}}];assert.equal(c.lightAppearance(s).color,'rgb(255,0,0)');assert.ok(c.lightAppearance(s).opacity<.4);assert.equal(c.lightAppearance(s,{follow_brightness:false}).opacity,1);assert.equal(c.lightAppearance(s,{follow_color:false,color:'blue'}).color,'blue');assert.equal(c.lightAppearance([{state:'unavailable'}]).opacity,1);assert.equal(c.lightAppearance([{state:'off'}]).opacity,.15);
@@ -238,3 +238,21 @@ assert.equal(c.honeycombShape('oval','honeycomb_cell'),'honeycomb_cell');
 assert.equal(c.shapeContains('honeycomb_cell',0,0),false);
 assert.equal(c.shapeContains('honeycomb_cell',.5,.5),true);
 console.log('Full-surface, center-filled and contour-safe standard positions for all nine shapes passed');
+
+const sourceTemplate={id:'template-t',name:'Template',position:{x:1,y:1,w:2,h:2},honeycomb_position:{x:2,y:4},elements:[{id:'one',type:'text',text:'shared'}]};
+const sourceInstance={id:'instance',name:'Local',position:{x:2,y:1,w:1,h:1},honeycomb_position:{x:3,y:2},elements:[]};
+const transferable=c.portableTemplate(sourceTemplate);
+assert.equal(transferable.position,undefined);assert.equal(transferable.honeycomb_position,undefined);
+const instance=c.linkTemplate(sourceInstance,sourceTemplate,[]);
+assert.equal(instance.honeycomb_position.x,3);
+assert.equal(c.resolveButton({...instance,honeycomb_position:undefined},[sourceTemplate]).honeycomb_position,undefined);
+instance.honeycomb_position={x:1,y:3};
+assert.equal(c.restoreTemplateBackup(instance).honeycomb_position.y,3);
+assert.equal(c.duplicateButton(instance,[instance],[sourceTemplate]).honeycomb_position,undefined);
+const importCfg={grid:{cols:2,rows:2},buttons:[{id:'existing',position:{x:1,y:1,w:2,h:2}}]};
+const beforeImport=JSON.stringify(importCfg), imported=c.placeImportedButton(importCfg,{...sourceInstance,position:{w:2,h:2}});
+assert.equal(imported.grid.rows,4);assert.equal(imported.item.honeycomb_position,undefined);
+assert.equal(JSON.stringify(importCfg),beforeImport);
+assert.equal(c.placeImportedButton({grid:{cols:1,rows:20},buttons:[{id:'full',position:{x:1,y:1,w:1,h:20}}]},sourceInstance),null);
+assert.ok(c.placeImportedButton({outer_layout:'honeycomb',honeycomb_columns:2,grid:{cols:1,rows:20},buttons:[{id:'full',position:{x:1,y:1,w:1,h:20}}]},sourceInstance));
+console.log('Portable templates and safe destination placement passed');

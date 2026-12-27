@@ -79,7 +79,7 @@ function cellOutside(shape,p,g){
 }
 function duplicateButton(button,all,templates=[]){
   const copy=structuredClone(resolveButton(button,templates));delete copy.template_id;
-  copy.id=stableId(all,'button');copy.position={...copy.position,mode:'auto'};
+  copy.id=stableId(all,'button');copy.position={...copy.position,mode:'auto'};delete copy.honeycomb_position;delete copy.template_backup;
   const map=new Map();copy.elements=(copy.elements||[]).map((e,i)=>{const id=copy.id+'-element'+(i+1);map.set(e.id,id);return {...e,id};});
   copy.alarms=(copy.alarms||[]).map((a,i)=>({...a,id:copy.id+'-alarm'+(i+1),...(a.element_id&&map.has(a.element_id)?{element_id:map.get(a.element_id)}:{})}));
   return copy;
@@ -229,6 +229,8 @@ function resolveButton(b,templates=[]){
   const t=templates.find(x=>x.id===b.template_id);
   if(!t)return b;
   const out={...t,...b,id:b.id};
+  // Card placement belongs to each instance, never to the shared template.
+  for(const key of ['position','honeycomb_position'])if(b[key]===undefined)delete out[key];
   for(const key of ['main','background','grid'])if(t[key]||b[key])out[key]={...t[key],...b[key]};
   return out;
 }
@@ -362,12 +364,12 @@ function resizeAlarmPositions(alarms,oldG,newG,scope){
 function linkTemplate(button,template,templates){
   const original=structuredClone(resolveButton(button,templates));delete original.template_id;delete original.template_backup;
   const linked={id:button.id,template_id:template.id,template_backup:original};
-  for(const key of ['name','area','entity','light_entity','light_entities','position'])if(button[key]!==undefined)linked[key]=structuredClone(button[key]);
+  for(const key of ['name','area','entity','light_entity','light_entities','position','honeycomb_position'])if(button[key]!==undefined)linked[key]=structuredClone(button[key]);
   return linked;
 }
 function restoreTemplateBackup(button){
   if(!button.template_backup)return null;
-  const result=structuredClone(button.template_backup);result.id=button.id;result.position=structuredClone(button.position||result.position);delete result.template_id;delete result.template_backup;return result;
+  const result=structuredClone(button.template_backup);result.id=button.id;result.position=structuredClone(button.position||result.position);if(button.honeycomb_position!==undefined)result.honeycomb_position=structuredClone(button.honeycomb_position);else delete result.honeycomb_position;delete result.template_id;delete result.template_backup;return result;
 }
 
 /* Group members are separate dialog rows, never implicit service targets. */
@@ -569,4 +571,30 @@ function areaProposal(h,b,g,shape,existing=[]){
     all.push(e);added.push(e);
   }
   return {elements:added,skipped};
+}
+
+
+// Calculate a visible destination before mutating a card, including imports.
+function placeImportedButton(config,value){
+  const list=config.buttons||[];
+  if(list.length>=20)return null;
+  const g=grid(config.grid),item=structuredClone(value);
+  item.id=stableId(list,'button');
+  const source=item.position||{w:Math.max(1,Math.floor(g.cols/2)),h:Math.min(2,g.rows)};
+  const p=rect(source,g);
+  item.position={mode:'auto',w:p.w,h:p.h};
+  delete item.honeycomb_position;
+  const proposed=[...list,item];
+  const positions=outerLayout(proposed,g,g.cols);
+  if(!positions.has(item.id))return null;
+  const rows=Math.max(g.rows,...[...positions.values()].map(q=>q.y+q.h-1));
+  if(config.outer_layout==='honeycomb'){
+    if(!honeycombSlots(proposed,honeycombColumns(config)).has(item.id))return null;
+  }else if(rows>20)return null;
+  return {item,grid:{cols:g.cols,rows:Math.min(20,rows)}};
+}
+function portableTemplate(button,templates=[]){
+  const copy=structuredClone(resolveButton(button,templates));
+  for(const key of ['position','honeycomb_position','template_id','template_backup'])delete copy[key];
+  return copy;
 }
