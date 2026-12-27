@@ -306,5 +306,9 @@
   "inner_element_hint": "Aggiungi un elemento nella griglia di questo pulsante.",
   "delete_button_confirm": "Eliminare questo pulsante?",
   "grid_full": "La griglia è piena. Riduci la dimensione dei pulsanti o amplia la griglia.",
-  "inner_grid_full": "Non ci sono celle libere nel pulsante. Apri Posizione per ridimensionare o spostare gli elementi."
+  "inner_grid_full": "Non ci sono celle libere nel pulsante. Apri Posizione per ridimensionare o spostare gli elementi.",
+  "direct_position_hint": "Trascina gli elementi direttamente nell'anteprima. Selezionane uno per ridimensionarlo o inserire le coordinate.",
+  "position_element": "Elemento da posizionare",
+  "select_element": "Seleziona elemento",
+  "auto_position_hint": "Posizione automatica. Trascinare o inserire coordinate fissa la posizione."
 }

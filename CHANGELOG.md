@@ -2,6 +2,8 @@
 
 ## 0.0.4-dev
 
+- Position elements directly on the live button preview using drag-and-drop. The selected element has immediate X/Y/W/H fields and a resize handle; automatic coordinates become fixed only on explicit positioning. Keep the dashboard and preview device actions isolated.
+
 - Keep the custom-card host transparent, including theme-applied rectangular backgrounds and shadows; clip the full button surface for circle and hexagon shapes. Preserve explicitly configured card-grid backgrounds.
 
 - Leave free cells in new room presets and reject additions that would not fit in the inner grid with an explicit position-editing hint.
