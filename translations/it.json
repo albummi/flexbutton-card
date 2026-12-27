@@ -285,5 +285,9 @@
   "code": "Codice",
   "slide": "Scorri",
   "slide_to_confirm": "Scorri per confermare",
-  "confirm_seconds": "Durata pressione (secondi)"
+  "confirm_seconds": "Durata pressione (secondi)",
+  "add_submenu_entry": "Aggiungi voce sottomenu",
+  "submenu_entry": "Voce sottomenu",
+  "label": "Etichetta",
+  "active_state": "Stato attivo"
 }

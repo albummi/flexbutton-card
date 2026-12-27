@@ -138,6 +138,22 @@ def main():
                     card.locator("dialog").wait_for(state="detached")
                 assert len(page.evaluate("window.calls"))==1
                 assert page.evaluate("window.calls[0][2].entity_id")==["switch.pump"]
+            page.evaluate("""() => {
+                const b={id:'submenu',name:'Custom',position:{x:1,y:1,w:4,h:2},entity:'light.living',tap_action:{action:'toggle'},elements:[{id:'element',type:'text',text:'Controls',position:{x:1,y:1,w:10,h:5},submenu:[{entity:'switch.pump',label:'Pump control',action:{action:'toggle'}}]}]};
+                window.card.setConfig({grid:{cols:4,rows:2},buttons:[b]});window.calls=[];
+            }""")
+            trigger=card.locator(".fb-submenu-trigger")
+            trigger.click()
+            assert trigger.get_attribute("aria-expanded")=="true"
+            assert len(page.evaluate("window.calls"))==0
+            assert "off" in card.locator(".fb-submenu-value").inner_text()
+            page.evaluate("window.mockHass={...window.mockHass,states:{...window.mockHass.states,'switch.pump':{state:'on',attributes:{friendly_name:'Pump'}}}};window.card.hass=window.mockHass")
+            assert "on" in card.locator(".fb-submenu-value").inner_text()
+            card.locator(".fb-submenu-entry").click()
+            card.locator("dialog").wait_for(state="detached")
+            assert len(page.evaluate("window.calls"))==1
+            assert page.evaluate("window.calls[0][2].entity_id")=="switch.pump"
+            assert trigger.get_attribute("aria-expanded")=="false"
             assert not errors,errors
             page.close()
         for lang in ("en","de","es","it"):

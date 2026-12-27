@@ -285,5 +285,9 @@
   "code": "Código",
   "slide": "Deslizar",
   "slide_to_confirm": "Deslizar para confirmar",
-  "confirm_seconds": "Duración de pulsación (segundos)"
+  "confirm_seconds": "Duración de pulsación (segundos)",
+  "add_submenu_entry": "Añadir entrada de submenú",
+  "submenu_entry": "Entrada de submenú",
+  "label": "Etiqueta",
+  "active_state": "Estado activo"
 }

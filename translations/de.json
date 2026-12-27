@@ -285,5 +285,9 @@
   "code": "Code",
   "slide": "Schieben",
   "slide_to_confirm": "Zum Bestätigen schieben",
-  "confirm_seconds": "Haltedauer (Sekunden)"
+  "confirm_seconds": "Haltedauer (Sekunden)",
+  "add_submenu_entry": "Untermenü-Eintrag hinzufügen",
+  "submenu_entry": "Untermenü-Eintrag",
+  "label": "Bezeichnung",
+  "active_state": "Aktiver Zustand"
 }

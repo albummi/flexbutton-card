@@ -2,6 +2,8 @@
 
 ## 0.0.4-dev
 
+- Add configurable per-element submenu entries with state-aware appearance, independent actions and migration.
+
 - Add hold and slide group confirmations, preserve confirmation settings during import and test incomplete gestures and numeric code rejection.
 
 - Add optional numeric group-power confirmation and preserve confirmation safeguards during RoomPilot import.

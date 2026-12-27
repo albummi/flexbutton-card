@@ -285,5 +285,9 @@
   "code": "Code",
   "slide": "Slide",
   "slide_to_confirm": "Slide to confirm",
-  "confirm_seconds": "Hold duration (seconds)"
+  "confirm_seconds": "Hold duration (seconds)",
+  "add_submenu_entry": "Add submenu entry",
+  "submenu_entry": "Submenu entry",
+  "label": "Label",
+  "active_state": "Active state"
 }

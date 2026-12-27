@@ -293,7 +293,7 @@ function migrateRoomPilot(c){
   const b={name:c.name||'',area:c.area,icon:c.icon||'mdi:home',grid:{cols:10,rows:10},elements:[{id:'name',type:'name',position:{x:1,y:9,w:10,h:2}}],main:{},migration:{unmapped:[],notes:[]}};
   const textModes={title:'name',entity:'other_entity',manual:'custom',count_of:'count',count_on:'active_count',count_off:'inactive_count',value:'value'};
   const displayModes={icon_text:'both',icon_text_plain:'both_plain',icon:'icon',text:'text',text_plain:'text_plain'};
-  const keys=['source','entity','entities','include','exclude','text','text_entity','visibility','icon','color','tap_action','double_tap_action','hold_action'];
+  const keys=['source','entity','entities','include','exclude','text','text_entity','visibility','icon','color','tap_action','double_tap_action','hold_action','submenu'];
   const order=[...new Set([...(Array.isArray(c.layout_order)?c.layout_order:[]),...Object.keys(map)])];let index=0;
   for(const old of order){if(!map[old])continue;const e={id:old,type:map[old],position:{mode:'auto',w:5,h:2}};let present=old==='power'?c.power_hide!==true:false;
     for(const k of keys){const full=old+'_'+k;if(c[full]!==undefined){recognized.add(full);e[k]=structuredClone(c[full]);present=true;}}
@@ -404,4 +404,13 @@ function confirmationMode(e){
   const mode=e.confirm_mode??(e.confirm?'dialog':'none');
   if(mode==='code'&&!/^\d+$/.test(String(e.confirm_code??'')))return 'dialog';
   return ['none','dialog','code','hold','slide'].includes(mode)?mode:'dialog';
+}
+
+function submenuEntries(e){return asList(e?.submenu).filter(x=>x&&typeof x==='object'&&!Array.isArray(x)).slice(0,5);}
+function submenuState(entry,h){
+  const state=h.states[entry.entity];
+  const active=validState(state)&&(entry.active_state!==undefined&&entry.active_state!==''?String(state.state)===String(entry.active_state):isActive(state,{}));
+  let value=state?.state||'';
+  if(state&&typeof h.formatEntityState==='function')try{value=h.formatEntityState(state);}catch(_){}
+  return {active,label:entry.label||state?.attributes?.friendly_name||entry.entity||'',icon:entry.icon||state?.attributes?.icon||'mdi:gesture-tap',color:active?(entry.color||'var(--info-color,#2196f3)'):'var(--secondary-text-color)',value};
 }
