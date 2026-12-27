@@ -8,6 +8,12 @@ Independent Lovelace card for Home Assistant, inspired by [button-card](https://
 
 The initial editor supports visual grid occupancy, drag/resize, numeric positions, basic button/element management and preview. Initial state/average/count display, actions, group power, light controls, dialogs and alarms are now present, but not feature-complete. Review STATUS.md before testing. Browser tests and mock screenshot generation are part of CI. Full acceptance is pending.
 
+## Mock screenshot
+
+![FlexButton dark mode – captured from the mock browser harness](docs/screenshots/card-dark-preview.png)
+
+*Reduced preview captured by the browser workflow. Full-size card, editor, dialog and marketing screenshots in light and dark are included in the CI manual artifact.*
+
 ## Developer preview
 
 Build with `python tools/build.py`. Run `python tools/test.py`. The generated `flexbutton-card.js` is the standalone resource. For manual testing only, copy it into Home Assistant's `www` directory, register `/local/flexbutton-card.js` as a JavaScript module and add a manual card. No live HA validation yet.
