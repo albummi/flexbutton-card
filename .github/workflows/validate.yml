@@ -15,8 +15,9 @@ jobs:
       - run: python tools/check_package.py
       - run: git diff --exit-code flexbutton-card.js
       - run: pip install playwright
-      - run: python -m playwright install --with-deps chromium
+      - run: python -m playwright install --with-deps chromium webkit
       - run: python tools/test_browser.py
+      - run: python tools/test_mobile_editor.py
       - run: python tools/test_capacity.py
       - run: python tools/run.py
       - uses: actions/upload-artifact@v4

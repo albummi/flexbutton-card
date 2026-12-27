@@ -296,5 +296,15 @@
   "show_color": "Show RGB color picker",
   "show_hue": "Show hue slider",
   "show_saturation": "Show saturation slider",
-  "show_color_temperature": "Show color temperature control"
+  "show_color_temperature": "Show color temperature control",
+  "buttons": "Buttons",
+  "edit_button": "Edit button",
+  "button_preset": "Start with a preset",
+  "add_button": "Add button",
+  "back_to_buttons": "← All buttons",
+  "add_element": "Add element",
+  "inner_element_hint": "Add an element inside this button’s grid.",
+  "delete_button_confirm": "Delete this button?",
+  "grid_full": "The card grid has no space left. Reduce button sizes or increase the grid.",
+  "inner_grid_full": "No free cells in this button. Open Position to resize or rearrange the elements."
 }

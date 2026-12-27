@@ -296,5 +296,15 @@
   "show_color": "Mostrar selector RGB",
   "show_hue": "Mostrar control de tono",
   "show_saturation": "Mostrar control de saturación",
-  "show_color_temperature": "Mostrar control de temperatura de color"
+  "show_color_temperature": "Mostrar control de temperatura de color",
+  "buttons": "Botones",
+  "edit_button": "Editar botón",
+  "button_preset": "Elegir plantilla inicial",
+  "add_button": "Añadir botón",
+  "back_to_buttons": "← Todos los botones",
+  "add_element": "Añadir elemento",
+  "inner_element_hint": "Añade un elemento dentro de la cuadrícula de este botón.",
+  "delete_button_confirm": "¿Eliminar este botón?",
+  "grid_full": "La cuadrícula está llena. Reduce el tamaño de los botones o amplía la cuadrícula.",
+  "inner_grid_full": "No hay celdas libres en este botón. Abre Posición para redimensionar o mover los elementos."
 }

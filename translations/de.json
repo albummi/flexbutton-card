@@ -296,5 +296,15 @@
   "show_color": "RGB-Farbauswahl anzeigen",
   "show_hue": "Farbtonregler anzeigen",
   "show_saturation": "Sättigungsregler anzeigen",
-  "show_color_temperature": "Farbtemperaturregler anzeigen"
+  "show_color_temperature": "Farbtemperaturregler anzeigen",
+  "buttons": "Buttons",
+  "edit_button": "Button bearbeiten",
+  "button_preset": "Startvorlage wählen",
+  "add_button": "Button hinzufügen",
+  "back_to_buttons": "← Alle Buttons",
+  "add_element": "Element hinzufügen",
+  "inner_element_hint": "Füge ein Element innerhalb des Rasters dieses Buttons hinzu.",
+  "delete_button_confirm": "Diesen Button löschen?",
+  "grid_full": "Das Kartenraster ist voll. Verkleinere Buttons oder vergrößere das Raster.",
+  "inner_grid_full": "In diesem Button sind keine passenden Rasterzellen frei. Verkleinere oder verschiebe Elemente unter Position."
 }

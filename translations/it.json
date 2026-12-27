@@ -296,5 +296,15 @@
   "show_color": "Mostra selettore RGB",
   "show_hue": "Mostra controllo tonalità",
   "show_saturation": "Mostra controllo saturazione",
-  "show_color_temperature": "Mostra controllo temperatura colore"
+  "show_color_temperature": "Mostra controllo temperatura colore",
+  "buttons": "Pulsanti",
+  "edit_button": "Modifica pulsante",
+  "button_preset": "Scegli modello iniziale",
+  "add_button": "Aggiungi pulsante",
+  "back_to_buttons": "← Tutti i pulsanti",
+  "add_element": "Aggiungi elemento",
+  "inner_element_hint": "Aggiungi un elemento nella griglia di questo pulsante.",
+  "delete_button_confirm": "Eliminare questo pulsante?",
+  "grid_full": "La griglia è piena. Riduci la dimensione dei pulsanti o amplia la griglia.",
+  "inner_grid_full": "Non ci sono celle libere nel pulsante. Apri Posizione per ridimensionare o spostare gli elementi."
 }
