@@ -1,0 +1,10 @@
+{
+  "prototype": "Entwicklungsprototyp",
+  "button": "Button",
+  "name": "Name",
+  "icon": "Icon",
+  "follow_brightness": "Lichthelligkeit übernehmen",
+  "follow_color": "Lichtfarbe übernehmen",
+  "donate": "FlexButton unterstützen",
+  "unplaced": "Nicht genug Rasterplatz"
+}
