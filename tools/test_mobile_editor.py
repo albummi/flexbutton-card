@@ -16,7 +16,7 @@ def main():
             assert preset.is_visible() and preset.bounding_box()["width"]>=260
             assert preset.evaluate("(n)=>n.options[n.selectedIndex].textContent.length")>0
             assert ed.locator(".fb-button-edit").count()==4
-            page.screenshot(path=str(ROOT/"docs/screenshots/mobile-editor-"+engine+".png"))
+            page.screenshot(path=str(ROOT/"docs/screenshots"/("mobile-editor-"+engine+".png")))
             preset.select_option("room")
             ed.get_by_role("button",name="Button hinzufügen",exact=True).click()
             assert ed.locator(".fb-tabs button").count()==3
@@ -32,7 +32,7 @@ def main():
             assert ed.locator("flexbutton-card .tile").count()==1
             # The added element must actually be rendered inside the preview tile.
             assert ed.locator("flexbutton-card .tile .inner .item").count()==old+1
-            page.screenshot(path=str(ROOT/"docs/screenshots/mobile-button-"+engine+".png"))
+            page.screenshot(path=str(ROOT/"docs/screenshots"/("mobile-button-"+engine+".png")))
             ed.get_by_role("button",name="← Alle Buttons",exact=True).click()
             assert ed.locator(".fb-button-edit").count()==5
             # Verify real CSS geometry, not only configured grid-area strings.
