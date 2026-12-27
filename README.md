@@ -4,9 +4,15 @@
 
 Independent Lovelace card for Home Assistant, inspired by [button-card](https://github.com/custom-cards/button-card) and [RoomPilot](https://github.com/albummi/roompilot-card).
 
-> Development prototype 0.0.1-dev. Not a complete or published HACS release. See [STATUS.md](STATUS.md) for implemented and pending features, and [AGENTS.md](AGENTS.md) for the approved product specification.
+> Development prototype 0.0.4-dev. Not a complete or published HACS release. See [STATUS.md](STATUS.md) for implemented and pending features, and [AGENTS.md](AGENTS.md) for the approved product specification.
 
-Prototype screenshots will be added after the browser harness is transferred.
+The initial editor supports visual grid occupancy, drag/resize, numeric positions, basic button/element management and preview. Initial state/average/count display, actions, group power, light controls, dialogs and alarms are now present, but not feature-complete. Review STATUS.md before testing. Browser tests and mock screenshot generation are part of CI. Full acceptance is pending.
+
+## Mock screenshot
+
+![FlexButton dark mode – captured from the mock browser harness](docs/screenshots/card-dark-preview.png)
+
+*Reduced preview captured by the browser workflow. Full-size card, editor, dialog and marketing screenshots in light and dark are included in the CI manual artifact.*
 
 ## Developer preview
 
@@ -29,3 +35,19 @@ buttons:
 ```
 
 [Development manual](docs/index.html) · [Support FlexButton](https://www.paypal.com/donate/?hosted_button_id=QBFETK4U74HK4)
+
+## Mock browser checks and screenshots
+
+Run `pip install playwright`, `python -m playwright install chromium`, `python tools/test_browser.py` and `python tools/run.py`. The CI artifact `flexbutton-mock-screenshots` contains reproducible screenshots; these are not screenshots of a live Home Assistant instance. The [development feature manual](docs/index.html) is automatically checked. The [marketing drafts](docs/marketing.md) are development previews only.
+
+Templates and JSON import/export are now implemented on the integration branch. The RoomPilot importer preserves the original and reports unmapped fields for review; do not assume complete migration compatibility. See STATUS.md for remaining acceptance gaps.
+
+## Templates and license
+
+Linking a button to a shared template retains its local name, area, entity and light assignments, as well as a restorable copy of its previous configuration. Inherited elements and alarms must be overridden before editing them locally. The editor preview grid is not part of the stored dashboard layout. Card-level alarm coordinates follow the outer grid and are remapped at narrower responsive widths.
+
+[MIT license](LICENSE) · [Acceptance matrix](ACCEPTANCE.md). `python tools/check_package.py` checks the local package; official HACS validation and live HA verification remain separate outstanding gates.
+
+## Validation and release preparation
+
+The official HACS action, maximum-capacity browser check and Pages-compatible documentation artifact are included in CI. The manual artifact contains the mock screenshot gallery; the Pages deployment workflow is manually triggered on main and gated by explicit release approval. No release is published automatically from the integration branch.

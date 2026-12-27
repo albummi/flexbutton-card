@@ -1,5 +1,50 @@
 # Changelog
 
+## 0.0.4-dev
+
+- Add hue and saturation sliders and independently configurable light-dialog controls; preserve color-control settings during RoomPilot import.
+
+- Add configurable per-element submenu entries with state-aware appearance, independent actions and migration.
+
+- Add hold and slide group confirmations, preserve confirmation settings during import and test incomplete gestures and numeric code rejection.
+
+- Add optional numeric group-power confirmation and preserve confirmation safeguards during RoomPilot import.
+
+- Add robot vacuum element with battery/fan displays and supported device controls.
+
+- Position the main icon graphically without reserving element cells and mark currently hidden elements in the editor grid.
+
+- Separate card and button editor views with Elements, Position and Design tabs; categorize element selection.
+
+- Add independent main icon light sources, global alarm editing, centering, true empty presets, service action configuration and smooth transitions.
+
+- Add historical room preset rules and automatic own-value conditions; preserve text modes and unit selection; animate alarm surfaces separately from their controls.
+
+- Add expandable nested groups with individual device controls.
+
+- Honor configured light sources for automatic power/brightness selection; prevent switching sensor IDs and newly introduced confirmation targets. Add color-temperature sliders and low-battery threshold configuration.
+
+- Separate card-level and button-level alarm coordinates, remap responsive overlay positions, preserve a restorable button copy when linking templates, expose inherited configuration and preview-grid toggle.
+
+- Add shared shape contour math, safer action inheritance and preview guards, independent duplication IDs, searchable element selection, global appearance and additional element styling.
+
+- Expand live device dialogs, confirmation and timeout, alarm presentation and migration, multi-entity pickers, light source and main icon controls.
+
+- Add shared templates and starter presets, validated JSON import/export, conservative RoomPilot migration, responsive collision-free placement, visibility conditions, state rules and animations, independent background, scaling, and optional native pickers.
+- Extend core assertions; pending complete feature parity and acceptance.
+
+## 0.0.3-dev
+
+- Add a browser harness, mock UI regression checks, reproducible light/dark screenshots, development manual and marketing drafts, documentation validation and a gated release workflow.
+
+- Add initial runtime state discovery, value and visibility logic, gesture actions, group power, simple dialogs and light controls, basic visual elements and alarms; extend editor settings and core assertions.
+- Development milestone only; incomplete feature parity and no live HA validation.
+
+## 0.0.2-dev
+
+- Add visual and numeric editors for both grids, occupancy and overlap indicators, approximate shape warnings, pointer drag/resize, undo/redo, element management and preview.
+- Extend core tests and translations. This is a development milestone, not a release.
+
 ## 0.0.1-dev (unreleased)
 
 - Initial standalone layout and light appearance prototype.

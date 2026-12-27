@@ -40,3 +40,392 @@ function lightAppearance(states, cfg={}){
   const colors=on.map(s=>rgb(s.attributes||{})).filter(Boolean);const mix=colors.length?[0,1,2].map(i=>Math.round(colors.reduce((v,c)=>v+c[i],0)/colors.length)):null;
   return {color:cfg.follow_color!==false&&mix?`rgb(${mix.join(',')})`:base,opacity:cfg.follow_brightness!==false&&level!==null?opacity*(.15+.85*level):opacity};
 }
+
+/* Raster- und Editor-Helfer. */
+function stableId(items,prefix='item'){
+  const ids=new Set(items.map(x=>x.id));let n=1;while(ids.has(prefix+n))n++;return prefix+n;
+}
+function ensureIds(items,prefix){
+  const used=new Set();return items.map((item,i)=>{let id=typeof item.id==='string'&&item.id?item.id:prefix+(i+1);while(used.has(id))id+='-';used.add(id);return {...item,id};});
+}
+function resizeItems(items,oldG,newG){
+  return items.map(item=>({...item,position:{...resizeRect(rect(item.position,oldG),oldG,newG),...(item.position?.mode==='auto'?{mode:'auto'}:{})}}));
+}
+// Rounded hexagon uses a sampled quadratic corner, shared by renderer and contour tests.
+function hexPoints(rounded=false){
+  const vertices=[[.25,0],[.75,0],[1,.5],[.75,1],[.25,1],[0,.5]];
+  if(!rounded)return vertices;
+  const points=[];const lerp=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+  for(let i=0;i<vertices.length;i++){const v=vertices[i],p=lerp(v,vertices[(i+5)%6],.15),q=lerp(v,vertices[(i+1)%6],.15);
+    for(let j=0;j<=8;j++){const t=j/8;points.push(lerp(lerp(p,v,t),lerp(v,q,t),t));}}
+  return points;
+}
+function shapeContains(shape,x,y,radius=.12){
+  if(x<0||x>1||y<0||y>1)return false;
+  if(shape==='circle')return (x-.5)**2+(y-.5)**2<=.25+1e-8;
+  if(shape==='hexagon'||shape==='rounded_hexagon'){
+    const points=hexPoints(shape==='rounded_hexagon');
+    return points.every((p,i)=>{const q=points[(i+1)%points.length];return (q[0]-p[0])*(y-p[1])-(q[1]-p[1])*(x-p[0])>=-1e-8;});
+  }
+  if(shape==='rounded_rectangle'||shape==='rounded_square'){
+    const r=clamp(radius,0,.5);const cx=clamp(x,r,1-r),cy=clamp(y,r,1-r);
+    return (x-cx)**2+(y-cy)**2<=r*r+1e-8;
+  }
+  return true;
+}
+function cellOutside(shape,p,g){
+  // A cell touching the clipped contour is a warning, not a rejection.
+  return [[0,0],[0,1],[1,0],[1,1]].some(([dx,dy])=>!shapeContains(shape,(p.x-1+dx)/g.cols,(p.y-1+dy)/g.rows));
+}
+function duplicateButton(button,all,templates=[]){
+  const copy=structuredClone(resolveButton(button,templates));delete copy.template_id;
+  copy.id=stableId(all,'button');copy.position={...copy.position,mode:'auto'};
+  const map=new Map();copy.elements=(copy.elements||[]).map((e,i)=>{const id=copy.id+'-element'+(i+1);map.set(e.id,id);return {...e,id};});
+  copy.alarms=(copy.alarms||[]).map((a,i)=>({...a,id:copy.id+'-alarm'+(i+1),...(a.element_id&&map.has(a.element_id)?{element_id:map.get(a.element_id)}:{})}));
+  return copy;
+}
+function resolveAction(b,e,kind){
+  const key=kind+'_action';
+  if(e?.[key])return {action:e[key],element:e};
+  if(b[key])return {action:b[key],element:undefined};
+  if(kind==='tap')return {action:{action:e&&['window','door','openings','lock','switch','cover','battery','offline','power','presence','light','media','nowplaying','vacuum'].includes(e.type)?'dialog':'more-info'},element:e};
+  if(kind==='double_tap'&&e?.type==='light')return {action:{action:'toggle'},element:e};
+  if(!e&&b.preset==='room'&&kind==='double_tap')return {action:{action:'toggle'},element:undefined};
+  return null;
+}
+function normalizeEditorConfig(c){
+  const result=structuredClone(c);result.buttons=ensureIds(result.buttons||[],'button').map(normalizeButton);if(result.templates)result.templates=ensureIds(result.templates,'template').map(normalizeButton);if(Array.isArray(result.alarms))result.alarms=ensureIds(result.alarms,'global-alarm').map(a=>({...a,target:'card'}));return result;
+}
+
+/* State and entity evaluation. No device actions in pure helpers. */
+const asList=v=>Array.isArray(v)?v:typeof v==='string'&&v?[v]:[];
+const validState=s=>s&&!['unknown','unavailable'].includes(s.state);
+const numeric=v=>v!==null&&v!==undefined&&!(typeof v==='string'&&!v.trim())&&typeof v!=='boolean'&&typeof v!=='object'&&Number.isFinite(Number(v))?Number(v):null;
+const truthStates=['on','true','open','home','playing','unlocked','detected','active'];
+const falseStates=['off','false','closed','not_home','locked','clear','idle','inactive'];
+const kindMatch=(id,s,type)=>{
+  const d=id.split('.')[0],c=s?.attributes?.device_class;
+  switch(type){case 'light':case 'brightness':case 'color':case 'color_temperature':case 'hue':case 'saturation':case 'power':return d==='light';
+  case 'temperature':return c==='temperature'||(d==='climate'&&s?.attributes?.current_temperature!==undefined);
+  case 'humidity':return c==='humidity'||(d==='climate'&&s?.attributes?.current_humidity!==undefined);
+  case 'co2':return c==='carbon_dioxide';case 'openings':return d==='binary_sensor'&&['door','window','opening','garage_door'].includes(c);case 'window':return d==='binary_sensor'&&c==='window';
+  case 'door':return d==='binary_sensor'&&['door','opening','garage_door'].includes(c);
+  case 'lock':case 'switch':case 'cover':case 'vacuum':return d===type;case 'battery':return c==='battery';
+  case 'media':case 'nowplaying':return d==='media_player';case 'presence':return d==='person'||(d==='binary_sensor'&&['presence','occupancy'].includes(c));case 'offline':return true;default:return false;}
+};
+const AREA_CACHE=new WeakMap();
+function areaEntities(h,area){
+  if(!area||!h?.entities)return [];
+  let entry=AREA_CACHE.get(h.entities);if(!entry||entry.devices!==h.devices){const map=new Map();for(const [id,e] of Object.entries(h.entities)){if(!e||e.hidden||e.hidden_by||e.disabled_by)continue;const a=e.area_id||h.devices?.[e.device_id]?.area_id;if(a){if(!map.has(a))map.set(a,[]);map.get(a).push(id);}}entry={devices:h.devices,map};AREA_CACHE.set(h.entities,entry);}return entry.map.get(area)||[];
+}
+function entitiesFor(h,b,e){
+  const own=[...asList(e.entities),...asList(e.entity)],mode=e.source||(own.length?'manual':'auto');const exclude=new Set(asList(e.exclude));const area=e.area||b.area;
+  if(mode==='manual')return [...new Set(own)].filter(id=>typeof id==='string'&&id.includes('.')&&!exclude.has(id));
+  let auto=areaEntities(h,area).filter(id=>h.states[id]&&kindMatch(id,h.states[id],e.type)&&(['battery','offline'].includes(e.type)||!h.entities?.[id]?.entity_category));
+  if(['light','brightness','color','color_temperature','hue','saturation','power'].includes(e.type)){
+    auto=auto.sort((a,b)=>(h.states[b]?.attributes?.entity_id?.length||0)-(h.states[a]?.attributes?.entity_id?.length||0));
+    if(e.type==='power')auto=buttonLightIds(h,b,area).slice(0,1);
+    else if(['brightness','color','color_temperature','hue','saturation'].includes(e.type)&&!e.area)auto=buttonLightIds(h,b,area);
+  }
+  const inc=asList(e.include);
+  const ids=['power','window','door','openings','lock','switch','cover','battery','offline','presence','vacuum'].includes(e.type)?[...auto,...inc]:[...inc,...auto];
+  return [...new Set(ids)].filter(id=>typeof id==='string'&&id.includes('.')&&!exclude.has(id));
+}
+function buttonLightIds(h,b,area=b.area){
+  const configured=b.light_entity?[b.light_entity]:asList(b.light_entities);
+  const ids=configured.length?configured:areaEntities(h,area).filter(id=>id.startsWith('light.')&&h.states[id]&&!h.entities?.[id]?.entity_category).sort((a,b)=>(h.states[b]?.attributes?.entity_id?.length||0)-(h.states[a]?.attributes?.entity_id?.length||0));
+  return [...new Set(ids)].filter(id=>typeof id==='string'&&id.startsWith('light.'));
+}
+const SWITCHABLE_DOMAINS=new Set(['light','switch','fan','input_boolean','automation','humidifier','media_player','group']);
+function switchable(h,id){return typeof id==='string'&&SWITCHABLE_DOMAINS.has(id.split('.')[0])&&['on','off'].includes(h.states[id]?.state);}
+function powerPlan(h,ids){
+  const targets=[...new Set(ids)].filter(id=>switchable(h,id));
+  return {targets,action:targets.some(id=>h.states[id].state==='on')?'turn_off':'turn_on'};
+}
+function compatibleLight(s,type){
+  if(!validState(s)||!['on','off'].includes(s.state))return false;
+  const modes=asList(s.attributes?.supported_color_modes);
+  if(type==='brightness')return modes.some(m=>['brightness','color_temp','hs','xy','rgb','rgbw','rgbww','white'].includes(m));
+  if(type==='color_temperature')return modes.includes('color_temp');
+  return modes.some(m=>['hs','xy','rgb','rgbw','rgbww'].includes(m));
+}
+function lightTemperatureRange(states){
+  const compatible=states.filter(s=>compatibleLight(s,'color_temperature'));
+  if(!compatible.length)return null;
+  const min=Math.max(...compatible.map(s=>numeric(s.attributes?.min_color_temp_kelvin)??(numeric(s.attributes?.max_mireds)>0?Math.ceil(1e6/s.attributes.max_mireds):2000)));
+  const max=Math.min(...compatible.map(s=>numeric(s.attributes?.max_color_temp_kelvin)??(numeric(s.attributes?.min_mireds)>0?Math.floor(1e6/s.attributes.min_mireds):6500)));
+  if(min>max)return null;
+  const values=compatible.map(s=>numeric(s.attributes?.color_temp_kelvin)??(numeric(s.attributes?.color_temp)>0?1e6/s.attributes.color_temp:null)).filter(v=>v!==null);
+  return {min,max,value:Math.round(clamp(values.length?values.reduce((a,b)=>a+b,0)/values.length:(min+max)/2,min,max))};
+}
+function stateValue(s,e){
+  if(!validState(s))return null;if(e.attribute)return s.attributes?.[e.attribute]??null;
+  if(e.type==='temperature'&&s.attributes?.current_temperature!==undefined)return s.attributes.current_temperature;
+  if(e.type==='humidity'&&s.attributes?.current_humidity!==undefined)return s.attributes.current_humidity;
+  if(['brightness','light'].includes(e.type)&&s.state==='on')return Math.round((numeric(s.attributes?.brightness)??255)*100/255);
+  if(['brightness','light'].includes(e.type)&&s.state==='off')return 0;
+  if(e.type==='cover'&&s.attributes?.current_position!==undefined)return s.attributes.current_position;
+  return s.state;
+}
+function isActive(s,e){
+  if(e.type==='offline')return s?.state==='unavailable';if(e.type==='battery')return !!s&&(!validState(s)||s.state==='on'||(numeric(s.state)!==null&&numeric(s.state)<(numeric(e.limit)??10)));
+  if(!validState(s))return false;
+  if(e.type==='vacuum')return ['cleaning','returning','error'].includes(s.state);if(e.type==='cover')return s.state!=='closed';if(e.type==='lock')return s.state!=='locked';
+  return truthStates.includes(s.state)||['heat','cool','paused','opening','closing','cleaning','returning'].includes(s.state);
+}
+function summaryValue(states,e){
+  const values=states.map(s=>stateValue(s,e)).filter(v=>v!==null&&v!==undefined);
+  const numbers=values.map(numeric).filter(v=>v!==null);
+  const counted=states.filter(s=>e.type==='battery'||e.type==='offline'?!!s:validState(s));const active=counted.filter(s=>isActive(s,e)).length;
+  if(e.text_mode==='count')return active+'/'+counted.length;
+  if(e.text_mode==='active_count')return String(active);
+  if(e.text_mode==='inactive_count')return String(counted.length-active);
+  if(e.text_mode==='battery'&&e.type==='vacuum'){const levels=states.filter(validState).map(s=>numeric(s.attributes?.battery_level)).filter(v=>v!==null);return levels.length?String(Math.round(levels.reduce((a,b)=>a+b,0)/levels.length))+'%':'—';}if(e.text_mode==='fan'&&e.type==='vacuum')return states.find(validState)?.attributes?.fan_speed||'—';if(e.text_mode==='custom')return e.text||'';
+  if(e.text_mode==='name')return states[0]?.attributes?.friendly_name||'—';
+  if(['window','door','openings','lock','switch','power','presence','battery','offline'].includes(e.type)&&e.text_mode!=='value')return active+'/'+counted.length;
+  if(e.text_mode==='average'||(!e.text_mode&&numbers.length&&numbers.length===values.length)){return numbers.length?String(Number((numbers.reduce((a,b)=>a+b,0)/numbers.length).toFixed(int(e.decimals,1,0,6)))):'—';}
+  return values.length?String(values[0]):'—';
+}
+function conditionActive(s,c={}){
+  if(!validState(s))return false;let raw=c.attribute?s.attributes?.[c.attribute]:s.state;
+  if(c.attribute==='volume_level'&&numeric(raw)!==null)raw=numeric(raw)*100;
+  if(raw===undefined||raw===null)return false;const n=numeric(raw),v=numeric(c.value),a=numeric(c.from),b=numeric(c.to);
+  switch(c.trigger||'true'){case 'above':return n!==null&&v!==null&&n>v;case 'below':return n!==null&&v!==null&&n<v;case 'at_least':return n!==null&&v!==null&&n>=v;case 'at_most':return n!==null&&v!==null&&n<=v;case 'inside':return n!==null&&a!==null&&b!==null&&n>=Math.min(a,b)&&n<=Math.max(a,b);case 'outside':return n!==null&&a!==null&&b!==null&&(n<Math.min(a,b)||n>Math.max(a,b));case 'false':return falseStates.includes(String(raw).toLowerCase());case 'equals':return String(raw)===String(c.value);default:return truthStates.includes(String(raw).toLowerCase());}
+}
+// An explicit entity always wins. Without one, a rule uses the element's own
+// valid values: numeric averages or any matching binary state.
+function ownCondition(h,c,states=[],element={}){
+  if(!c)return false;if(c.entity)return conditionActive(h.states[c.entity],c);
+  if(['above','below','at_least','at_most','inside','outside'].includes(c.trigger)){
+    const vals=states.filter(validState).map(s=>numeric(stateValue(s,{...element,attribute:c.attribute||element.attribute}))).filter(v=>v!==null);
+    if(!vals.length)return false;
+    const value=vals.reduce((a,b)=>a+b,0)/vals.length*(c.attribute==='volume_level'?100:1);
+    const copy={...c};delete copy.attribute;return conditionActive({state:String(value)},copy);
+  }
+  return states.some(s=>conditionActive(s,c));
+}
+function displayVisible(h,c,states){switch(c.visibility){case 'hidden':return false;case 'active':return states.some(s=>isActive(s,c));case 'condition':return ownCondition(h,c.condition,states,c);default:return true;}}
+function alarmText(h,a){
+  const s=h.states[a.entity];
+  const format=(st)=>{if(!st)return '—';try{if(typeof h.formatEntityState==='function')return h.formatEntityState(st);}catch(_){}return st.state;};
+  let value=a.attribute?s?.attributes?.[a.attribute]:format(s);
+  if(a.attribute==='volume_level'&&numeric(value)!==null)value=Math.round(numeric(value)*1000)/10;
+  else if(a.attribute&&typeof value==='number')value=Math.round(value*10)/10;
+  const limit=a.trigger==='outside'?[a.from??'',a.to??''].join('–'):a.value??'—';
+  return String(a.text||'{name}: {value}').replace(/\{([^{}]+)\}/g,(all,k)=>{if(k==='value')return String(value??'—');if(k==='limit')return String(limit);if(k==='name')return s?.attributes?.friendly_name||a.entity||'—';const [id,attr]=k.split('|');const target=h.states[id];return String((attr?target?.attributes?.[attr]:format(target))??'—');});
+}
+function activeAlarms(h,alarms){return (alarms||[]).filter(a=>conditionActive(h.states[a.entity],a)).sort((a,b)=>(numeric(b.priority)??0)-(numeric(a.priority)??0));}
+
+/* Config schema and reusable templates. Local fields override the shared template.
+   Local element/alarms arrays are complete overrides, never implicitly merged. */
+function normalizeButton(b){
+  const copy={...b};
+  if(Array.isArray(b.elements))copy.elements=ensureIds(b.elements,'element');
+  else if(!b.template_id)copy.elements=[];
+  if(Array.isArray(b.alarms))copy.alarms=ensureIds(b.alarms,'alarm');
+  return copy;
+}
+function resolveButton(b,templates=[]){
+  const t=templates.find(x=>x.id===b.template_id);
+  if(!t)return b;
+  const out={...t,...b,id:b.id};
+  for(const key of ['main','background','grid'])if(t[key]||b[key])out[key]={...t[key],...b[key]};
+  return out;
+}
+function starter(kind,name){
+  const typeMap={room:['temperature','humidity','openings','presence','co2','nowplaying','light','power'],light:['light','brightness','color','power'],heating:['temperature','sensor'],security:['window','door','lock','presence'],energy:['sensor','progress'],media:['media','power'],empty:[]};
+  const icons={room:'mdi:sofa',light:'mdi:lightbulb',heating:'mdi:radiator',security:'mdi:shield-home',energy:'mdi:flash',media:'mdi:music',empty:'mdi:home'};
+  const elements=kind==='empty'?[]:[{id:'name',type:'name',position:{x:1,y:9,w:10,h:2}}];
+  for(const [i,type] of (typeMap[kind]||[]).entries()){
+    const e={id:'element'+(i+1),type,position:{x:1+(i%2)*5,y:1+Math.floor(i/2)*2,w:5,h:2}};
+    if(kind==='room'){
+      if(['openings','presence','nowplaying'].includes(type))e.visibility='active';
+      if(type==='humidity'){e.visibility='condition';e.condition={trigger:'above',value:55};e.rules=[{trigger:'above',value:55,color:'var(--error-color,#e34c4c)',priority:1},{trigger:'above',value:70,color:'var(--error-color,#e34c4c)',animation:'pulse',priority:2}];}
+      if(type==='co2'){e.visibility='condition';e.condition={trigger:'at_least',value:1000};e.rules=[{trigger:'at_least',value:1000,color:'var(--warning-color,#e8a124)',priority:1}];}
+      if(type!=='power')e.tap_action={action:['openings','presence','nowplaying','light'].includes(type)?'dialog':'more-info'};
+      if(type==='light')e.double_tap_action={action:'toggle'};
+      else if(type!=='power')e.double_tap_action={action:'none'};
+    }
+    elements.push(e);
+  }
+  return {name,preset:kind,icon:icons[kind]||icons.empty,grid:{cols:10,rows:10},...(kind==='room'?{tap_action:{action:'dialog'},double_tap_action:{action:'toggle'}}:{}),elements};
+}
+function validateButtonImport(b){
+  if(!b||typeof b!=='object'||Array.isArray(b))throw Error('invalid_import');
+  const limits={elements:50,alarms:10};
+  for(const [key,max] of Object.entries(limits))if(b[key]!==undefined&&(!Array.isArray(b[key])||b[key].length>max||b[key].some(e=>!e||typeof e!=='object'||Array.isArray(e))))throw Error('invalid_import');
+  if(b.grid!==undefined&&(!b.grid||typeof b.grid!=='object'||['cols','rows'].some(k=>b.grid[k]!==undefined&&(!Number.isInteger(b.grid[k])||b.grid[k]<1||b.grid[k]>20))))throw Error('invalid_import');
+  if(b.template_id)throw Error('import_unresolved_template');
+  const seen=new Set();for(const e of b.elements||[]){if(typeof e.id==='string'){if(seen.has(e.id))throw Error('invalid_import');seen.add(e.id);}}
+  return normalizeButton(structuredClone(b));
+}
+function exportObject(kind,b){return JSON.stringify({schema:1,kind,data:b},null,2);}
+function importObject(raw,kind){
+  const v=JSON.parse(raw);
+  if(v?.schema!==1||v.kind!==kind)throw Error('invalid_import');
+  return validateButtonImport(v.data);
+}
+function outerLayout(items,configured,cols,hideMode='preserve',hidden=new Set()){
+  const g={cols:clamp(cols,1,configured.cols),rows:configured.rows},map=new Map(),used=new Set();
+  const reserve=(id,p)=>{map.set(id,p);cells(p).forEach(k=>used.add(k));};
+  const seek=(w,h)=>{for(let y=1;y<=g.rows+items.length*20;y++)for(let x=1;x<=g.cols-w+1;x++){const p={x,y,w,h};if(cells(p).every(k=>!used.has(k)))return p;}return null;};
+  const list=items.filter(b=>hideMode!=='reflow'||!hidden.has(b.id));
+  const pending=[];
+  for(const b of list){
+    const p=rect(b.position,configured);const w=Math.max(1,Math.min(g.cols,Math.round(p.w*g.cols/configured.cols)));
+    const x=Math.min(g.cols-w+1,Math.floor((p.x-1)*g.cols/configured.cols)+1);
+    const target={x,y:p.y,w,h:p.h};
+    if(b.position?.mode==='auto'||hideMode==='reflow'||cells(target).some(k=>used.has(k)))pending.push({b,w,h:p.h});
+    else reserve(b.id,target);
+  }
+  for(const {b,w,h} of pending){const p=seek(w,h);if(p)reserve(b.id,p);}
+  return map;
+}
+function matchingStyle(h,rules,states=[],element={}){
+  const selected=(rules||[]).filter(r=>r&&ownCondition(h,r,states,element)).sort((a,b)=>(numeric(b.priority)??0)-(numeric(a.priority)??0));
+  const style={};for(const r of selected)for(const k of ['icon','color','background','text','animation'])if(style[k]===undefined&&r[k]!==undefined&&r[k]!=='')style[k]=r[k];
+  return style;
+}
+function migrateRoomPilot(c){
+  if(!c||typeof c!=='object'||Array.isArray(c)||!['custom:roompilot-card','roompilot-card'].includes(c.type))throw Error('invalid_import');
+  const map={temp:'temperature',humidity:'humidity',co2:'co2',openings:'window',locks:'lock',switches:'switch',covers:'cover',batteries:'battery',offline:'offline',vacuum:'vacuum',media:'media',nowplaying:'nowplaying',presence:'presence',light:'light',power:'power'};
+  const recognized=new Set(['type','name','area','icon','layout_order','layout_rows','power_confirm']);
+  const b={name:c.name||'',area:c.area,icon:c.icon||'mdi:home',grid:{cols:10,rows:10},elements:[{id:'name',type:'name',position:{x:1,y:9,w:10,h:2}}],main:{},migration:{unmapped:[],notes:[]}};
+  const textModes={title:'name',entity:'other_entity',manual:'custom',count_of:'count',count_on:'active_count',count_off:'inactive_count',value:'value'};
+  const displayModes={icon_text:'both',icon_text_plain:'both_plain',icon:'icon',text:'text',text_plain:'text_plain'};
+  const keys=['source','entity','entities','include','exclude','text','text_entity','visibility','icon','color','tap_action','double_tap_action','hold_action','submenu'];
+  const order=[...new Set([...(Array.isArray(c.layout_order)?c.layout_order:[]),...Object.keys(map)])];let index=0;
+  for(const old of order){if(!map[old])continue;const e={id:old,type:map[old],position:{mode:'auto',w:5,h:2}};let present=old==='power'?c.power_hide!==true:false;
+    for(const k of keys){const full=old+'_'+k;if(c[full]!==undefined){recognized.add(full);e[k]=structuredClone(c[full]);present=true;}}
+    for(const k of ['display','text_mode','hide','sort']){const full=old+'_'+k;if(c[full]!==undefined){recognized.add(full);present=true;if(k==='display')e.display=displayModes[c[full]]||c[full];if(k==='text_mode')e.text_mode=textModes[c[full]]||c[full];if(k==='hide'&&c[full])e.visibility='hidden';if(k==='sort')e.sort=c[full];}}
+    if(!present&&Array.isArray(c.layout_order)&&c.layout_order.includes(old))present=true;
+    if(!present)continue;
+    if(old==='openings')e.type='openings';
+    if(old==='power'){e.confirm=!!c.power_confirm||!!(c.power_confirm_mode&&c.power_confirm_mode!=='none');if(c.power_confirm_mode==='code'&&/^\d+$/.test(String(c.power_confirm_code??''))){e.confirm_mode='code';e.confirm_code=String(c.power_confirm_code);recognized.add('power_confirm_code');}else if(['hold','slide','dialog','none'].includes(c.power_confirm_mode)){e.confirm_mode=c.power_confirm_mode;e.confirm=c.power_confirm_mode!=='none';if(c.power_confirm_mode==='hold'){e.confirm_seconds=int(c.power_confirm_seconds,3,1,30);recognized.add('power_confirm_seconds');}}else if(c.power_confirm_mode&& !['none','dialog'].includes(c.power_confirm_mode)){e.confirm=true;b.migration.notes.push('Unsupported or invalid power confirmation mode converted to explicit confirmation dialog; review before use.');}recognized.add('power_confirm_mode');}
+    if(old==='light'){b.light_entities=[...asList(e.entities),...asList(e.entity)];for(const [field,t] of [['light_show_brightness','brightness'],['light_show_color','hue'],['light_show_saturation','saturation'],['light_show_color_temperature','color_temperature']]){if(typeof c[field]==='boolean'){e['show_'+t]=c[field];recognized.add(field);}else if(c.light_color_control===true&&t!=='brightness')e['show_'+t]=true;}if(c.light_show_color!==undefined)e.show_color=c.light_show_color;if(c.light_color_control!==undefined)recognized.add('light_color_control');}
+    e.position={mode:'auto',w:5,h:2};b.elements.push(e);index++;
+  }
+  for(const k of ['tap_action','double_tap_action','hold_action']){if(c[k]!==undefined){recognized.add(k);b[k]=structuredClone(c[k]);}}
+  // Preserve all unconverted fields explicitly rather than silently dropping them.
+  for(const [kind,prefix,count] of [['buttons','btn',5],['alarms','alarm',5]]){
+    const records=Array.isArray(c[kind])?c[kind]:[];if(Array.isArray(c[kind]))recognized.add(kind);
+    for(let i=1;i<=count;i++){const record={...(records[i-1]||{})};for(const k of Object.keys(c))if(k.startsWith(prefix+i+'_')){record[k.slice((prefix+i+'_').length)]=structuredClone(c[k]);recognized.add(k);}
+      if(!Object.keys(record).length)continue;
+      if(kind==='buttons'){const e={...record,id:'custom'+i,type:'icon',position:{mode:'auto',w:5,h:2}};if(record.display)e.display=displayModes[record.display]||record.display;if(record.text_mode)e.text_mode=textModes[record.text_mode]||record.text_mode;b.elements.push(e);}
+      else{b.alarms=[...(b.alarms||[]),{...record,id:'alarm'+i,target:'button',position:{mode:'fixed',x:1,y:7,w:10,h:2}}];}
+    }
+    if(records.length>count)b.migration.notes.push(kind+': extra records beyond RoomPilot supported limit preserved in original');
+  }
+  b.migration.unmapped=Object.keys(c).filter(k=>!recognized.has(k)).sort();
+  b.migration.original=structuredClone(c);
+  b.migration.notes.push('Review converted positions and verify all unmapped fields before use.');
+  return b;
+}
+
+function dialogEntries(h,b,e){
+  const ids=entitiesFor(h,b,e).filter(id=>h.states[id]);const exclude=new Set(asList(e.exclude));const seen=new Set();
+  let entries=ids.map(id=>({id,state:h.states[id],name:h.states[id]?.attributes?.friendly_name||id}));
+  if(e.type==='offline'){
+    if((e.source||(asList(e.entities).length||e.entity?'manual':'auto'))==='manual')entries=entries.filter(x=>x.state.state==='unavailable');
+    else{const included=new Set(asList(e.include));const area=areaEntities(h,e.area||b.area);const groups=new Map();
+      for(const id of area){const device=h.entities?.[id]?.device_id;if(!device)continue;if(!groups.has(device))groups.set(device,[]);groups.get(device).push(id);}
+      entries=[];for(const [device,list] of groups){const existing=list.filter(id=>h.states[id]);if(list.some(id=>exclude.has(id))||!existing.length||!existing.every(id=>h.states[id].state==='unavailable'))continue;
+        existing.forEach(id=>seen.add(id));const id=existing[0];entries.push({id,state:h.states[id],name:h.devices?.[device]?.name_by_user||h.devices?.[device]?.name||h.states[id]?.attributes?.friendly_name||id});}
+      for(const id of included)if(!exclude.has(id)&&!seen.has(id)&&h.states[id]?.state==='unavailable')entries.push({id,state:h.states[id],name:h.states[id].attributes?.friendly_name||id});}
+  }
+  const order=e.sort||(e.type==='battery'?'level':e.type==='offline'?'recent':'manual');
+  const level=x=>validState(x.state)?(x.id.startsWith('binary_sensor.')?(x.state.state==='on'?0:100):numeric(x.state.state)??-1):-1;
+  const recent=x=>Date.parse(x.state.last_changed)||0;
+  if(order==='alpha')entries.sort((a,b)=>a.name.localeCompare(b.name,h.language||'en'));
+  if(order==='state')entries.sort((a,b)=>Number(isActive(b.state,e))-Number(isActive(a.state,e)));
+  if(order==='recent')entries.sort((a,b)=>recent(b)-recent(a));
+  if(order==='level')entries.sort((a,b)=>level(a)-level(b));
+  return entries;
+}
+function alarmPlan(alarms,targetKey,gridSize){
+  const surface=new Map(),messages=[],occupied=new Map();
+  for(const a of alarms){const target=targetKey(a),show=a.show||'card';if(show.includes('card')&&!surface.has(target))surface.set(target,a);
+    if(!show.includes('icon')&&!show.includes('text'))continue;
+    const pos=rect(a.position||{x:1,y:1,w:gridSize.cols,h:Math.min(2,gridSize.rows)},gridSize);const features=[];
+    for(const f of ['icon','text'])if(show.includes(f)&&cells(pos).every(k=>!occupied.get(k)?.has(f)))features.push(f);
+    if(!features.length)continue;
+    for(const k of cells(pos)){if(!occupied.has(k))occupied.set(k,new Set());for(const f of features)occupied.get(k).add(f);}
+    messages.push({alarm:a,position:pos,features});
+  }return {surface,messages};
+}
+
+/* Grid changes must not reinterpret card-level alarm coordinates as button-level coordinates. */
+function resizeAlarmPositions(alarms,oldG,newG,scope){
+  return (alarms||[]).map(a=>(a.target==='card')===(scope==='card')?{...a,position:{...resizeRect(rect(a.position,oldG),oldG,newG),...(a.position?.mode==='auto'?{mode:'auto'}:{})}}:a);
+}
+function linkTemplate(button,template,templates){
+  const original=structuredClone(resolveButton(button,templates));delete original.template_id;delete original.template_backup;
+  const linked={id:button.id,template_id:template.id,template_backup:original};
+  for(const key of ['name','area','entity','light_entity','light_entities','position'])if(button[key]!==undefined)linked[key]=structuredClone(button[key]);
+  return linked;
+}
+function restoreTemplateBackup(button){
+  if(!button.template_backup)return null;
+  const result=structuredClone(button.template_backup);result.id=button.id;result.position=structuredClone(button.position||result.position);delete result.template_id;delete result.template_backup;return result;
+}
+
+/* Group members are separate dialog rows, never implicit service targets. */
+function dialogTree(h,b,e){
+  const excluded=new Set(asList(e.exclude));const seenPaths=new Set();let remaining=500;
+  function branch(id,ancestors,path,entry){
+    if(remaining<=0||ancestors.has(id)||excluded.has(id)||!h.states[id]||seenPaths.has(path))return null;
+    remaining--;seenPaths.add(path);const s=h.states[id];const next=new Set([...ancestors,id]);
+    const children=e.type==='offline'?[]:[...new Set(asList(s.attributes?.entity_id))].filter(v=>typeof v==='string'&&v.includes('.')).map(child=>branch(child,next,path+'/'+child)).filter(Boolean);
+    return {id,path,name:entry?.name||s.attributes?.friendly_name||id,children};
+  }
+  return dialogEntries(h,b,e).map(entry=>branch(entry.id,new Set(),entry.id,entry)).filter(Boolean);
+}
+function dialogTreeKey(tree){const key=nodes=>nodes.map(x=>[x.path,x.name,key(x.children)]);return JSON.stringify(key(tree));}
+
+function mainLightIds(h,b){
+  const cfg=b.main||{};const own=cfg.entity?[cfg.entity]:asList(cfg.entities);
+  return own.length?[...new Set(own)]:buttonLightIds(h,b);
+}
+function centerRect(p,g,axis){
+  const current=rect(p,g);return rect({...current,...(axis==='x'||axis==='both'?{x:Math.floor((g.cols-current.w)/2)+1}:{}),...(axis==='y'||axis==='both'?{y:Math.floor((g.rows-current.h)/2)+1}:{})},g);
+}
+function alarmDependencies(a){
+  const ids=new Set(asList(a.entity));for(const m of String(a.text||'').matchAll(/\{([a-z0-9_]+\.[a-z0-9_]+)(?:\|[^}]+)?\}/gi))ids.add(m[1]);return [...ids];
+}
+
+const VACUUM_COMMANDS=[['start',8192],['pause',4],['stop',8],['return_to_base',16],['locate',512]];
+function vacuumSupports(s,flag){return validState(s)&&s.attributes?.supported_features!=null&&!!(Number(s.attributes.supported_features)&flag);}
+function vacuumStyle(s){
+  const styles={cleaning:['mdi:robot-vacuum','var(--info-color,#2196f3)'],returning:['mdi:home-import-outline','var(--info-color,#2196f3)'],docked:['mdi:robot-vacuum-off','var(--success-color,#4caf50)'],paused:['mdi:pause-circle','var(--warning-color,#ffa600)'],error:['mdi:alert-circle','var(--error-color,#f44336)']};
+  return styles[s?.state]||['mdi:robot-vacuum',validState(s)?'var(--secondary-text-color)':'var(--warning-color,#ffa600)'];
+}
+
+function confirmationMode(e){
+  const mode=e.confirm_mode??(e.confirm?'dialog':'none');
+  if(mode==='code'&&!/^\d+$/.test(String(e.confirm_code??'')))return 'dialog';
+  return ['none','dialog','code','hold','slide'].includes(mode)?mode:'dialog';
+}
+
+function submenuEntries(e){return asList(e?.submenu).filter(x=>x&&typeof x==='object'&&!Array.isArray(x)).slice(0,5);}
+function submenuState(entry,h){
+  const state=h.states[entry.entity];
+  const active=validState(state)&&(entry.active_state!==undefined&&entry.active_state!==''?String(state.state)===String(entry.active_state):isActive(state,{}));
+  let value=state?.state||'';
+  if(state&&typeof h.formatEntityState==='function')try{value=h.formatEntityState(state);}catch(_){}
+  return {active,label:entry.label||state?.attributes?.friendly_name||entry.entity||'',icon:entry.icon||state?.attributes?.icon||'mdi:gesture-tap',color:active?(entry.color||'var(--info-color,#2196f3)'):'var(--secondary-text-color)',value};
+}
+
+function lightHS(a){
+  if(Array.isArray(a?.hs_color)&&a.hs_color.length>=2&&a.hs_color.slice(0,2).every(Number.isFinite))return [((a.hs_color[0]%360)+360)%360,clamp(a.hs_color[1],0,100)];
+  const color=rgb(a||{});if(!color)return null;
+  const [r,g,b]=color.map(v=>v/255),max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min;
+  let h=0;if(d)h=max===r?60*((g-b)/d):max===g?60*((b-r)/d+2):60*((r-g)/d+4);
+  return [((h%360)+360)%360,max?100*d/max:0];
+}
+function averageHS(states){
+  const values=states.filter(validState).map(s=>lightHS(s.attributes)).filter(Boolean);if(!values.length)return null;
+  const x=values.reduce((v,a)=>v+Math.cos(a[0]*Math.PI/180),0),y=values.reduce((v,a)=>v+Math.sin(a[0]*Math.PI/180),0);
+  return [Math.round((Math.atan2(y,x)*180/Math.PI+360)%360)%360,Math.round(values.reduce((v,a)=>v+a[1],0)/values.length)];
+}
+const LIGHT_CONTROL_TYPES=['brightness','color','hue','saturation','color_temperature'];
+function lightDialogTypes(e){return LIGHT_CONTROL_TYPES.filter(t=>e?.['show_'+t]!==false);}

@@ -12,4 +12,26 @@ jobs:
         with:
           python-version: '3.12'
       - run: python tools/test.py
+      - run: python tools/check_package.py
       - run: git diff --exit-code flexbutton-card.js
+      - run: pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: python tools/test_browser.py
+      - run: python tools/test_capacity.py
+      - run: python tools/run.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flexbutton-mock-screenshots
+          path: |
+            docs/screenshots/*.png
+            docs/capacity-results.json
+          if-no-files-found: error
+  hacs:
+    name: HACS
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hacs/action@main
+        with:
+          category: plugin
+          comment: 'false'
