@@ -4,9 +4,9 @@
 
 Independent Lovelace card for Home Assistant, inspired by [button-card](https://github.com/custom-cards/button-card) and [RoomPilot](https://github.com/albummi/roompilot-card).
 
-> Development prototype 0.0.1-dev. Not a complete or published HACS release. See [STATUS.md](STATUS.md) for implemented and pending features, and [AGENTS.md](AGENTS.md) for the approved product specification.
+> Development prototype 0.0.2-dev. Not a complete or published HACS release. See [STATUS.md](STATUS.md) for implemented and pending features, and [AGENTS.md](AGENTS.md) for the approved product specification.
 
-Prototype screenshots will be added after the browser harness is transferred.
+The initial editor supports visual grid occupancy, drag/resize, numeric positions, basic button/element management and preview. Additional types are listed provisionally; their full rendering and controls are not yet implemented. Screenshots and browser tests are pending.
 
 ## Developer preview
 

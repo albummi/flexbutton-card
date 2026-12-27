@@ -40,3 +40,25 @@ function lightAppearance(states, cfg={}){
   const colors=on.map(s=>rgb(s.attributes||{})).filter(Boolean);const mix=colors.length?[0,1,2].map(i=>Math.round(colors.reduce((v,c)=>v+c[i],0)/colors.length)):null;
   return {color:cfg.follow_color!==false&&mix?`rgb(${mix.join(',')})`:base,opacity:cfg.follow_brightness!==false&&level!==null?opacity*(.15+.85*level):opacity};
 }
+
+/* Raster- und Editor-Helfer. */
+function stableId(items,prefix='item'){
+  const ids=new Set(items.map(x=>x.id));let n=1;while(ids.has(prefix+n))n++;return prefix+n;
+}
+function ensureIds(items,prefix){
+  const used=new Set();return items.map((item,i)=>{let id=typeof item.id==='string'&&item.id?item.id:prefix+(i+1);while(used.has(id))id+='-';used.add(id);return {...item,id};});
+}
+function resizeItems(items,oldG,newG){
+  return items.map(item=>({...item,position:{...resizeRect(rect(item.position,oldG),oldG,newG),...(item.position?.mode==='auto'?{mode:'auto'}:{})}}));
+}
+function shapeContains(shape,x,y){
+  if(shape==='circle')return (x-.5)**2+(y-.5)**2<=.25+1e-8;
+  if(shape==='hexagon'||shape==='rounded_hexagon')return x>=Math.abs(y-.5)*.5&&x<=1-Math.abs(y-.5)*.5;
+  return true;
+}
+function cellOutside(shape,p,g){
+  return !shapeContains(shape,(p.x-.5)/g.cols,(p.y-.5)/g.rows);
+}
+function normalizeEditorConfig(c){
+  const result=structuredClone(c);result.buttons=ensureIds(result.buttons||[],'button').map(b=>({...b,elements:ensureIds(b.elements||[],'element')}));return result;
+}
