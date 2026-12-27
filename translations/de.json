@@ -229,5 +229,13 @@
   "fit": "Bildskalierung",
   "contain": "Einpassen",
   "fill": "Füllen",
-  "opacity": "Deckkraft"
+  "opacity": "Deckkraft",
+  "template_backup_notice": "Beim Verknüpfen bleibt eine wiederherstellbare Kopie des bisherigen Buttons erhalten. Lokale Namen, Bereiche, Entitäten und Lichtzuordnungen bleiben bestehen.",
+  "restore_backup": "Vorherigen Button wiederherstellen",
+  "inherit_confirm": "Lokale Überschreibungen verwerfen und Vorlage erben?",
+  "inherit_alarms": "Alarme erben",
+  "override_alarms": "Alarme überschreiben",
+  "inherited_elements_notice": "Diese Elemente werden geerbt. Zum lokalen Bearbeiten der Positionen und Einstellungen überschreiben.",
+  "inherited_alarms_notice": "Diese Alarme werden geerbt. Zum lokalen Bearbeiten überschreiben.",
+  "preview_grid": "Vorschauraster anzeigen"
 }

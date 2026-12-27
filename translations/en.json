@@ -229,5 +229,13 @@
   "fit": "Image fit",
   "contain": "Contain",
   "fill": "Fill",
-  "opacity": "Opacity"
+  "opacity": "Opacity",
+  "template_backup_notice": "Linking preserves a restorable copy of the previous button. Local name, area, entity and light assignments remain.",
+  "restore_backup": "Restore previous button",
+  "inherit_confirm": "Discard local overrides and inherit the template?",
+  "inherit_alarms": "Inherit alarms",
+  "override_alarms": "Override alarms",
+  "inherited_elements_notice": "These elements are inherited. Override to edit their positions and settings locally.",
+  "inherited_alarms_notice": "These alarms are inherited. Override to edit locally.",
+  "preview_grid": "Show preview grid"
 }

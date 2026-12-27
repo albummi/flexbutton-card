@@ -229,5 +229,13 @@
   "fit": "Adattamento immagine",
   "contain": "Contieni",
   "fill": "Riempi",
-  "opacity": "Opacità"
+  "opacity": "Opacità",
+  "template_backup_notice": "Il collegamento conserva una copia ripristinabile del pulsante precedente. Nome, area, entità e luci locali restano invariati.",
+  "restore_backup": "Ripristina pulsante precedente",
+  "inherit_confirm": "Scartare le modifiche locali ed ereditare il modello?",
+  "inherit_alarms": "Eredita allarmi",
+  "override_alarms": "Sovrascrivi allarmi",
+  "inherited_elements_notice": "Questi elementi sono ereditati. Sovrascrivili per modificare posizioni e impostazioni locali.",
+  "inherited_alarms_notice": "Questi allarmi sono ereditati. Sovrascrivili per modificarli localmente.",
+  "preview_grid": "Mostra griglia di anteprima"
 }

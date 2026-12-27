@@ -2,6 +2,8 @@
 
 ## 0.0.4-dev
 
+- Separate card-level and button-level alarm coordinates, remap responsive overlay positions, preserve a restorable button copy when linking templates, expose inherited configuration and preview-grid toggle.
+
 - Add shared shape contour math, safer action inheritance and preview guards, independent duplication IDs, searchable element selection, global appearance and additional element styling.
 
 - Expand live device dialogs, confirmation and timeout, alarm presentation and migration, multi-entity pickers, light source and main icon controls.

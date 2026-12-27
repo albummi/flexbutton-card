@@ -12,6 +12,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python tools/test.py
+      - run: python tools/check_package.py
       - run: git diff --exit-code flexbutton-card.js
       - run: pip install playwright
       - run: python -m playwright install --with-deps chromium

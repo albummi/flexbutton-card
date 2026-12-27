@@ -1,0 +1,49 @@
+# FlexButton – working acceptance matrix
+
+This is an engineering checklist, not a release sign-off. **All rows remain open for complete acceptance.** `Code` denotes inspection, not a passed behavioral test. Tests listed are present in the repository; the previous commit `b002b0c17fafa007d6c2e290086a6b0bf1d8176b` passed its browser/core/manual workflow. New tests require a successful run on the new exact head. No actual Home Assistant installation has been validated.
+
+| Decision | Implementation evidence (`src/core.js` / `src/card.js` unless noted) | Test evidence (`tests/core.test.cjs` / `tools/test_browser.py`) | Remaining acceptance |
+|---|---|---|---|
+| 1 | grid(), resizeGrid() | Core: grid, resizeItems | Global and per-button override UI verification |
+| 2 | layout(), outerLayout() | Core: fixed-first, auto placement; browser drag | Full auto exhaustion and editor numeric parity |
+| 3 | layout(), raster() | Core: collision; browser grid cells | Live-state markers, overlapping keyboard selection, layers |
+| 4 | build(), main_position | Core: position clamp | Graphical main-icon positioning and preview parity |
+| 5 | shapeContains(), hexPoints() | Core: contours; browser circle dimensions | All seven shapes, edge cases and actual HA |
+| 6 | outerLayout(), placeNode() | Core: 20 responsive items | Fixed/auto editor-runtime parity and collision warnings |
+| 7 | reflow(), outerLayout() | Core: narrow packing | Responsive browser widths and global overlay regression |
+| 8 | build(), card settings | Code: transparent default | UI round trip |
+| 9 | build(), editor add limit | Code: limit 50 | 50-element UI and import boundary |
+| 10 | ensureIds(), element editor | Core: unique IDs | Repeated element type browser coverage |
+| 11 | build(), update(), element settings | Code: all eight render branches | Visual, invalid-state, all direction/fit/size tests |
+| 12 | lightAppearance(), independent background | Core: toggles | Independent entity/color/opacity and combined alarm tests |
+| 13 | displayVisible(), visibilityFields() | Code: conditions | Browser all modes |
+| 14 | alarmPlan(), renderAlarmMessage(), applyAlarm() | Core: conflict plan; browser humidity alarm | All targets, modes, global responsive positioning |
+| 15 | alarmFields(), update() | Code: 10 limit | 10 alarms and import boundary |
+| 16 | activeAlarms(), alarmPlan() | Core: priorities | Cross-button and equal-priority UI tests |
+| 17 | raster(), posFields() | Browser: pointer drag; core rect | Touch resize and numeric round trip |
+| 18 | previewGrid, editor_preview | Browser: overlay test added | Mobile layout and real HA preview |
+| 19 | duplicateButton(), importObject(), exportObject() | Core: IDs, alarm remap and JSON | UI round trip, validation breadth |
+| 20 | starter() | Core: room preset | All presets, historical room rules and safe defaults |
+| 21 | migrateRoomPilot() | Core: fields/custom buttons/alarms | Full parity audit and migration review of unmapped fields |
+| 22 | lightControl(), openDialog() | Code: brightness/RGB controls | Supported color modes, touch, no parent actions |
+| 23 | lightAppearance() | Core: independent brightness, unavailable, off | Combined and all light source cases |
+| 24 | lightAppearance(), rgb() | Core: RGB and static fallback | HS/temperature and color mode coverage |
+| 25 | hacs.json, build, LICENSE | Local package check added | Official HACS and approved release path |
+| 26 | lightAppearance(), light_entity | Core: average with off light | Single-source and mixed-color browser test |
+| 27 | fixed-scale, proportional CSS | Code: selectable scaling | Multiple sizes and text scaling tests |
+| 28 | outerLayout(), reflow() | Core: hidden reflow | Browser preserve/reflow and alarms |
+| 29 | resolveAction(), bind(), run() | Core: inheritance/none; browser parent and preview guards | Double tap/hold/touch and service actions |
+| 30 | matchingStyle(), ruleFields() | Core: priority and property combination | State rules UI and alarm precedence |
+| 31 | resolveButton(), linkTemplate(), restoreTemplateBackup() | Core: inheritance and restore | Browser edit, link, overrides, export/import, propagation |
+| 32 | groupPower(), createDialog(), openDialog() | Browser: group switch and dialog | Confirmation, mixed groups, live states and exclusions |
+| 33 | setAnimation(), CSS reduced motion | Code: pulse/blink/spin | Animation state and accessibility tests |
+| 34 | resizeRect(), resizeAlarmPositions() | Core: proportional resize, scoped alarms | Browser resize including main icon and templates |
+
+## Additional release gates
+
+- Full current RoomPilot feature parity, including automatic group selection, every text mode, device-specific controls, alarm effects, and all migration mappings.
+- Native HA editor field coverage, section structure, accessible touch and keyboard workflows, state-aware occupancy and preview fidelity.
+- Browser tests at 20 buttons × 50 elements × 10 alarms; measured update performance and absence of duplicate or unintended services.
+- Four-language UI coverage; complete current feature manual, reviewed light/dark screenshots and marketing images/posts, approved installation instructions.
+- Reproducible standalone bundle, local packaging check, official HACS validation, GitHub Pages build/deployment readiness, verified release workflow, exact-head green CI and screenshot artifacts, no unresolved material review findings.
+- One non-draft PR only after implementation evidence and regression tests satisfy every row; real HA acceptance remains explicitly reserved for Martin. No release or merge without approval.

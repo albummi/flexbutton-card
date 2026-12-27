@@ -46,6 +46,8 @@ def main():
             ed=page.locator("flexbutton-card-editor")
             assert ed.locator(".fb-cell").count()==24
             assert ed.locator(".fb-box").count()==4
+            page.evaluate("window.editor.previewGrid=true;window.editor.render()")
+            assert ed.locator("flexbutton-card .fb-preview-grid").count()==1
             box=ed.locator(".fb-box").first
             bounds=box.bounding_box()
             page.mouse.move(bounds["x"]+bounds["width"]/2,bounds["y"]+bounds["height"]/2)

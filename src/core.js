@@ -293,3 +293,18 @@ function alarmPlan(alarms,targetKey,gridSize){
     messages.push({alarm:a,position:pos,features});
   }return {surface,messages};
 }
+
+/* Grid changes must not reinterpret card-level alarm coordinates as button-level coordinates. */
+function resizeAlarmPositions(alarms,oldG,newG,scope){
+  return (alarms||[]).map(a=>(a.target==='card')===(scope==='card')?{...a,position:{...resizeRect(rect(a.position,oldG),oldG,newG),...(a.position?.mode==='auto'?{mode:'auto'}:{})}}:a);
+}
+function linkTemplate(button,template,templates){
+  const original=structuredClone(resolveButton(button,templates));delete original.template_id;delete original.template_backup;
+  const linked={id:button.id,template_id:template.id,template_backup:original};
+  for(const key of ['name','area','entity','light_entity','light_entities','position'])if(button[key]!==undefined)linked[key]=structuredClone(button[key]);
+  return linked;
+}
+function restoreTemplateBackup(button){
+  if(!button.template_backup)return null;
+  const result=structuredClone(button.template_backup);result.id=button.id;result.position=structuredClone(button.position||result.position);delete result.template_id;delete result.template_backup;return result;
+}

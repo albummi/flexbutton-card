@@ -1,5 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const c=vm.createContext({structuredClone});vm.runInContext(fs.readFileSync('src/core.js','utf8')+'\nObject.assign(globalThis,{grid,rect,layout,resizeRect,lightAppearance,resizeItems,stableId,ensureIds,cellOutside,conditionActive,summaryValue,entitiesFor,activeAlarms,alarmText,resolveButton,starter,outerLayout,matchingStyle,exportObject,importObject,migrateRoomPilot,dialogEntries,alarmPlan,duplicateButton,resolveAction,shapeContains,hexPoints});',c);
+const c=vm.createContext({structuredClone});vm.runInContext(fs.readFileSync('src/core.js','utf8')+'\nObject.assign(globalThis,{grid,rect,layout,resizeRect,lightAppearance,resizeItems,stableId,ensureIds,cellOutside,conditionActive,summaryValue,entitiesFor,activeAlarms,alarmText,resolveButton,starter,outerLayout,matchingStyle,exportObject,importObject,migrateRoomPilot,dialogEntries,alarmPlan,duplicateButton,resolveAction,shapeContains,hexPoints,resizeAlarmPositions,linkTemplate,restoreTemplateBackup});',c);
 const g=c.grid({cols:3,rows:2});const l=c.layout([{id:'fixed',position:{x:2,y:1,w:2,h:1}},{id:'overlap',position:{x:2,y:1}},{id:'auto',position:{mode:'auto'}}],g);assert.equal(l.collisions.length,1);assert.equal(l.positions.get('auto').x,1);assert.equal(l.positions.get('auto').y,1);
 const p=c.resizeRect({x:3,y:3,w:2,h:2},{cols:10,rows:10},{cols:20,rows:20});assert.equal(p.x,5);assert.equal(p.w,4);
 const s=[{state:'on',attributes:{brightness:128,rgb_color:[255,0,0]}},{state:'off',attributes:{}}];assert.equal(c.lightAppearance(s).color,'rgb(255,0,0)');assert.ok(c.lightAppearance(s).opacity<.4);assert.equal(c.lightAppearance(s,{follow_brightness:false}).opacity,1);assert.equal(c.lightAppearance(s,{follow_color:false,color:'blue'}).color,'blue');assert.equal(c.lightAppearance([{state:'unavailable'}]).opacity,1);assert.equal(c.lightAppearance([{state:'off'}]).opacity,.15);
@@ -60,3 +60,11 @@ assert.equal(c.resolveAction(parent,{...child,tap_action:{action:'none'}},'tap')
 assert.equal(c.resolveAction({}, {type:'light'},'double_tap').action.action,'toggle');
 assert.equal(c.summaryValue([{state:'on'},{state:'unavailable'}],{type:'switch'}),'1/1');
 console.log('Shape, duplication, inheritance and valid-state checks passed');
+
+const alarmPositions=[{id:'inner',target:'button',position:{x:2,y:2,w:2,h:2}},{id:'outer',target:'card',position:{x:2,y:2,w:2,h:2}}];
+const resizedInner=c.resizeAlarmPositions(alarmPositions,{cols:4,rows:4},{cols:8,rows:8},'button');assert.equal(resizedInner[0].position.w,4);assert.equal(resizedInner[1].position.w,2);
+const resizedOuter=c.resizeAlarmPositions(alarmPositions,{cols:4,rows:4},{cols:8,rows:8},'card');assert.equal(resizedOuter[0].position.w,2);assert.equal(resizedOuter[1].position.w,4);
+const linked=c.linkTemplate({...original,name:'Original',area:'room',entity:'light.local'},template,[]);
+assert.equal(linked.entity,'light.local');assert.equal(c.resolveButton(linked,[template]).elements[0].id,'n');
+assert.equal(c.restoreTemplateBackup(linked).elements[0].id,'one');
+console.log('Scoped alarm resizing and recoverable template links passed');

@@ -229,5 +229,13 @@
   "fit": "Ajuste de imagen",
   "contain": "Contener",
   "fill": "Rellenar",
-  "opacity": "Opacidad"
+  "opacity": "Opacidad",
+  "template_backup_notice": "Al vincular se conserva una copia recuperable del botón anterior. Se mantienen el nombre, el área, las entidades y las luces locales.",
+  "restore_backup": "Restaurar botón anterior",
+  "inherit_confirm": "¿Descartar cambios locales y heredar la plantilla?",
+  "inherit_alarms": "Heredar alarmas",
+  "override_alarms": "Sobrescribir alarmas",
+  "inherited_elements_notice": "Estos elementos son heredados. Sobrescríbalos para editar posiciones y ajustes locales.",
+  "inherited_alarms_notice": "Estas alarmas son heredadas. Sobrescríbalas para editarlas localmente.",
+  "preview_grid": "Mostrar cuadrícula de vista previa"
 }
