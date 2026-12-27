@@ -47,3 +47,7 @@ This is an engineering checklist, not a release sign-off. **All rows remain open
 - Four-language UI coverage; complete current feature manual, reviewed light/dark screenshots and marketing images/posts, approved installation instructions.
 - Reproducible standalone bundle, local packaging check, official HACS validation, GitHub Pages build/deployment readiness, verified release workflow, exact-head green CI and screenshot artifacts, no unresolved material review findings.
 - One non-draft PR only after implementation evidence and regression tests satisfy every row; real HA acceptance remains explicitly reserved for Martin. No release or merge without approval.
+
+### Additional checks added after c2eed779
+
+Group power tests cover manual/automatic targets, exclusion of sensor and unavailable states, and a real browser confirmation gesture. Color-temperature core tests cover capability and intersected ranges. These checks do not substitute for the remaining UI and live HA verification. New exact-head CI must pass before acceptance.

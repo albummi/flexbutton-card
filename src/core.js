@@ -105,7 +105,7 @@ const truthStates=['on','true','open','home','playing','unlocked','detected','ac
 const falseStates=['off','false','closed','not_home','locked','clear','idle','inactive'];
 const kindMatch=(id,s,type)=>{
   const d=id.split('.')[0],c=s?.attributes?.device_class;
-  switch(type){case 'light':case 'brightness':case 'color':case 'power':return d==='light';
+  switch(type){case 'light':case 'brightness':case 'color':case 'color_temperature':case 'power':return d==='light';
   case 'temperature':return c==='temperature'||(d==='climate'&&s?.attributes?.current_temperature!==undefined);
   case 'humidity':return c==='humidity'||(d==='climate'&&s?.attributes?.current_humidity!==undefined);
   case 'co2':return c==='carbon_dioxide';case 'openings':return d==='binary_sensor'&&['door','window','opening','garage_door'].includes(c);case 'window':return d==='binary_sensor'&&c==='window';
@@ -120,8 +120,43 @@ function areaEntities(h,area){
 }
 function entitiesFor(h,b,e){
   const own=[...asList(e.entities),...asList(e.entity)],mode=e.source||(own.length?'manual':'auto');const exclude=new Set(asList(e.exclude));const area=e.area||b.area;
-  let auto=areaEntities(h,area).filter(id=>kindMatch(id,h.states[id],e.type));if(e.type==='power')auto=auto.sort((a,b)=>(h.states[b]?.attributes?.entity_id?.length||0)-(h.states[a]?.attributes?.entity_id?.length||0)).slice(0,1);
-  const ids=mode==='manual'?own:[...asList(e.include),...auto];return [...new Set(ids)].filter(id=>!exclude.has(id)&&typeof id==='string'&&id.includes('.'));
+  if(mode==='manual')return [...new Set(own)].filter(id=>typeof id==='string'&&id.includes('.')&&!exclude.has(id));
+  let auto=areaEntities(h,area).filter(id=>h.states[id]&&kindMatch(id,h.states[id],e.type)&&(['battery','offline'].includes(e.type)||!h.entities?.[id]?.entity_category));
+  if(['light','brightness','color','color_temperature','power'].includes(e.type)){
+    auto=auto.sort((a,b)=>(h.states[b]?.attributes?.entity_id?.length||0)-(h.states[a]?.attributes?.entity_id?.length||0));
+    if(e.type==='power')auto=buttonLightIds(h,b,area).slice(0,1);
+    else if(['brightness','color','color_temperature'].includes(e.type)&&!e.area)auto=buttonLightIds(h,b,area);
+  }
+  const inc=asList(e.include);
+  const ids=['power','window','door','openings','lock','switch','cover','battery','offline','presence'].includes(e.type)?[...auto,...inc]:[...inc,...auto];
+  return [...new Set(ids)].filter(id=>typeof id==='string'&&id.includes('.')&&!exclude.has(id));
+}
+function buttonLightIds(h,b,area=b.area){
+  const configured=b.light_entity?[b.light_entity]:asList(b.light_entities);
+  const ids=configured.length?configured:areaEntities(h,area).filter(id=>id.startsWith('light.')&&h.states[id]&&!h.entities?.[id]?.entity_category).sort((a,b)=>(h.states[b]?.attributes?.entity_id?.length||0)-(h.states[a]?.attributes?.entity_id?.length||0));
+  return [...new Set(ids)].filter(id=>typeof id==='string'&&id.startsWith('light.'));
+}
+const SWITCHABLE_DOMAINS=new Set(['light','switch','fan','input_boolean','automation','humidifier','media_player']);
+function switchable(h,id){return typeof id==='string'&&SWITCHABLE_DOMAINS.has(id.split('.')[0])&&['on','off'].includes(h.states[id]?.state);}
+function powerPlan(h,ids){
+  const targets=[...new Set(ids)].filter(id=>switchable(h,id));
+  return {targets,action:targets.some(id=>h.states[id].state==='on')?'turn_off':'turn_on'};
+}
+function compatibleLight(s,type){
+  if(!validState(s)||!['on','off'].includes(s.state))return false;
+  const modes=asList(s.attributes?.supported_color_modes);
+  if(type==='brightness')return modes.some(m=>['brightness','color_temp','hs','xy','rgb','rgbw','rgbww','white'].includes(m));
+  if(type==='color_temperature')return modes.includes('color_temp');
+  return modes.some(m=>['hs','xy','rgb','rgbw','rgbww'].includes(m));
+}
+function lightTemperatureRange(states){
+  const compatible=states.filter(s=>compatibleLight(s,'color_temperature'));
+  if(!compatible.length)return null;
+  const min=Math.max(...compatible.map(s=>numeric(s.attributes?.min_color_temp_kelvin)??(numeric(s.attributes?.max_mireds)>0?Math.ceil(1e6/s.attributes.max_mireds):2000)));
+  const max=Math.min(...compatible.map(s=>numeric(s.attributes?.max_color_temp_kelvin)??(numeric(s.attributes?.min_mireds)>0?Math.floor(1e6/s.attributes.min_mireds):6500)));
+  if(min>max)return null;
+  const values=compatible.map(s=>numeric(s.attributes?.color_temp_kelvin)??(numeric(s.attributes?.color_temp)>0?1e6/s.attributes.color_temp:null)).filter(v=>v!==null);
+  return {min,max,value:Math.round(clamp(values.length?values.reduce((a,b)=>a+b,0)/values.length:(min+max)/2,min,max))};
 }
 function stateValue(s,e){
   if(!validState(s))return null;if(e.attribute)return s.attributes?.[e.attribute]??null;

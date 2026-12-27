@@ -237,5 +237,8 @@
   "override_alarms": "Override alarms",
   "inherited_elements_notice": "These elements are inherited. Override to edit their positions and settings locally.",
   "inherited_alarms_notice": "These alarms are inherited. Override to edit locally.",
-  "preview_grid": "Show preview grid"
+  "preview_grid": "Show preview grid",
+  "color_temperature": "Color temperature",
+  "open_entity_list": "Open entity list",
+  "battery_limit": "Low battery threshold (%)"
 }

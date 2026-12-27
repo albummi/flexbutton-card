@@ -237,5 +237,8 @@
   "override_alarms": "Sovrascrivi allarmi",
   "inherited_elements_notice": "Questi elementi sono ereditati. Sovrascrivili per modificare posizioni e impostazioni locali.",
   "inherited_alarms_notice": "Questi allarmi sono ereditati. Sovrascrivili per modificarli localmente.",
-  "preview_grid": "Mostra griglia di anteprima"
+  "preview_grid": "Mostra griglia di anteprima",
+  "color_temperature": "Temperatura colore",
+  "open_entity_list": "Apri elenco entità",
+  "battery_limit": "Soglia batteria scarica (%)"
 }

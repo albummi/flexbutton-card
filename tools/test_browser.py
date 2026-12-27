@@ -37,6 +37,17 @@ def main():
             page.evaluate("window.card.setConfig({...window.card.config,editor_preview:true});window.calls=[]")
             tile.locator(".item").click()
             assert len(page.evaluate("window.calls"))==0
+            page.evaluate("""() => {
+                const b={id:'power',name:'Power',position:{x:1,y:1,w:4,h:2},elements:[{id:'p',type:'power',entities:['switch.pump','binary_sensor.window'],confirm:true,position:{x:1,y:1,w:10,h:5}}]};
+                window.card.setConfig({grid:{cols:4,rows:2},buttons:[b]});window.calls=[];
+            }""")
+            card.locator(".item button").first.click()
+            assert card.locator("dialog").is_visible()
+            assert len(page.evaluate("window.calls"))==0
+            card.locator("dialog button").last.click()
+            card.locator("dialog").wait_for(state="detached")
+            assert len(page.evaluate("window.calls"))==1
+            assert page.evaluate("window.calls[0][2].entity_id")==["switch.pump"]
             assert not errors,errors
             page.close()
         for lang in ("en","de","es","it"):

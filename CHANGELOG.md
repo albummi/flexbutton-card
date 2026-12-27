@@ -2,6 +2,8 @@
 
 ## 0.0.4-dev
 
+- Honor configured light sources for automatic power/brightness selection; prevent switching sensor IDs and newly introduced confirmation targets. Add color-temperature sliders and low-battery threshold configuration.
+
 - Separate card-level and button-level alarm coordinates, remap responsive overlay positions, preserve a restorable button copy when linking templates, expose inherited configuration and preview-grid toggle.
 
 - Add shared shape contour math, safer action inheritance and preview guards, independent duplication IDs, searchable element selection, global appearance and additional element styling.

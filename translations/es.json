@@ -237,5 +237,8 @@
   "override_alarms": "Sobrescribir alarmas",
   "inherited_elements_notice": "Estos elementos son heredados. Sobrescríbalos para editar posiciones y ajustes locales.",
   "inherited_alarms_notice": "Estas alarmas son heredadas. Sobrescríbalas para editarlas localmente.",
-  "preview_grid": "Mostrar cuadrícula de vista previa"
+  "preview_grid": "Mostrar cuadrícula de vista previa",
+  "color_temperature": "Temperatura de color",
+  "open_entity_list": "Abrir lista de entidades",
+  "battery_limit": "Umbral de batería baja (%)"
 }

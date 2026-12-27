@@ -237,5 +237,8 @@
   "override_alarms": "Alarme überschreiben",
   "inherited_elements_notice": "Diese Elemente werden geerbt. Zum lokalen Bearbeiten der Positionen und Einstellungen überschreiben.",
   "inherited_alarms_notice": "Diese Alarme werden geerbt. Zum lokalen Bearbeiten überschreiben.",
-  "preview_grid": "Vorschauraster anzeigen"
+  "preview_grid": "Vorschauraster anzeigen",
+  "color_temperature": "Farbtemperatur",
+  "open_entity_list": "Entitätenliste öffnen",
+  "battery_limit": "Batterie-Warngrenze (%)"
 }
