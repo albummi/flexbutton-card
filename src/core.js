@@ -429,3 +429,13 @@ function averageHS(states){
 }
 const LIGHT_CONTROL_TYPES=['brightness','color','hue','saturation','color_temperature'];
 function lightDialogTypes(e){return LIGHT_CONTROL_TYPES.filter(t=>e?.['show_'+t]!==false);}
+
+/* Allocate a new outer button without changing existing sizes or coordinates. */
+function newButtonPlacement(config,kind,name){
+  const g=grid(config.grid),list=config.buttons||[],id=stableId(list,'button');
+  const item={...starter(kind,name),id,position:{mode:'auto',w:Math.max(1,Math.floor(g.cols/2)),h:Math.min(2,g.rows)}};
+  const proposed=[...list,item],placed=outerLayout(proposed,g,g.cols);
+  const position=placed.get(id);if(!position)return null;
+  const rows=Math.max(g.rows,...[...placed.values()].map(p=>p.y+p.h-1));if(rows>20)return null;
+  return {item,grid:{cols:g.cols,rows}};
+}

@@ -172,8 +172,9 @@ def main():
             ed=page.locator("flexbutton-card-editor")
             assert ed.locator(".fb-cell").count()==24
             assert ed.locator(".fb-box").count()==4
-            page.evaluate("window.editor.previewGrid=true;window.editor.render()")
+            page.evaluate("window.editor.previewGrid=true;window.editor.scope='inner';window.editor.editorTab='position';window.editor.render()")
             assert ed.locator("flexbutton-card .fb-preview-grid").count()==1
+            page.evaluate("window.editor.scope='outer';window.editor.render()")
             box=ed.locator(".fb-box").first
             box.scroll_into_view_if_needed()
             bounds=box.bounding_box()
