@@ -256,3 +256,7 @@ assert.equal(JSON.stringify(importCfg),beforeImport);
 assert.equal(c.placeImportedButton({grid:{cols:1,rows:20},buttons:[{id:'full',position:{x:1,y:1,w:1,h:20}}]},sourceInstance),null);
 assert.ok(c.placeImportedButton({outer_layout:'honeycomb',honeycomb_columns:2,grid:{cols:1,rows:20},buttons:[{id:'full',position:{x:1,y:1,w:1,h:20}}]},sourceInstance));
 console.log('Portable templates and safe destination placement passed');
+
+const independentGrid={outer_layout:'honeycomb',honeycomb_columns:2,grid:{cols:2,rows:2},buttons:[{id:'full',position:{x:1,y:1,w:2,h:2}}]};
+for(const result of [c.newButtonPlacement(independentGrid,'empty','New'),c.placeImportedButton(independentGrid,{position:{w:2,h:2}}),c.placeImportedButton(independentGrid,c.duplicateButton(independentGrid.buttons[0],independentGrid.buttons))]){assert.ok(result);assert.equal(result.grid.rows,2);assert.equal(result.grid.cols,2);assert.ok(result.item.id!=='full');}
+console.log('Honeycomb creation, duplication and import preserve rectangular grid');

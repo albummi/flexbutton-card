@@ -439,10 +439,7 @@ function lightDialogTypes(e){return LIGHT_CONTROL_TYPES.filter(t=>e?.['show_'+t]
 function newButtonPlacement(config,kind,name){
   const g=grid(config.grid),list=config.buttons||[],id=stableId(list,'button');
   const item={...starter(kind,name),id,position:{mode:'auto',w:Math.max(1,Math.floor(g.cols/2)),h:Math.min(2,g.rows)}};const shape=config.outer_layout==='honeycomb'?honeycombShape(config.shape,config.honeycomb_shape):config.shape||'rounded_rectangle';const slots=standardSlots(item.grid,shape);for(const [i,e] of item.elements.entries())if(slots[i])e.position={...slots[i]};
-  const proposed=[...list,item],placed=outerLayout(proposed,g,g.cols);
-  const position=placed.get(id);if(!position)return null;
-  const rows=Math.max(g.rows,...[...placed.values()].map(p=>p.y+p.h-1));if(rows>20&&config.outer_layout!=='honeycomb')return null;
-  return {item,grid:{cols:g.cols,rows:Math.min(20,rows)}};
+  return placeImportedButton(config,item);
 }
 
 function newElementPlacement(elements,g,type,shape){
@@ -587,12 +584,15 @@ function placeImportedButton(config,value){
   item.position={mode:'auto',w:p.w,h:p.h};
   delete item.honeycomb_position;
   const proposed=[...list,item];
+  if(config.outer_layout==='honeycomb'){
+    if(!honeycombSlots(proposed,honeycombColumns(config)).has(item.id))return null;
+    // Honeycomb placement must not resize the independent rectangular grid.
+    return {item,grid:{...g}};
+  }
   const positions=outerLayout(proposed,g,g.cols);
   if(!positions.has(item.id))return null;
   const rows=Math.max(g.rows,...[...positions.values()].map(q=>q.y+q.h-1));
-  if(config.outer_layout==='honeycomb'){
-    if(!honeycombSlots(proposed,honeycombColumns(config)).has(item.id))return null;
-  }else if(rows>20)return null;
+  if(rows>20)return null;
   return {item,grid:{cols:g.cols,rows:Math.min(20,rows)}};
 }
 function portableTemplate(button,templates=[]){
@@ -908,7 +908,7 @@ class FlexButtonEditor extends HTMLElement{
         const iconAction=(key,mdi,fn,disabled=false)=>{const x=node('button','fb-icon-action');x.type='button';x.disabled=disabled;x.title=this.t(key);x.setAttribute('aria-label',this.t(key)+': '+(item.name||item.id));const i=node('ha-icon');i.setAttribute('icon',mdi);x.append(i);x.addEventListener('click',fn);actions.append(x);};
         iconAction('up','mdi:chevron-up',()=>this.change(()=>{[list[index-1],list[index]]=[list[index],list[index-1]];}),index===0);
         iconAction('down','mdi:chevron-down',()=>this.change(()=>{[list[index+1],list[index]]=[list[index],list[index+1]];}),index===list.length-1);
-        iconAction('duplicate','mdi:content-copy',()=>this.change(()=>{const copy=duplicateButton(item,list,this.config.templates);copy.position={...copy.position,mode:'auto'};delete copy.honeycomb_position;const proposal=[...list,copy],g=grid(this.config.grid),positions=outerLayout(proposal,g,g.cols);const rows=Math.max(g.rows,...[...positions.values()].map(p=>p.y+p.h-1));if(rows>20&&this.config.outer_layout!=='honeycomb'){this._addError=this.t('grid_full');return;}list.push(copy);this.config.grid={...g,rows:Math.min(20,rows)};this.selectedButton=copy.id;this.scope='inner';this.editorTab='elements';this.selectedElement=null;}),list.length>=20);
+        iconAction('duplicate','mdi:content-copy',()=>{const result=placeImportedButton(this.config,duplicateButton(item,list,this.config.templates));if(!result){this._addError=this.t('grid_full');this.render();return;}this._addError='';this.change(()=>{list.push(result.item);this.config.grid={...this.config.grid,...result.grid};this.selectedButton=result.item.id;this.scope='inner';this.editorTab='elements';this.selectedElement=null;});},list.length>=20);
         iconAction('delete','mdi:delete-outline',()=>{if(window.confirm(this.t('delete_button_confirm')))this.change(()=>{this.config.buttons=list.filter(a=>a!==item);if(this.selectedButton===item.id)this.selectedButton=null;});},list.length<=1);
       }
       const add=node('div','fb-add-button');section.append(add);const label=node('label');label.textContent=this.t('button_preset');const preset=node('select');preset.setAttribute('aria-label',this.t('button_preset'));for(const kind of ['empty','room','light','heating','security','energy','media']){const opt=node('option');opt.value=kind;opt.textContent=this.t(kind);preset.append(opt);}label.append(preset);add.append(label);
