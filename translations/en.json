@@ -306,5 +306,9 @@
   "inner_element_hint": "Add an element inside this button’s grid.",
   "delete_button_confirm": "Delete this button?",
   "grid_full": "The card grid has no space left. Reduce button sizes or increase the grid.",
-  "inner_grid_full": "No free cells in this button. Open Position to resize or rearrange the elements."
+  "inner_grid_full": "No free cells in this button. Open Position to resize or rearrange the elements.",
+  "direct_position_hint": "Drag elements directly on the preview. Select one to resize at the corner or enter coordinates below.",
+  "position_element": "Element to position",
+  "select_element": "Select an element",
+  "auto_position_hint": "Automatic position. Moving it or entering coordinates fixes it at that location."
 }

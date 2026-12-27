@@ -35,6 +35,51 @@ def main():
             page.screenshot(path=str(ROOT/"docs/screenshots"/("mobile-button-"+engine+".png")))
             ed.get_by_role("button",name="← Alle Buttons",exact=True).click()
             assert ed.locator(".fb-button-edit").count()==5
+            # Reproduce Martin's configuration: two auto lights and one fixed humidity element.
+            page.evaluate("""() => {
+                const ed=window.editor;ed.scope='inner';ed.editorTab='elements';ed.selectedButton='room';ed.selectedElement=null;ed.previewGrid=true;
+                ed.setConfig({grid:{cols:4,rows:2},buttons:[{id:'room',name:'Room',icon:'mdi:sofa',shape:'rounded_hexagon',position:{x:1,y:1,w:2,h:2},elements:[{id:'name',type:'name',position:{x:1,y:9,w:10,h:2}},{id:'element1',type:'light',position:{mode:'auto',w:2,h:1}},{id:'element2',type:'light',position:{mode:'auto',w:2,h:1}},{id:'element3',type:'humidity',position:{x:1,y:1,w:2,h:1}}]}]});window.calls=[];
+            }""")
+            overlay=ed.locator(".fb-direct-grid")
+            assert overlay.is_visible() and overlay.locator(".fb-cell").count()==100
+            assert overlay.locator(".fb-box").count()==4
+            # Verify overlay matches the actual inner grid, including its inset.
+            actual=ed.locator("flexbutton-card .inner").bounding_box()
+            grid=overlay.bounding_box()
+            assert all(abs(actual[k]-grid[k])<2 for k in ("x","y","width","height")),(actual,grid)
+            box=overlay.locator('[data-element-id="element1"]')
+            box.scroll_into_view_if_needed()
+            box.tap()
+            quick=ed.locator(".fb-quick-fields")
+            assert quick.locator('input').count()==4
+            assert quick.locator('input').nth(0).input_value()=="3"
+            assert quick.locator('input').nth(1).input_value()=="1"
+            # Move by two columns and three rows, using actual cell sizes.
+            box=overlay.locator('[data-element-id="element1"]')
+            box.scroll_into_view_if_needed()
+            g=overlay.bounding_box();r=box.bounding_box()
+            x=r["x"]+r["width"]/2;y=r["y"]+r["height"]/2
+            tx=x+2*g["width"]/10;ty=y+3*g["height"]/10
+            if engine=="chromium":
+                session=page.context.new_cdp_session(page)
+                session.send("Input.dispatchTouchEvent",{"type":"touchStart","touchPoints":[{"x":x,"y":y}]})
+                for step in range(1,7):
+                    session.send("Input.dispatchTouchEvent",{"type":"touchMove","touchPoints":[{"x":x+(tx-x)*step/6,"y":y+(ty-y)*step/6}]})
+                session.send("Input.dispatchTouchEvent",{"type":"touchEnd","touchPoints":[]})
+                session.detach()
+            else:
+                page.mouse.move(x,y);page.mouse.down();page.mouse.move(tx,ty,steps=6);page.mouse.up()
+            assert page.evaluate("window.editor.selected().elements[1].position")=={"x":5,"y":4,"w":2,"h":1}
+            assert quick.locator('input').nth(0).input_value()=="5"
+            assert quick.locator('input').nth(1).input_value()=="4"
+            # Numeric changes update the same visual overlay and keep the position fixed.
+            quick.locator('input').nth(1).fill("6")
+            quick.locator('input').nth(1).press("Tab")
+            assert page.evaluate("window.editor.selected().elements[1].position.y")==6
+            assert overlay.locator('[data-element-id="element1"]').evaluate("(n)=>n.style.gridRowStart")=="6"
+            assert page.evaluate("window.editor.config.buttons.length")==1
+            assert len(page.evaluate("window.calls"))==0
+            page.screenshot(path=str(ROOT/"docs/screenshots"/("direct-position-"+engine+".png")))
             # Verify real CSS geometry, not only configured grid-area strings.
             page.goto(url+"?theme=dark");page.wait_for_function("window.ready")
             card=page.locator("flexbutton-card")
