@@ -46,7 +46,7 @@ installMethods(FlexButtonEditor, {
     live.setConfig({...structuredClone(cfg),editor_preview:true,responsive:false,hide_mode:'preserve',buttons:cfg.buttons.map(b=>({...b,visibility:this._outerPreviewMode==='live'?b.visibility:this._outerPreviewMode==='selected'&&b.id!==this.selectedButton?'hidden':'always'}))});if(this._hass)live.hass=this._hass;
   },
   layoutEdit(fn){
-    if(!this._layoutDraft)return;fn();this._layoutDirty=true;this.render();
+    if(!this._layoutDraft)return;this.captureOpenSections();fn();this._layoutDirty=true;this.render();
   },
   layoutPresetPanel(panel){
     const presets=node('div','fb-layout-presets');panel.append(presets);

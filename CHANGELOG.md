@@ -2,6 +2,8 @@
 
 ## 0.0.4-dev
 
+- Preserve editor scroll position and nested open sections across field changes, including preview resizing inside a scrollable Home Assistant dialog.
+
 - Clear remaining legacy position and border overrides on reset; derive bottom half-cell availability from actual column occupancy and allow explicit full/half conversion.
 
 - Unified all/selected standard layout reset clears individual shapes, sizes, positions, radius and scaling. Keep uniform honeycomb edge clearance after legacy scaling and at half-cell boundaries.
