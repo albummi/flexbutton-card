@@ -112,8 +112,8 @@ function compactDimensions(c,b,width,gap){
   return {width:Math.max(1,w),height:Math.max(1,h)};
 }
 // Fit each fixed-count row to its available width and retain hexagonal stagger.
-function compactRows(c,items,width,gap,columns,honey){
-  const boxes=new Map(),placed=[];let height=0,rowBase=0;
+function compactRows(c,items,width,gap,columns,honey,fitScale=null){
+  const boxes=new Map(),placed=[];let height=0,rowBase=0,commonScale=1;
   const normal=Math.sqrt(3)/2,eps=1e-7;
   for(let offset=0;offset<items.length;offset+=columns){
     const row=items.slice(offset,offset+columns),sizes=row.map(b=>compactDimensions(c,b,width,gap));
@@ -134,8 +134,9 @@ function compactRows(c,items,width,gap,columns,honey){
         return out;
       };
       const extent=out=>Math.max(...out.map(p=>p.left+p.width));
-      local=shapeRow(1);
-      if(extent(local)>width+eps){let lo=0,hi=1;for(let i=0;i<28;i++){const mid=(lo+hi)/2;if(extent(shapeRow(mid))<=width)lo=mid;else hi=mid;}local=shapeRow(lo);}
+      let scale=fitScale??1;local=shapeRow(scale);
+      if(fitScale===null&&extent(local)>width+eps){let lo=0,hi=1;for(let i=0;i<28;i++){const mid=(lo+hi)/2;if(extent(shapeRow(mid))<=width)lo=mid;else hi=mid;}scale=lo;local=shapeRow(scale);}
+      commonScale=Math.min(commonScale,scale);
       if(offset){
         let next=rowBase;
         for(const p of local)for(const q of placed){
@@ -147,7 +148,7 @@ function compactRows(c,items,width,gap,columns,honey){
         rowBase=next;
       }
     }else{
-      const sum=sizes.reduce((a,b)=>a+b.width,0),scale=Math.min(1,Math.max(eps,width-gap*(row.length-1))/sum);
+      const sum=sizes.reduce((a,b)=>a+b.width,0),scale=fitScale??Math.min(1,Math.max(eps,width-gap*(row.length-1))/sum);commonScale=Math.min(commonScale,scale);
       let left=0;for(const size of sizes){const p={left,top:0,width:size.width*scale,height:size.height*scale};local.push(p);left+=p.width+gap;}
       rowBase=offset?height+gap:0;
     }
@@ -155,6 +156,7 @@ function compactRows(c,items,width,gap,columns,honey){
       const box={...p,top:p.top+rowBase};boxes.set(row[i].id,box);placed.push(box);height=Math.max(height,box.top+box.height);
     }
   }
+  if(fitScale===null&&commonScale<1-eps)return compactRows(c,items,width,gap,columns,honey,commonScale);
   return {boxes,height,gap,columns};
 }
 function compactGeometry(c,items,width,hidden=new Set()){
