@@ -394,5 +394,13 @@
   "snap_grid": "Griglia (px, 0 = solo vicini)",
   "snap_empty_slot": "Cella libera",
   "reset_selected_position": "Ripristina posizione selezionata",
-  "reset_standard_layout": "Ripristina tutti i pulsanti"
+  "reset_standard_layout": "Ripristina tutti i pulsanti",
+  "preview_elements": "Mostra icone ed elementi normali",
+  "preview_alarms": "Mostra allarmi",
+  "preview_hidden": "Mostra elementi nascosti da condizioni",
+  "preview_solo": "Modifica solo elemento selezionato",
+  "reset_alarm_layer": "Ripristina livello superiore allarme",
+  "edit_alarm_position": "Modifica posizione visivamente",
+  "alarm_position_preview_hint": "Imposta posizione e livello nell’anteprima.",
+  "select_overlapping_button": "Seleziona pulsante (anche sovrapposto)"
 }

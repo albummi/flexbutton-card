@@ -394,5 +394,13 @@
   "snap_grid": "Snap grid (px, 0 = neighbors only)",
   "snap_empty_slot": "Empty honeycomb slot",
   "reset_selected_position": "Restore selected position",
-  "reset_standard_layout": "Reset all buttons to default layout"
+  "reset_standard_layout": "Reset all buttons to default layout",
+  "preview_elements": "Show normal icons and elements",
+  "preview_alarms": "Show alarms",
+  "preview_hidden": "Show conditionally hidden elements",
+  "preview_solo": "Edit selected element only",
+  "reset_alarm_layer": "Restore top alarm layer",
+  "edit_alarm_position": "Edit position in visual editor",
+  "alarm_position_preview_hint": "Set alarm position and layer directly in the preview.",
+  "select_overlapping_button": "Select button (including overlapping)"
 }

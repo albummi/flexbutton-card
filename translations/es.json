@@ -394,5 +394,13 @@
   "snap_grid": "Cuadrícula (px, 0 = solo vecinos)",
   "snap_empty_slot": "Celda libre",
   "reset_selected_position": "Restaurar posición seleccionada",
-  "reset_standard_layout": "Restablecer todos los botones"
+  "reset_standard_layout": "Restablecer todos los botones",
+  "preview_elements": "Mostrar iconos y elementos normales",
+  "preview_alarms": "Mostrar alarmas",
+  "preview_hidden": "Mostrar elementos ocultos por condición",
+  "preview_solo": "Editar solo el elemento seleccionado",
+  "reset_alarm_layer": "Restaurar capa superior de alarma",
+  "edit_alarm_position": "Editar posición visualmente",
+  "alarm_position_preview_hint": "Ajusta posición y capa en la vista previa.",
+  "select_overlapping_button": "Seleccionar botón (también superpuesto)"
 }

@@ -36,12 +36,14 @@ function matchingStyle(h,rules,states=[],element={}){
   const style={};for(const r of selected)for(const k of ['icon','color','background','text','animation'])if(style[k]===undefined&&r[k]!==undefined&&r[k]!=='')style[k]=r[k];
   return style;
 }
-function alarmPlan(alarms,targetKey,gridSize){
+function alarmPosition(a,g){return rect(a.position||{x:1,y:1,w:g.cols,h:Math.min(2,g.rows)},g);}
+function alarmLayer(a){return int(a.z,101,-100,110);}
+function alarmPlan(alarms,targetKey,gridSize,previewAll=false){
   const surface=new Map(),messages=[],occupied=new Map();
   for(const a of alarms){const target=targetKey(a),show=a.show||'card';if(show.includes('card')&&!surface.has(target))surface.set(target,a);
     if(!show.includes('icon')&&!show.includes('text'))continue;
-    const pos=rect(a.position||{x:1,y:1,w:gridSize.cols,h:Math.min(2,gridSize.rows)},gridSize);const features=[];
-    for(const f of ['icon','text'])if(show.includes(f)&&cells(pos).every(k=>!occupied.get(k)?.has(f)))features.push(f);
+    const pos=alarmPosition(a,gridSize);const features=[];
+    for(const f of ['icon','text'])if(show.includes(f)&&(previewAll||cells(pos).every(k=>!occupied.get(k)?.has(f))))features.push(f);
     if(!features.length)continue;
     for(const k of cells(pos)){if(!occupied.has(k))occupied.set(k,new Set());for(const f of features)occupied.get(k).add(f);}
     messages.push({alarm:a,position:pos,features});
