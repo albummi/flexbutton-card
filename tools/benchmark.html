@@ -56,7 +56,7 @@ window.benchmark=async()=>{
     await flush();const actual=mode==='flex'?handles[0].shadowRoot.querySelectorAll('.tile').length:handles.filter(n=>n.shadowRoot?.querySelector('ha-card')).length;if(actual!==10)throw Error('Expected 10 rendered buttons, got '+actual);return measure()-start;
   }
   const init=[];for(let i=0;i<6;i++){const t=await build();if(i)init.push(t);}
-  async function updates(relevant){const samples=[];for(let i=0;i<55;i++){const id=relevant?specs[i%6].humidity:'sensor.unrelated0';const next={...current,states:{...current.states,[id]:{...current.states[id],state:String(i%2?74:54)}}};const start=measure();for(const n of handles)n.hass=next;await flush();const dt=measure()-start;current=next;if(i>=5)samples.push(dt);}return samples;}
+  async function updates(relevant){const samples=[];for(let i=0;i<55;i++){const id=relevant?specs[i%6].humidity:'sensor.unrelated0';const next={...current,states:{...current.states,[id]:{...current.states[id],state:String(current.states[id].state==='74'?54:74)}}};const start=measure();for(const n of handles)n.hass=next;await flush();const dt=measure()-start;current=next;if(i>=5)samples.push(dt);}return samples;}
   const relevant=await updates(true),unrelated=await updates(false);
   return {init_ms:init,relevant_ms:relevant,unrelated_ms:unrelated,buttons:10,elements:buttons.reduce((a,b)=>a+b.elements.length,0),states:Object.keys(states).length};
 };
