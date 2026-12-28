@@ -62,8 +62,8 @@ function hexPoints(rounded=false){
 }
 function shapeContains(shape,x,y,radius=.12){
   if(x<0||x>1||y<0||y>1)return false;
-  if(shape==='circle')return (x-.5)**2+(y-.5)**2<=.25+1e-8;
-  if(shape==='hexagon'||shape==='rounded_hexagon'){
+  if(shape==='circle'||shape==='oval')return (x-.5)**2+(y-.5)**2<=.25+1e-8;
+  if(['hexagon','rounded_hexagon','honeycomb_cell'].includes(shape)){
     const points=hexPoints(shape==='rounded_hexagon');
     return points.every((p,i)=>{const q=points[(i+1)%points.length];return (q[0]-p[0])*(y-p[1])-(q[1]-p[1])*(x-p[0])>=-1e-8;});
   }
@@ -79,7 +79,7 @@ function cellOutside(shape,p,g){
 }
 function duplicateButton(button,all,templates=[]){
   const copy=structuredClone(resolveButton(button,templates));delete copy.template_id;
-  copy.id=stableId(all,'button');copy.position={...copy.position,mode:'auto'};
+  copy.id=stableId(all,'button');copy.position={...copy.position,mode:'auto'};delete copy.honeycomb_position;delete copy.template_backup;
   const map=new Map();copy.elements=(copy.elements||[]).map((e,i)=>{const id=copy.id+'-element'+(i+1);map.set(e.id,id);return {...e,id};});
   copy.alarms=(copy.alarms||[]).map((a,i)=>({...a,id:copy.id+'-alarm'+(i+1),...(a.element_id&&map.has(a.element_id)?{element_id:map.get(a.element_id)}:{})}));
   return copy;
@@ -110,7 +110,7 @@ const kindMatch=(id,s,type)=>{
   case 'humidity':return c==='humidity'||(d==='climate'&&s?.attributes?.current_humidity!==undefined);
   case 'co2':return c==='carbon_dioxide';case 'openings':return d==='binary_sensor'&&['door','window','opening','garage_door'].includes(c);case 'window':return d==='binary_sensor'&&c==='window';
   case 'door':return d==='binary_sensor'&&['door','opening','garage_door'].includes(c);
-  case 'lock':case 'switch':case 'cover':case 'vacuum':return d===type;case 'battery':return c==='battery';
+  case 'lock':case 'switch':case 'cover':case 'vacuum':case 'climate':return d===type;case 'battery':return c==='battery';
   case 'media':case 'nowplaying':return d==='media_player';case 'presence':return d==='person'||(d==='binary_sensor'&&['presence','occupancy'].includes(c));case 'offline':return true;default:return false;}
 };
 const AREA_CACHE=new WeakMap();
@@ -124,8 +124,17 @@ function entitiesFor(h,b,e){
   let auto=areaEntities(h,area).filter(id=>h.states[id]&&kindMatch(id,h.states[id],e.type)&&(['battery','offline'].includes(e.type)||!h.entities?.[id]?.entity_category));
   if(['light','brightness','color','color_temperature','hue','saturation','power'].includes(e.type)){
     auto=auto.sort((a,b)=>(h.states[b]?.attributes?.entity_id?.length||0)-(h.states[a]?.attributes?.entity_id?.length||0));
-    if(e.type==='power')auto=buttonLightIds(h,b,area).slice(0,1);
-    else if(['brightness','color','color_temperature','hue','saturation'].includes(e.type)&&!e.area)auto=buttonLightIds(h,b,area);
+    // Match RoomPilot's preferred area light group, without also targeting its members.
+    // Explicit button light lists remain authoritative for controls and power.
+    const configured=b.light_entity?[b.light_entity]:asList(b.light_entities);
+    if(e.type==='power'||(['brightness','color','color_temperature','hue','saturation'].includes(e.type)&&!e.area)){
+      auto=configured.length?configured:buttonLightIds(h,b,area);
+    }
+    auto=auto.filter(id=>!exclude.has(id));
+    if(e.type==='light'||!configured.length){
+      const group=auto.find(id=>Array.isArray(h.states[id]?.attributes?.entity_id));
+      if(group)auto=[group];
+    }
   }
   const inc=asList(e.include);
   const ids=['power','window','door','openings','lock','switch','cover','battery','offline','presence','vacuum'].includes(e.type)?[...auto,...inc]:[...inc,...auto];
@@ -229,11 +238,13 @@ function resolveButton(b,templates=[]){
   const t=templates.find(x=>x.id===b.template_id);
   if(!t)return b;
   const out={...t,...b,id:b.id};
+  // Card placement belongs to each instance, never to the shared template.
+  for(const key of ['position','honeycomb_position'])if(b[key]===undefined)delete out[key];
   for(const key of ['main','background','grid'])if(t[key]||b[key])out[key]={...t[key],...b[key]};
   return out;
 }
 function starter(kind,name){
-  const typeMap={room:['temperature','humidity','openings','presence','co2','nowplaying','light','power'],light:['light','brightness','color','power'],heating:['temperature','sensor'],security:['window','door','lock','presence'],energy:['sensor','progress'],media:['media','power'],empty:[]};
+  const typeMap={room:['power','nowplaying','light','temperature','humidity','co2','openings','presence'],light:['light','brightness','color','power'],heating:['temperature','sensor'],security:['window','door','lock','presence'],energy:['sensor','progress'],media:['media','power'],empty:[]};
   const icons={room:'mdi:sofa',light:'mdi:lightbulb',heating:'mdi:radiator',security:'mdi:shield-home',energy:'mdi:flash',media:'mdi:music',empty:'mdi:home'};
   const elements=kind==='empty'?[]:[{id:'name',type:'name',position:{x:1,y:9,w:10,h:2}}];
   for(const [i,type] of (typeMap[kind]||[]).entries()){
@@ -248,6 +259,7 @@ function starter(kind,name){
     }
     elements.push(e);
   }
+  const slots=standardSlots({cols:10,rows:10},'rounded_rectangle');for(const [i,e] of elements.entries())if(slots[i])e.position={...slots[i]};
   return {name,preset:kind,icon:icons[kind]||icons.empty,grid:{cols:10,rows:10},...(kind==='room'?{tap_action:{action:'dialog'},double_tap_action:{action:'toggle'}}:{}),elements};
 }
 function validateButtonImport(b){
@@ -361,12 +373,12 @@ function resizeAlarmPositions(alarms,oldG,newG,scope){
 function linkTemplate(button,template,templates){
   const original=structuredClone(resolveButton(button,templates));delete original.template_id;delete original.template_backup;
   const linked={id:button.id,template_id:template.id,template_backup:original};
-  for(const key of ['name','area','entity','light_entity','light_entities','position'])if(button[key]!==undefined)linked[key]=structuredClone(button[key]);
+  for(const key of ['name','area','entity','light_entity','light_entities','position','honeycomb_position'])if(button[key]!==undefined)linked[key]=structuredClone(button[key]);
   return linked;
 }
 function restoreTemplateBackup(button){
   if(!button.template_backup)return null;
-  const result=structuredClone(button.template_backup);result.id=button.id;result.position=structuredClone(button.position||result.position);delete result.template_id;delete result.template_backup;return result;
+  const result=structuredClone(button.template_backup);result.id=button.id;result.position=structuredClone(button.position||result.position);if(button.honeycomb_position!==undefined)result.honeycomb_position=structuredClone(button.honeycomb_position);else delete result.honeycomb_position;delete result.template_id;delete result.template_backup;return result;
 }
 
 /* Group members are separate dialog rows, never implicit service targets. */
@@ -433,17 +445,165 @@ function lightDialogTypes(e){return LIGHT_CONTROL_TYPES.filter(t=>e?.['show_'+t]
 /* Allocate a new outer button without changing existing sizes or coordinates. */
 function newButtonPlacement(config,kind,name){
   const g=grid(config.grid),list=config.buttons||[],id=stableId(list,'button');
-  const item={...starter(kind,name),id,position:{mode:'auto',w:Math.max(1,Math.floor(g.cols/2)),h:Math.min(2,g.rows)}};
-  const proposed=[...list,item],placed=outerLayout(proposed,g,g.cols);
-  const position=placed.get(id);if(!position)return null;
-  const rows=Math.max(g.rows,...[...placed.values()].map(p=>p.y+p.h-1));if(rows>20)return null;
-  return {item,grid:{cols:g.cols,rows}};
+  const item={...starter(kind,name),id,position:{mode:'auto',w:Math.max(1,Math.floor(g.cols/2)),h:Math.min(2,g.rows)}};const shape=config.outer_layout==='honeycomb'?honeycombShape(config.shape,config.honeycomb_shape):config.shape||'rounded_rectangle';const slots=standardSlots(item.grid,shape);for(const [i,e] of item.elements.entries())if(slots[i])e.position={...slots[i]};
+  return placeImportedButton(config,item);
 }
 
-function newElementPlacement(elements,g,type){
+function newElementPlacement(elements,g,type,shape){
+  if(shape){if(elements.length>=50)return null;const p=freeStandardSlot(elements,g,shape);if(!p)return null;return {id:stableId(elements,'element'),type,position:p};}
   if(elements.length>=50)return null;
   const item={id:stableId(elements,'element'),type,position:{mode:'auto',w:Math.min(2,g.cols),h:1}};
   const position=layout([...elements,item],g).positions.get(item.id);
   if(!position)return null;
   return item;
+}
+
+/* Flat-top hexagon lattice. Its placement is separate from the rectangular grid,
+   so switching layout never rewrites an existing rectangular position. */
+function honeycombColumns(c){return int(c.honeycomb_columns,3,1,20);}
+function honeycombSlots(items,configuredCols,cols=configuredCols,hideMode='preserve',hidden=new Set()){
+  configuredCols=int(configuredCols,3,1,20);cols=int(cols,configuredCols,1,configuredCols);
+  const positions=new Map(),used=new Set(),pending=[];
+  const reserve=(id,x,y)=>{positions.set(id,{x,y});used.add(x+':'+y);};
+  for(const b of items){
+    if(hideMode==='reflow'&&hidden.has(b.id))continue;
+    const p=b.honeycomb_position;
+    if(!p||p.mode==='auto'||hideMode==='reflow'){pending.push(b);continue;}
+    const raw=int(p.x,1,1,configuredCols),x=Math.min(cols,Math.floor((raw-1)*cols/configuredCols)+1),y=int(p.y,1,1,20);
+    if(used.has(x+':'+y))pending.push(b);else reserve(b.id,x,y);
+  }
+  for(const b of pending){let found=false;for(let y=1;y<=20&&!found;y++)for(let x=1;x<=cols&&!found;x++)if(!used.has(x+':'+y)){reserve(b.id,x,y);found=true;}}
+  return positions;
+}
+function honeycombGeometry(width,cols,gap,positions){
+  cols=int(cols,3,1,20);width=Math.max(1,Number(width)||1);
+  // Limit spacing on extremely narrow containers so a tile cannot become negative.
+  const separation=Math.min(int(gap,2,0,40),width/Math.max(1,cols*4));
+  const w=(width-(cols-1)*Math.sqrt(3)/2*separation)/(1+.75*(cols-1));
+  const h=w*Math.sqrt(3)/2,dx=.75*w+Math.sqrt(3)/2*separation,dy=h+separation;
+  const boxes=new Map();let height=0;
+  for(const [id,p] of positions){const left=(p.x-1)*dx,top=(p.y-1)*dy+((p.x-1)%2)*dy/2;boxes.set(id,{left,top,width:w,height:h});height=Math.max(height,top+h);}
+  return {boxes,height,w,h,dx,dy,gap:separation};
+}
+function honeycombShape(shape,fallback='hexagon'){const forms=['hexagon','rounded_hexagon','honeycomb_cell'];return forms.includes(shape)?shape:forms.includes(fallback)?fallback:'hexagon';}
+function honeycombMove(items,cols,id,target){
+  const slots=honeycombSlots(items,cols),from=slots.get(id);
+  const x=int(target.x,1,1,cols),y=int(target.y,1,1,20);
+  if(!from)return null;
+  const occupied=[...slots].find(([key,p])=>key!==id&&p.x===x&&p.y===y);
+  const changes=new Map([[id,{x,y}]]);
+  if(occupied)changes.set(occupied[0],{...from});
+  return changes;
+}
+
+/* Explicit layout templates create editable geometry, not restrictive runtime modes.
+   The original configuration is retained in editor undo history. */
+function outerPreset(items,kind,oldGrid){
+  const n=items.length;
+  if(kind==='honeycomb')return {outer_layout:'honeycomb',buttons:items.map(b=>({...b,honeycomb_position:{mode:'auto'}}))};
+  if(kind==='free'||kind==='rectangular')return {outer_layout:'rectangular'};
+  const cols=kind==='horizontal'?Math.max(1,n):kind==='vertical'?1:kind==='two_columns'?2:kind==='three_columns'?3:4;
+  const used=new Set(),buttons=[];
+  for(const [i,b] of items.entries()){
+    const big=kind==='mosaic'&&i%5===0,w=big?2:1,h=big?2:1;let p=null;
+    for(let y=1;y<=20-h+1&&!p;y++)for(let x=1;x<=cols-w+1&&!p;x++){const q={x,y,w,h};if(cells(q).every(k=>!used.has(k)))p=q;}
+    if(!p)return null;cells(p).forEach(k=>used.add(k));buttons.push({...b,position:p});
+  }
+  return {outer_layout:'rectangular',grid:{cols,rows:Math.max(1,...buttons.map(b=>b.position.y+b.position.h-1))},buttons};
+}
+// Four centered rows of three slots, with four staggered side pairs.
+/* Default layout fills continuous horizontal bands, including the center.
+   Every band is split into contiguous, contour-safe slots; side slots can
+   have a different width where the shape narrows. */
+function fullSurfaceSlots(shape){
+  const g={cols:10,rows:10};
+  const curved=['circle','oval','hexagon','rounded_hexagon','honeycomb_cell'].includes(shape);
+  const ellipse=['circle','oval'].includes(shape);
+  const bands=curved?[
+    [ellipse?2:1,ellipse?1:2,2],[3,2,4],[5,1,4],[6,1,4],[7,2,4],[9,ellipse?1:2,2]
+  ]:[[1,2,4],[3,2,4],[5,2,4],[7,2,4],[9,2,4]];
+  const slots=[];
+  for(const [y,h,count] of bands){
+    const safe=[];
+    for(let x=1;x<=g.cols;x++){
+      if(Array.from({length:h},(_,j)=>!cellOutside(shape,{x,y:y+j},g)).every(Boolean))safe.push(x);
+    }
+    if(safe.length<count)return [];
+    const first=safe[0],last=safe.at(-1),width=last-first+1;
+    if(width!==safe.length)return [];
+    // Symmetric widths: distribute pairs from the center outwards.
+    const widths=Array(count).fill(Math.floor(width/count));let extra=width%count;
+    for(let i=0;extra>=2&&i<count/2;i++){widths[count/2-1-i]++;widths[count/2+i]++;extra-=2;}
+    if(extra)widths[Math.floor(count/2)]++;
+    let x=first;
+    for(const w of widths){slots.push({x,y,w,h});x+=w;}
+  }
+  return slots;
+}
+function standardSlots(g,shape='rounded_rectangle'){
+  const base=fullSurfaceSlots(shape);
+  const slots=base.map(p=>resizeRect(p,{cols:10,rows:10},g));
+  const used=new Set();let valid=slots.length===20;
+  for(const p of slots)for(const k of cells(p)){const [x,y]=k.split(':').map(Number);if(used.has(k)||cellOutside(shape,{x,y},g))valid=false;used.add(k);}
+  if(valid)return slots;
+  const safe=p=>!cellOutside(shape,p,g)&&[[p.x-1,p.y-1],[p.x+p.w-1,p.y-1],[p.x-1,p.y+p.h-1],[p.x+p.w-1,p.y+p.h-1]].every(([x,y])=>shapeContains(shape,x/g.cols,y/g.rows));
+  const collect=(w,h)=>{const a=[];for(let y=1;y<=g.rows-h+1;y+=h){let xs=[];for(let x=1;x<=g.cols-w+1;x++){const p={x,y,w,h};if(safe(p))xs.push(x);}if(!xs.length)continue;const first=xs[0],last=xs.at(-1),count=Math.floor((last-first)/w)+1,start=first+Math.floor((last-first-(count-1)*w)/2);for(let i=0;i<count;i++){const p={x:start+i*w,y,w,h};if(safe(p))a.push(p);}}return a;};
+  let candidates=collect(Math.max(1,Math.floor(g.cols/5)),Math.max(1,Math.floor(g.rows/5)));
+  if(candidates.length<20)candidates=collect(Math.max(1,Math.floor(g.cols/5)),1);
+  if(candidates.length<20)candidates=collect(1,1);
+  if(candidates.length<=20)return candidates;
+  return Array.from({length:20},(_,i)=>candidates[Math.round(i*(candidates.length-1)/19)]);
+}
+function freeStandardSlot(elements,g,shape){
+  const used=layout(elements,g).occupied,free=p=>cells(p).every(k=>!used.has(k));
+  const p=standardSlots(g,shape).find(free);if(p)return {...p};
+  // Keep the 50-element maximum and allow additional safe manual cells.
+  for(let y=1;y<=g.rows;y++)for(let x=1;x<=g.cols;x++){const q={x,y,w:1,h:1};if(!cellOutside(shape,q,g)&&free(q))return q;}
+  return null;
+}
+// RoomPilot's header name/power followed by FLOW order (actual source).
+const ROOM_AREA_ORDER=['name','power','nowplaying','light','temperature','climate','humidity','co2','openings','lock','switch','cover','battery','offline','vacuum','media','presence'];
+function areaProposal(h,b,g,shape,existing=[]){
+  if(!h||!b.area||!areaEntities(h,b.area).length)return {elements:[],skipped:[]};
+  const all=structuredClone(existing),added=[],skipped=[];
+  for(const type of ROOM_AREA_ORDER){
+    if(all.some(e=>e.type===type))continue;
+    if(type!=='name'&&!entitiesFor(h,b,{type,source:'auto'}).length)continue;
+    const e=newElementPlacement(all,g,type,shape);if(!e){skipped.push(type);continue;}
+    if(type!=='name')e.source='auto';
+    if(['battery','offline','nowplaying'].includes(type))e.visibility='active';
+    if(type==='humidity'){e.rules=[{trigger:'above',value:55,color:'var(--error-color,#e34c4c)',priority:1},{trigger:'above',value:70,color:'var(--error-color,#e34c4c)',animation:'pulse',priority:2}];}
+    if(type==='co2')e.rules=[{trigger:'at_least',value:1000,color:'var(--warning-color,#e8a124)',priority:1}];
+    all.push(e);added.push(e);
+  }
+  return {elements:added,skipped};
+}
+
+
+// Calculate a visible destination before mutating a card, including imports.
+function placeImportedButton(config,value){
+  const list=config.buttons||[];
+  if(list.length>=20)return null;
+  const g=grid(config.grid),item=structuredClone(value);
+  item.id=stableId(list,'button');
+  const source=item.position||{w:Math.max(1,Math.floor(g.cols/2)),h:Math.min(2,g.rows)};
+  const p=rect(source,g);
+  item.position={mode:'auto',w:p.w,h:p.h};
+  delete item.honeycomb_position;
+  const proposed=[...list,item];
+  if(config.outer_layout==='honeycomb'){
+    if(!honeycombSlots(proposed,honeycombColumns(config)).has(item.id))return null;
+    // Honeycomb placement must not resize the independent rectangular grid.
+    return {item,grid:{...g}};
+  }
+  const positions=outerLayout(proposed,g,g.cols);
+  if(!positions.has(item.id))return null;
+  const rows=Math.max(g.rows,...[...positions.values()].map(q=>q.y+q.h-1));
+  if(rows>20)return null;
+  return {item,grid:{cols:g.cols,rows:Math.min(20,rows)}};
+}
+function portableTemplate(button,templates=[]){
+  const copy=structuredClone(resolveButton(button,templates));
+  for(const key of ['position','honeycomb_position','template_id','template_backup'])delete copy[key];
+  return copy;
 }

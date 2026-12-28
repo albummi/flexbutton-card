@@ -2,6 +2,22 @@
 
 ## 0.0.4-dev
 
+- Match RoomPilot automatic light group preference, honor exclusions before choosing groups, and retain all explicitly selected power targets.
+
+- Keep rectangular grid dimensions unchanged when creating, duplicating or importing buttons in honeycomb mode; reject failed duplication without changing history.
+
+- Make shared-template transfer reachable from template editing and linked-button design; keep instance honeycomb coordinates independent from portable templates. Validate available card space before importing buttons and run mobile regressions in the release workflow.
+
+- Use the center and full safe horizontal bands for all nine standard slot layouts; no artificial blank center. Preserve manual geometry and the existing 50-element limit.
+
+- Add a regular honeycomb cell as a standalone shape; place standard positions for curved and hexagonal shapes in staggered center and contour rows with mirrored side slots.
+
+- Add oval shape, editable outer layout templates (horizontal, vertical, two columns, three columns, mosaic and free placement), shape-aware standard slots and optional RoomPilot-ordered area proposals including climate entities.
+
+- Add optional honeycomb card layout with true flat-top hexagonal geometry, adjustable gap, independently stored positions, drag/tap placement and swapping. Rectangular layout remains unchanged.
+
+- Simplify element editing with contextual, collapsible General, Design, Actions, Submenu, State Rules and Advanced groups. Position and size are configured only on the interactive preview; placement mode, layers and centering stay next to it. Preserve existing YAML and add missing translations.
+
 - Position elements directly on the live button preview using drag-and-drop. The selected element has immediate X/Y/W/H fields and a resize handle; automatic coordinates become fixed only on explicit positioning. Keep the dashboard and preview device actions isolated.
 
 - Keep the custom-card host transparent, including theme-applied rectangular backgrounds and shadows; clip the full button surface for circle and hexagon shapes. Preserve explicitly configured card-grid backgrounds.

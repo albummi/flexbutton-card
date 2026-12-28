@@ -80,6 +80,127 @@ def main():
             assert page.evaluate("window.editor.config.buttons.length")==1
             assert len(page.evaluate("window.calls"))==0
             page.screenshot(path=str(ROOT/"docs/screenshots"/("direct-position-"+engine+".png")))
+            # The selected element has one positioning interface and contextual collapsed settings.
+            details=ed.locator('details[data-section="element_settings"]')
+            assert details.locator('[data-element-group="general"]').evaluate("(n)=>n.open")
+            for key in ("design","actions","submenu","rules","advanced"):
+                assert not details.locator('[data-element-group="'+key+'"]').evaluate("(n)=>n.open"),key
+            assert details.locator(".fb-fields").count()==0
+            assert details.get_by_text("Positionierung",exact=True).count()==0
+            assert details.get_by_text("Bild-URL",exact=True).count()==0
+            assert details.get_by_text("Nachkommastellen",exact=True).count()==1
+            assert not details.get_by_text("Nachkommastellen",exact=True).is_visible()
+            # Switching to manual exposes entity selection and keeps the configured position.
+            general=details.locator('[data-element-group="general"]')
+            general.get_by_label("Quelle",exact=True).select_option("manual")
+            assert general.get_by_label("Entitäten",exact=True).is_visible()
+            general.get_by_label("Entitäten",exact=True).fill("light.living")
+            general.get_by_label("Entitäten",exact=True).press("Tab")
+            assert page.evaluate("window.editor.selected().elements[1].entities")==["light.living"]
+            assert page.evaluate("window.editor.selected().elements[1].position.y")==6
+            # The name element needs neither entity selection nor numeric formatting.
+            ed.get_by_label("Element positionieren").select_option("name")
+            assert details.get_by_text("Quelle",exact=True).count()==0
+            assert details.get_by_text("Nachkommastellen",exact=True).count()==0
+            assert details.get_by_text("Bild-URL",exact=True).count()==0
+            assert len(page.evaluate("window.calls"))==0
+            page.screenshot(path=str(ROOT/"docs/screenshots"/("context-editor-"+engine+".png")))
+            # Honeycomb placement uses its own lattice and preserves the original rectangle.
+            ed.get_by_role("button",name="← Alle Buttons",exact=True).click()
+            page.evaluate("""() => {const e=window.editor;e.setConfig({outer_layout:'honeycomb',honeycomb_columns:3,honeycomb_gap:0,grid:{cols:4,rows:2},buttons:Array.from({length:7},(_,i)=>({id:'hex'+i,name:'Hex '+i,position:{x:1,y:1,w:2,h:2},elements:[]}))});e.scope='outer';e._opened.add('layout');e.render();}""")
+            honey=ed.locator(".fb-honey-editor")
+            assert honey.is_visible()
+            honey.locator('[data-button-id="hex0"]').click()
+            honey.locator('[data-slot="3:3"]').click()
+            assert page.evaluate("window.editor.config.buttons[0].honeycomb_position")=={"x":3,"y":3}
+            assert page.evaluate("window.editor.config.buttons[0].position")=={"x":1,"y":1,"w":2,"h":2}
+            assert len(page.evaluate("window.calls"))==0
+            page.screenshot(path=str(ROOT/"docs/screenshots"/("honeycomb-editor-"+engine+".png")))
+            page.evaluate("""() => {const e=window.editor;e.setConfig({grid:{cols:4,rows:2},buttons:Array.from({length:5},(_,i)=>({id:'layout'+i,name:'Layout '+i,shape:'oval',position:{x:1,y:1,w:1,h:1},elements:[]}))});e.scope='outer';e._opened.add('layout');e.render();}""")
+            ed.get_by_label("Layout-Vorlage").select_option("two_columns")
+            ed.get_by_role("button",name="Layout anwenden",exact=True).click()
+            assert page.evaluate("window.editor.config.grid.cols")==2
+            assert page.evaluate("window.editor.config.buttons[2].position")=={"x":1,"y":2,"w":1,"h":1}
+            ed.get_by_label("Layout-Vorlage").select_option("mosaic")
+            ed.get_by_role("button",name="Layout anwenden",exact=True).click()
+            assert page.evaluate("window.editor.config.buttons[0].position.w")==2
+            assert ed.locator(".fb-outer-box[data-shape=oval]").count()==5
+            # Resize an oval main button with the visual outer-grid handle.
+            page.evaluate("""() => {const e=window.editor;e.setConfig({grid:{cols:4,rows:4},buttons:[{id:'resize',name:'Resize',shape:'oval',position:{x:1,y:1,w:1,h:2},elements:[]}]});e.scope='outer';e.selectedButton='resize';e._opened.add('layout');e.render();}""")
+            mainbox=ed.locator(".fb-outer-box")
+            handle=mainbox.locator(".fb-handle")
+            handle.scroll_into_view_if_needed()
+            r=handle.bounding_box();g=ed.locator(".fb-grid").bounding_box()
+            x=r["x"]+r["width"]/2;y=r["y"]+r["height"]/2
+            tx=x+g["width"]/4;ty=y
+            if engine=="chromium":
+                session=page.context.new_cdp_session(page)
+                session.send("Input.dispatchTouchEvent",{"type":"touchStart","touchPoints":[{"x":x,"y":y}]})
+                for step in range(1,7):
+                    session.send("Input.dispatchTouchEvent",{"type":"touchMove","touchPoints":[{"x":x+(tx-x)*step/6,"y":y}]})
+                session.send("Input.dispatchTouchEvent",{"type":"touchEnd","touchPoints":[]})
+                session.detach()
+            else:
+                page.mouse.move(x,y);page.mouse.down();page.mouse.move(tx,ty,steps=6);page.mouse.up()
+            assert page.evaluate("window.editor.config.buttons[0].position")=={"x":1,"y":1,"w":2,"h":2}
+            page.evaluate("""() => {const e=window.editor;const states={...window.mockHass.states,'climate.test_area':{state:'heat',attributes:{current_temperature:22}},'media_player.test_area':{state:'idle',attributes:{}},'light.test_area':{state:'off',attributes:{}}};const entities={...window.mockHass.entities};for(const id of ['climate.test_area','media_player.test_area','light.test_area'])entities[id]={area_id:'test_area'};window.mockHass={...window.mockHass,states,entities};e.hass=window.mockHass;e.setConfig({grid:{cols:4,rows:2},buttons:[{id:'empty',area:'test_area',shape:'oval',position:{x:1,y:1,w:2,h:2},elements:[]}]});e.scope='inner';e.editorTab='elements';e.selectedButton='empty';e.selectedElement=null;e.render();window.calls=[];}""")
+            assert page.evaluate("window.editor.selected().elements.length")==0
+            assert ed.get_by_label("Elementtyp").locator("option[value=climate]").count()==1
+            ed.get_by_role("button",name="Vorschlag aus Bereich",exact=True).click()
+            types=page.evaluate("window.editor.selected().elements.map(e=>e.type)")
+            assert "climate" in types and "media" in types and "light" in types
+            assert types[:2]==["name","power"]
+            assert types.index("nowplaying")<types.index("light")
+            assert ed.get_by_role("button",name="Vorschlag aus Bereich",exact=True).is_disabled()
+            ed.get_by_label("Standardplätze anzeigen").check()
+            assert ed.locator(".fb-standard-slot").count()==20
+            assert len(page.evaluate("window.calls"))==0
+            page.screenshot(path=str(ROOT/"docs/screenshots"/("area-standard-slots-"+engine+".png")))
+            # Every shape uses the entire safe horizontal bands, including the center.
+            for shape in ("rectangle","rounded_rectangle","square","rounded_square","hexagon","rounded_hexagon","honeycomb_cell","circle","oval"):
+                page.evaluate("""shape=>{const e=window.editor;e.setConfig({grid:{cols:4,rows:2},buttons:[{id:'surface',name:'Surface',shape,position:{x:1,y:1,w:2,h:2},elements:[]}]});e.scope='inner';e.editorTab='elements';e.selectedButton='surface';e.selectedElement=null;e.showStandardSlots=true;e.previewGrid=true;e.render();}""",shape)
+                slots=ed.locator(".fb-standard-slot")
+                assert slots.count()==20,shape
+                occupied=slots.evaluate_all("""nodes=>{const out=[];for(const n of nodes){const [y,x,h,w]=n.style.gridArea.split('/').map(s=>Number(s.trim().replace('span ','')));for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)out.push(i+':'+j);}return out;}""")
+                assert len(occupied)==len(set(occupied)),shape
+                assert all(k in occupied for k in ("5:5","6:5","5:6","6:6")),shape
+                assert page.evaluate("window.editor.selected().elements.length")==0
+                ed.locator(".fb-preview-stage").scroll_into_view_if_needed()
+                ed.locator(".fb-preview-stage").screenshot(path=str(ROOT/"docs/screenshots"/("full-surface-"+shape+"-"+engine+".png")))
+            assert len(page.evaluate("window.calls"))==0
+            # Linked templates retain instance placement and expose transfer controls while editing.
+            page.evaluate("""() => {const e=window.editor;e.scope='outer';e.editingTemplate=null;e.selectedButton='one';e.setConfig({grid:{cols:4,rows:2},buttons:[{id:'one',name:'One',position:{x:1,y:1,w:2,h:2},honeycomb_position:{x:2,y:3},elements:[]},{id:'two',name:'Two',position:{x:3,y:1,w:2,h:2},elements:[]}],templates:[{id:'t',name:'Shared',elements:[{id:'label',type:'text',text:'Original',position:{x:4,y:5,w:2,h:1}}]}]});e._opened.add('templates');e._opened.add('transfer');e.render();}""")
+            templates=ed.locator('details[data-section="templates"]')
+            templates.get_by_role("button",name="Vorlage verknüpfen",exact=True).click()
+            assert page.evaluate("window.editor.config.buttons[0].template_id")=="t"
+            assert page.evaluate("window.editor.config.buttons[0].honeycomb_position")=={"x":2,"y":3}
+            templates.get_by_role("button",name="Vorlage bearbeiten",exact=True).click()
+            transfer=ed.locator('details[data-section="transfer"]')
+            assert transfer.is_visible()
+            transfer.get_by_role("button",name="Vorlage exportieren",exact=True).click()
+            exported=transfer.locator("textarea").input_value()
+            assert '"kind": "template"' in exported
+            assert '"honeycomb_position"' not in exported
+            ed.get_by_label("Element positionieren").select_option("label")
+            details=ed.locator('details[data-section="element_settings"]')
+            details.locator('[data-element-group="general"]').get_by_label("Text",exact=True).fill("Updated")
+            details.locator('[data-element-group="general"]').get_by_label("Text",exact=True).press("Tab")
+            assert page.evaluate("window.editor.config.templates[0].elements[0].text")=="Updated"
+            ed.get_by_role("button",name="← Alle Buttons",exact=True).click()
+            page.evaluate("""() => {const e=window.editor;e.selectedButton='one';e.scope='inner';e.editorTab='design';e.render();}""")
+            assert templates.is_visible()
+            templates.get_by_role("button",name="Vorlage ablösen",exact=True).click()
+            assert page.evaluate("window.editor.config.buttons[0].elements[0].text")=="Updated"
+            assert page.evaluate("window.editor.config.buttons[0].honeycomb_position")=={"x":2,"y":3}
+            ed.get_by_role("button",name="← Alle Buttons",exact=True).click()
+            transfer.locator("textarea").fill(exported)
+            transfer.get_by_role("button",name="Vorlage importieren",exact=True).click()
+            assert page.evaluate("window.editor.config.templates.length")==2
+            assert transfer.is_visible()
+            transfer.get_by_role("button",name="Vorlage exportieren",exact=True).click()
+            assert '"kind": "template"' in transfer.locator("textarea").input_value()
+            ed.get_by_role("button",name="← Alle Buttons",exact=True).click()
+            assert len(page.evaluate("window.calls"))==0
             # Verify real CSS geometry, not only configured grid-area strings.
             page.goto(url+"?theme=dark");page.wait_for_function("window.ready")
             card=page.locator("flexbutton-card")
@@ -96,8 +217,21 @@ def main():
             for x in (left,right):
                 assert a["x"]<=x["x"] and x["x"]+x["width"]<=a["x"]+a["width"]+1
                 assert a["y"]<=x["y"] and x["y"]+x["height"]<=a["y"]+a["height"]+1
+            page.evaluate("""() => {window.card.setConfig({outer_layout:'honeycomb',honeycomb_columns:3,honeycomb_gap:0,grid:{cols:4,rows:2},buttons:Array.from({length:7},(_,i)=>({id:'hex'+i,name:'Hex '+i,shape:i%2?'rounded_hexagon':'hexagon',elements:[]}))});}""")
+            assert card.locator(".fb-honeycomb .tile").count()==7
+            a=card.locator(".tile").nth(0).bounding_box();b=card.locator(".tile").nth(1).bounding_box();d=card.locator(".tile").nth(3).bounding_box()
+            assert abs((b["x"]-a["x"])-a["width"]*.75)<2,(a,b)
+            assert abs((b["y"]-a["y"])-a["height"]/2)<2,(a,b)
+            assert abs((d["y"]-a["y"])-a["height"])<2,(a,d)
+            assert card.locator(".grid").evaluate("(n)=>getComputedStyle(n).backgroundColor")=="rgba(0, 0, 0, 0)"
+            page.screenshot(path=str(ROOT/"docs/screenshots"/("honeycomb-"+engine+".png")))
+            # A standalone honeycomb cell remains a regular hexagon in an oversized rectangle.
+            card.evaluate("""n=>n.setConfig({grid:{cols:4,rows:2},buttons:[{id:'regular',shape:'honeycomb_cell',position:{x:1,y:1,w:4,h:2},elements:[]}]})""")
+            regular=card.locator(".tile.honeycomb_cell").bounding_box()
+            assert abs(regular["width"]/regular["height"]-2/(3**.5))<.035,regular
+            assert card.locator(".tile").evaluate("(n)=>getComputedStyle(n).clipPath")!="none"
             # Transparent host and grid must not paint the clipped corner areas.
-            for shape in ("hexagon","rounded_hexagon","circle"):
+            for shape in ("hexagon","rounded_hexagon","circle","oval","honeycomb_cell"):
                 result=card.evaluate("""(n,shape)=>{
                     n.style.background='rgb(40,40,40)';n.style.boxShadow='0 0 4px red';
                     n.setConfig({grid:{cols:2,rows:2},buttons:[{id:'shape',name:'Shape',shape,position:{x:1,y:1,w:2,h:2},background:{color:'#bb5533'},elements:[]}]});
