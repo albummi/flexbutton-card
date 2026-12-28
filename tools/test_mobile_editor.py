@@ -453,6 +453,62 @@ def main():
             kind.select_option("full")
             assert page.evaluate("window.editor._layoutDraft.buttons[4].half_slot==null&&window.editor._layoutDraft.buttons[4].elements[0].text==='Keep'")
             assert len(page.evaluate("window.calls"))==0
+            # Keep the edited field visible in a genuinely scrolled HA-like
+            # shadow-root dialog, including changes to preview height.
+            page.goto(url+"?scene=editor&lang=de&theme=dark");page.wait_for_function("window.ready")
+            page.evaluate("""() => {
+                const e=window.editor,host=document.createElement('div');
+                document.body.append(host);const shadow=host.attachShadow({mode:'open'});
+                const dialog=document.createElement('div');
+                Object.assign(dialog.style,{position:'fixed',inset:'12px',overflowY:'auto',height:'min(440px, 85vh)',background:'#202b3b',padding:'8px'});
+                shadow.append(dialog);dialog.append(e);
+                const tail=document.createElement('div');tail.style.height='600px';dialog.append(tail);
+                e.style.width='100%';e.scope='outer';e.selectedButton='scroll-a';e.selectedElement=null;
+                e.setConfig({layout_preset:'rectangular',outer_layout:'rectangular',compact_columns:2,button_size:{width:'80px',height:'60px'},grid:{cols:4,rows:4},buttons:Array.from({length:12},(_,i)=>({id:i?'scroll-'+i:'scroll-a',name:'Button '+i,elements:[{id:'sensor-'+i,type:'sensor',name:'Sensor',entity:'sensor.test',position:{x:1,y:1,w:3,h:2}}]}))});
+                e._opened.add('layout');e.render();
+                window.scrollDialog=dialog;window.calls=[];window.scrollChanges=0;
+                e.addEventListener('config-changed',()=>window.scrollChanges++);
+            }""")
+            ed=page.locator("flexbutton-card-editor")
+            def change_in_place(field,value):
+                field.evaluate("(n)=>n.scrollIntoView({block:'center',behavior:'instant'})")
+                field.focus()
+                page.wait_for_timeout(80)
+                before=field.bounding_box()["y"]
+                before_scroll=page.evaluate("window.scrollDialog.scrollTop")
+                assert before_scroll>80,before_scroll
+                field.fill(value)
+                field.press("Tab")
+                page.wait_for_timeout(100)
+                after=field.bounding_box()["y"]
+                assert abs(after-before)<8,(engine,value,before,after,before_scroll,page.evaluate("window.scrollDialog.scrollTop"))
+                assert page.evaluate("window.scrollDialog.scrollTop")>80
+            change_in_place(ed.get_by_label("Breite (px oder %)",exact=True),"92px")
+            change_in_place(ed.get_by_label("Höhe (px oder %)",exact=True),"105px")
+            change_in_place(ed.get_by_label("Abstand",exact=True),"5")
+            assert page.evaluate("window.editor._layoutDraft.button_size")=={"width":"92px","height":"105px"}
+            assert page.evaluate("window.editor._layoutDraft.gap")==5
+            assert page.evaluate("window.scrollChanges")==0
+            ed.get_by_role("button",name="Layout anwenden",exact=True).click()
+            assert page.evaluate("window.editor.config.button_size")=={"width":"92px","height":"105px"}
+            assert page.evaluate("window.scrollChanges")==1
+            assert ed.locator('details[data-section="layout"]').evaluate("(n)=>n.open")
+            page.evaluate("""() => {
+                const e=window.editor;e.scope='inner';e.selectedButton='scroll-a';e.selectedElement='sensor-0';e.render();
+                e._opened.add('elements');e.render();
+                const group=e.shadowRoot.querySelector('[data-element-group="advanced"]');group.open=true;
+                const general=e.shadowRoot.querySelector('[data-element-group="general"]');general.open=false;
+                const padding=document.createElement('div');padding.style.height='500px';window.scrollDialog.insertBefore(padding,e);
+            }""")
+            advanced=ed.locator('[data-element-group="advanced"]')
+            change_in_place(advanced.get_by_label("Einheit",exact=True),"kWh")
+            assert advanced.evaluate("(n)=>n.open")
+            assert not ed.locator('[data-element-group="general"]').evaluate("(n)=>n.open")
+            assert page.evaluate("window.editor.selected().elements[0].unit")=="kWh"
+            assert page.evaluate("window.editor.selectedElement")=="sensor-0"
+            assert page.evaluate("window.scrollChanges")==2
+            assert len(page.evaluate("window.calls"))==0
+            page.screenshot(path=str(ROOT/"docs/screenshots"/("editor-scroll-preserved-"+engine+".png")))
             # Verify real CSS geometry, not only configured grid-area strings.
             page.goto(url+"?theme=dark");page.wait_for_function("window.ready")
             card=page.locator("flexbutton-card")

@@ -33,6 +33,7 @@
     "src/editor/element-settings.js",
     "src/editor/button-settings.js",
     "src/editor/preview.js",
+    "src/editor/view-state.js",
     "src/editor/render.js",
     "src/register.js"
   ]

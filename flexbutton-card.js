@@ -1362,20 +1362,20 @@ class FlexButtonEditor extends HTMLElement{
   set hass(h){const old=this._hass?.language;this._hass=h;if(old!==h?.language)this.render();else{if(this.preview)this.preview.hass=h;if(this.layoutPreview)this.layoutPreview.hass=h;}this.refreshRasterVisibility();}
   t(key){return tr(this._hass,key);}
   emit(){this.dispatchEvent(new CustomEvent('config-changed',{detail:{config:structuredClone(this.config)},bubbles:true,composed:true}));}
-  change(fn){if(this._layoutDirty&&!window.confirm(this.t('layout_discard_confirm')))return;for(const d of this.shadowRoot.querySelectorAll('.fb-panel > details[data-section]:not([hidden])')){if(d.open)this._opened.add(d.dataset.section);else this._opened.delete(d.dataset.section);}this.undoStack.push(structuredClone(this.config));if(this.undoStack.length>50)this.undoStack.shift();this.redoStack=[];fn();this._layoutDraft=null;this._layoutDirty=false;this.render();this.emit();}
+  change(fn){if(this._layoutDirty&&!window.confirm(this.t('layout_discard_confirm')))return;this.captureOpenSections();this.undoStack.push(structuredClone(this.config));if(this.undoStack.length>50)this.undoStack.shift();this.redoStack=[];fn();this._layoutDraft=null;this._layoutDirty=false;this.render();this.emit();}
   history(undo){const from=undo?this.undoStack:this.redoStack,to=undo?this.redoStack:this.undoStack;if(!from.length)return;to.push(structuredClone(this.config));this.config=from.pop();this._layoutDraft=null;this._layoutDirty=false;this.render();this.emit();}
   selected(){if(this.editingTemplate){const template=(this.config.templates||[]).find(t=>t.id===this.editingTemplate);if(template)return template;this.editingTemplate=null;}const a=this.config.buttons;let b=a.find(b=>b.id===this.selectedButton);if(!b){b=a[0];this.selectedButton=b?.id||null;}return b;}
 }
 
 /* FlexButtonEditor – fields. */
 installMethods(FlexButtonEditor, {
-  action(parent,key,fn,disabled=false){const e=node('button');e.type='button';e.textContent=this.t(key);e.disabled=disabled;e.addEventListener('click',fn);parent.append(e);return e;},
+  action(parent,key,fn,disabled=false){const e=node('button');e.dataset.editorKey='action:'+key;e.type='button';e.textContent=this.t(key);e.disabled=disabled;e.addEventListener('click',ev=>this.withEditorAnchor(e,()=>fn(ev)));parent.append(e);return e;},
   field(parent,key,value,fn,opts={}){
-    const l=node('label');l.textContent=this.t(key);const nativeType=!opts.options&&!opts.type?(['entity','value_entity','text_entity','background_entity','main_entity','light_entity','action_entity'].includes(key)?'ha-entity-picker':key==='area'?'ha-area-picker':key==='icon'?'ha-icon-picker':null):null;const native=nativeType&&customElements.get(nativeType);const e=node(native?nativeType:opts.options?'select':'input');e.setAttribute('aria-label',this.t(key));if(native){e.hass=this._hass;e.value=value??'';e.label=this.t(key);e.addEventListener('value-changed',ev=>{ev.stopPropagation();fn(ev.detail?.value??'');});l.append(e);parent.append(l);return e;}if(opts.options){for(const v of opts.options){const o=node('option');o.value=v;o.textContent=this.t(v);e.append(o);}}else{e.type=opts.type||'text';if(opts.min!==undefined)e.min=opts.min;if(opts.max!==undefined)e.max=opts.max;if(opts.type==='number'&&opts.max===1)e.step='0.05';}
+    const l=node('label');l.dataset.editorKey='field:'+key;l.textContent=this.t(key);const nativeType=!opts.options&&!opts.type?(['entity','value_entity','text_entity','background_entity','main_entity','light_entity','action_entity'].includes(key)?'ha-entity-picker':key==='area'?'ha-area-picker':key==='icon'?'ha-icon-picker':null):null;const native=nativeType&&customElements.get(nativeType);const e=node(native?nativeType:opts.options?'select':'input');e.setAttribute('aria-label',this.t(key));if(native){e.hass=this._hass;e.value=value??'';e.label=this.t(key);e.addEventListener('value-changed',ev=>{ev.stopPropagation();this.withEditorAnchor(e,()=>fn(ev.detail?.value??''));});l.append(e);parent.append(l);return e;}if(opts.options){for(const v of opts.options){const o=node('option');o.value=v;o.textContent=this.t(v);e.append(o);}}else{e.type=opts.type||'text';if(opts.min!==undefined)e.min=opts.min;if(opts.max!==undefined)e.max=opts.max;if(opts.type==='number'&&opts.max===1)e.step='0.05';}
     if(e.type==='checkbox')e.checked=!!value;else e.value=value??'';
-    e.addEventListener('change',()=>fn(e.type==='checkbox'?e.checked:e.type==='number'?Number(e.value):e.value));l.append(e);parent.append(l);return e;
+    e.addEventListener('change',()=>this.withEditorAnchor(e,()=>fn(e.type==='checkbox'?e.checked:e.type==='number'?Number(e.value):e.value)));l.append(e);parent.append(l);return e;
   },
-  multiField(parent,key,values,fn){if(customElements.get('ha-selector')&&this._hass){const l=node('label');l.textContent=this.t(key);const e=node('ha-selector');e.hass=this._hass;e.selector={entity:{multiple:true}};e.value=values;e.addEventListener('value-changed',ev=>{ev.stopPropagation();fn(asList(ev.detail?.value));});l.append(e);parent.append(l);}else this.field(parent,key,values.join(', '),v=>fn(v.split(',').map(s=>s.trim()).filter(Boolean)));},
+  multiField(parent,key,values,fn){if(customElements.get('ha-selector')&&this._hass){const l=node('label');l.dataset.editorKey='field:'+key;l.textContent=this.t(key);const e=node('ha-selector');e.hass=this._hass;e.selector={entity:{multiple:true}};e.value=values;e.addEventListener('value-changed',ev=>{ev.stopPropagation();this.withEditorAnchor(e,()=>fn(asList(ev.detail?.value)));});l.append(e);parent.append(l);}else this.field(parent,key,values.join(', '),v=>fn(v.split(',').map(s=>s.trim()).filter(Boolean)));},
   section(root,key){const d=node('details');d.dataset.section=key;d.open=this._opened.has(key);const s=node('summary');s.textContent=this.t(key);d.append(s);d.addEventListener('toggle',()=>{if(!d.isConnected)return;if(d.open)this._opened.add(key);else this._opened.delete(key);});root.append(d);return d;},
   posFields(parent,item,g,commit=fn=>this.change(fn),resize=null){
     const p=rect(item.position,g),row=node('div','fb-fields');parent.append(row);
@@ -1483,7 +1483,7 @@ installMethods(FlexButtonEditor, {
     live.setConfig({...structuredClone(cfg),editor_preview:true,responsive:false,hide_mode:'preserve',buttons:cfg.buttons.map(b=>({...b,visibility:this._outerPreviewMode==='live'?b.visibility:this._outerPreviewMode==='selected'&&b.id!==this.selectedButton?'hidden':'always'}))});if(this._hass)live.hass=this._hass;
   },
   layoutEdit(fn){
-    if(!this._layoutDraft)return;fn();this._layoutDirty=true;this.render();
+    if(!this._layoutDraft)return;this.captureOpenSections();fn();this._layoutDirty=true;this.render();
   },
   layoutPresetPanel(panel){
     const presets=node('div','fb-layout-presets');panel.append(presets);
@@ -1646,7 +1646,7 @@ installMethods(FlexButtonEditor, {
         const edit=this.section(selectedRow,'element_settings');edit.open=true;edit.classList.add('fb-context-editor');const type=item.type;
         const staticType=['name','text','line','spacer'].includes(type),control=LIGHT_CONTROL_TYPES.includes(type),graph=['progress','ring'].includes(type),image=type==='image',line=type==='line',spacer=type==='spacer',textual=!control&&!image&&!line&&!spacer,entityBased=!staticType,counts=['window','door','openings','lock','switch','power','presence','battery','offline'].includes(type),numericType=['sensor','temperature','humidity','co2','light','brightness','cover','progress','ring'].includes(type);
         const title=node('div','fb-element-title');const ic=node('ha-icon');ic.setAttribute('icon',item.icon||DEFAULT_ICONS[type]||'mdi:pencil');title.append(ic);const label=node('strong');label.textContent=item.name||this.t(type);title.append(label);edit.append(title);
-        const group=(key,hint,open=false)=>{const d=node('details','fb-element-group');d.dataset.elementGroup=key;const s=node('summary');s.textContent=this.t(key);const small=node('small');small.textContent=this.t(hint);s.append(small);d.append(s);d.open=open||!!this._elementGroups?.has(item.id+':'+key);d.addEventListener('toggle',()=>{if(!this._elementGroups)this._elementGroups=new Set();const k=item.id+':'+key;if(d.open)this._elementGroups.add(k);else this._elementGroups.delete(k);});edit.append(d);return d;};
+        const group=(key,hint,open=false)=>{const d=node('details','fb-element-group');d.dataset.elementGroup=key;const s=node('summary');s.textContent=this.t(key);const small=node('small');small.textContent=this.t(hint);s.append(small);d.append(s);d.open=open||!!this._elementGroups?.has(item.id+':'+key);d.addEventListener('toggle',()=>{if(!d.isConnected)return;if(!this._elementGroups)this._elementGroups=new Set();const k=item.id+':'+key;if(d.open)this._elementGroups.add(k);else this._elementGroups.delete(k);});edit.append(d);return d;};
         const field=(p,k,def='',opts={},prop=k)=>this.field(p,k,item[prop]??def,v=>this.change(()=>{item[prop]=v;}),opts);
         const general=group('general','element_general_hint',true);
         if(!spacer)field(general,'name');
@@ -1735,14 +1735,109 @@ const preview=this.section(root,'preview');if(this.scope==='inner')root.insertBe
       }
 });
 
+/* Preserve editor position across rebuilds, including HA dialog scroll roots. */
+installMethods(FlexButtonEditor, {
+  viewContext(){
+    return this.scope==='outer'?'outer':(this.editingTemplate?'template:':'button:')+(this.editingTemplate||this.selectedButton||'');
+  },
+  viewParent(n){return n.parentElement||n.getRootNode()?.host||null;},
+  viewNodeKey(n,root){
+    const path=[];
+    const token=e=>[e.localName,e.dataset?.editorKey||'',e.dataset?.section||'',e.dataset?.elementGroup||'',e.dataset?.sortId||'',e.dataset?.innerGridSettings||''].join('|');
+    while(n&&n!==root){
+      const p=n.parentElement;if(!p)return null;
+      const key=token(n),siblings=[...p.children].filter(e=>token(e)===key);
+      path.unshift([key,siblings.indexOf(n)]);n=p;
+    }
+    return n===root?JSON.stringify(path):null;
+  },
+  withEditorAnchor(element,fn){
+    const previous=this._editorAnchor;this._editorAnchor=element;
+    try{return fn();}finally{this._editorAnchor=previous;}
+  },
+  captureOpenSections(){
+    for(const d of this.shadowRoot.querySelectorAll('.fb-panel details[data-section]:not([hidden])')){
+      if(d.closest('[hidden]'))continue;
+      if(d.open)this._opened.add(d.dataset.section);else this._opened.delete(d.dataset.section);
+    }
+  },
+  captureEditorView(){
+    const root=this.shadowRoot.querySelector('.fb-panel');
+    if(!root||!this.isConnected||this._renderedViewContext!==this.viewContext())return null;
+    const doc=this.ownerDocument,win=doc.defaultView;if(!win)return null;
+    const candidate=this._editorAnchor||this.shadowRoot.activeElement;
+    const anchor=candidate&&root.contains(candidate)?candidate:null;
+    const anchorKey=anchor?this.viewNodeKey(anchor,root):null;
+    const scrolls=[],seen=new Set();
+    const add=n=>{
+      if(!n||seen.has(n))return;seen.add(n);
+      const style=win.getComputedStyle(n),isDocument=n===doc.scrollingElement;
+      if(isDocument||n.scrollTop||n.scrollLeft||/auto|scroll|overlay/.test(style.overflowY+' '+style.overflowX)){
+        const bounds=isDocument?{top:0,bottom:win.innerHeight}:n.getBoundingClientRect();
+        scrolls.push({node:n,top:n.scrollTop,left:n.scrollLeft,isDocument,
+          internal:root.contains(n)?this.viewNodeKey(n,root):null,
+          viewportTop:bounds.top+(isDocument?0:n.clientTop),viewportBottom:bounds.bottom});
+      }
+    };
+    for(let n=anchor?this.viewParent(anchor):this;n;n=this.viewParent(n))add(n);
+    add(doc.scrollingElement);
+    const rect=anchor?.getBoundingClientRect();
+    const visible=rect&&rect.height>0&&rect.bottom>0&&rect.top<win.innerHeight&&
+      scrolls.every(s=>rect.bottom>s.viewportTop&&rect.top<s.viewportBottom);
+    const anchorScroll=visible?scrolls.find(s=>s.node.scrollHeight>s.node.clientHeight+1||s.isDocument):null;
+    const nested=new Map();
+    for(const d of root.querySelectorAll('details')){
+      if(d.parentElement===root||d.dataset.section==='element_settings'||d.closest('[hidden]'))continue;
+      const key=this.viewNodeKey(d,root);if(key)nested.set(key,d.open);
+    }
+    return {win,context:this.viewContext(),scrolls,anchorKey,anchorScroll,
+      anchorOffset:anchorScroll?rect.top-anchorScroll.viewportTop:null,nested};
+  },
+  restoreEditorView(state,root){
+    if(!state||state.context!==this.viewContext())return;
+    const {win}=state;
+    const byKey=new Map();
+    for(const n of root.querySelectorAll('*')){
+      if(n.localName!=='details'&&!n.matches('input,select,textarea,button,ha-entity-picker,ha-area-picker,ha-icon-picker,ha-selector')&&!state.scrolls.some(s=>s.internal))continue;
+      const key=this.viewNodeKey(n,root);if(key)byKey.set(key,n);
+    }
+    for(const [key,open] of state.nested){const d=byKey.get(key);if(d?.localName==='details')d.open=open;}
+    const anchor=state.anchorKey?byKey.get(state.anchorKey):null;
+    const resolved=s=>s.internal?byKey.get(s.internal):s.node;
+    const setScroll=(n,top,left)=>{
+      if(!n?.isConnected)return;
+      if(Math.abs(n.scrollTop-top)<.5&&Math.abs(n.scrollLeft-left)<.5)return;
+      try{n.scrollTo({top,left,behavior:'instant'});}catch(_){n.scrollTop=top;n.scrollLeft=left;}
+    };
+    const restore=()=>{
+      for(const s of [...state.scrolls].reverse())setScroll(resolved(s),s.top,s.left);
+      const s=state.anchorScroll,n=s&&resolved(s);
+      if(anchor?.isConnected&&anchor.getClientRects().length&&n?.isConnected){
+        const top=s.isDocument?0:n.getBoundingClientRect().top+n.clientTop;
+        const delta=anchor.getBoundingClientRect().top-top-state.anchorOffset;
+        if(Math.abs(delta)>1)setScroll(n,n.scrollTop+delta,n.scrollLeft);
+      }
+    };
+    restore();
+    // Allow one layout-settling correction, but not after new user input.
+    const controller=new AbortController();this._editorScrollRestore=controller;
+    for(const event of ['pointerdown','touchstart','wheel','keydown'])win.addEventListener(event,()=>controller.abort(),{capture:true,passive:true,signal:controller.signal});
+    win.requestAnimationFrame(()=>{
+      if(!controller.signal.aborted&&this.isConnected&&root.isConnected&&this._renderedViewContext===state.context)restore();
+      controller.abort();
+      if(this._editorScrollRestore===controller)this._editorScrollRestore=null;
+    });
+  }
+});
+
 /* FlexButtonEditor – render. */
 installMethods(FlexButtonEditor, {
-  render(){if(!this.config)return;this._honeyObserver?.disconnect();this._layoutObserver?.disconnect();this._previewObserver?.disconnect();this._previewObserver=null;this._rasterMarkers=[];this.layoutPreview=null;this.preview=null;this.shadowRoot.replaceChildren();const st=node('style');st.textContent=css+EDITOR_CSS;const root=node('div','editor fb-panel');this.shadowRoot.append(st,root);const header=node('div','fb-editor-heading'),title=node('strong');title.textContent='FlexButton';header.append(title);const hist=node('div','fb-history');header.append(hist);root.append(header);this.action(hist,'undo',()=>this.history(true),!this.undoStack.length);this.action(hist,'redo',()=>this.history(false),!this.redoStack.length);
+  render(){if(!this.config)return;this._editorScrollRestore?.abort();const viewState=this.captureEditorView();this._honeyObserver?.disconnect();this._layoutObserver?.disconnect();this._previewObserver?.disconnect();this._previewObserver=null;this._rasterMarkers=[];this.layoutPreview=null;this.preview=null;this.shadowRoot.replaceChildren();const st=node('style');st.textContent=css+EDITOR_CSS;const root=node('div','editor fb-panel');this.shadowRoot.append(st,root);const header=node('div','fb-editor-heading'),title=node('strong');title.textContent='FlexButton';header.append(title);const hist=node('div','fb-history');header.append(hist);root.append(header);this.action(hist,'undo',()=>this.history(true),!this.undoStack.length);this.action(hist,'redo',()=>this.history(false),!this.redoStack.length);
     const b=this.selected(),list=this.config.buttons,inner=this.scope==='inner';if(inner)this.editorTab='elements';const innerKey=inner?(this.editingTemplate?'template:':'button:')+(b?.id||''):null;if(innerKey!==this._innerOpenKey){if(inner){if(!this._innerOpenKey)this._outerOpened=new Set(this._opened);this._opened=new Set(['preview']);}else if(this._outerOpened){this._opened=this._outerOpened;this._outerOpened=null;}this._innerOpenKey=innerKey;}
     this.renderNavigation(root,b,list,inner);
     const global=this.renderCardSettings(root);this.templatePanel(root,b);this.transferPanel(root,b);const panel=this.section(root,'layout');const outerG=grid(this.config.grid);this.renderOuterLayout(root,panel,list,b,outerG);if(!inner)root.insertBefore(panel,root.querySelector('details[data-section=buttons]'));
     if(b&&inner)this.renderSelectedButton(root,b,panel,global);
-    const selectedSections=this.scope==='outer'?new Set(['buttons','card_settings','templates','transfer','layout','global_alarms']):new Set(['preview','general','elements','element_settings','design','alarms',...(this.editingTemplate?['transfer']:b?.template_id?['templates']:[])]);for(const section of root.querySelectorAll(':scope > details[data-section]'))section.hidden=!selectedSections.has(section.dataset.section);const a=node('a');a.href='https://www.paypal.com/donate/?hosted_button_id=QBFETK4U74HK4';a.target='_blank';a.rel='noopener noreferrer';a.textContent=this.t('donate');root.append(a);
+    const selectedSections=this.scope==='outer'?new Set(['buttons','card_settings','templates','transfer','layout','global_alarms']):new Set(['preview','general','elements','element_settings','design','alarms',...(this.editingTemplate?['transfer']:b?.template_id?['templates']:[])]);for(const section of root.querySelectorAll(':scope > details[data-section]'))section.hidden=!selectedSections.has(section.dataset.section);const a=node('a');a.href='https://www.paypal.com/donate/?hosted_button_id=QBFETK4U74HK4';a.target='_blank';a.rel='noopener noreferrer';a.textContent=this.t('donate');root.append(a);this._renderedViewContext=this.viewContext();this.restoreEditorView(viewState,root);
   }
 });
 
