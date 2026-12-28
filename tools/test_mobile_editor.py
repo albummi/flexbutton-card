@@ -263,6 +263,19 @@ def main():
             assert ed.locator(".fb-preview .tile.circle").count()==1
             ed.get_by_role("button",name="← Alle Buttons",exact=True).click()
             assert len(page.evaluate("window.calls"))==0
+            # The honeycomb default shape updates the real staged preview, even
+            # when legacy rectangular shapes were explicitly configured.
+            page.evaluate("""() => {const e=window.editor;e.scope='outer';e.selectedButton='a';e.setConfig({outer_layout:'honeycomb',grid:{cols:4,rows:2},honeycomb_columns:2,buttons:[{id:'a',shape:'hexagon',elements:[]},{id:'b',shape:'circle',elements:[]}]});e._opened.add('layout');e.render();}""")
+            ed.get_by_label("Standardform der Hauptbuttons",exact=True).select_option("rounded_hexagon")
+            assert ed.locator(".fb-layout-preview .tile.rounded_hexagon").count()==2
+            assert page.evaluate("window.editor.config.honeycomb_shape??null")==None
+            size=ed.get_by_label("Standardgröße der Waben (%)",exact=True)
+            size.fill("75");size.press("Tab")
+            assert page.evaluate("window.editor._layoutDraft.honeycomb_size")==75
+            ed.locator(".fb-layout-commit button").last.click()
+            assert page.evaluate("window.editor.config.honeycomb_shape")=="rounded_hexagon"
+            assert page.evaluate("window.editor.config.buttons[1].shape")=="circle"
+            assert len(page.evaluate("window.calls"))==0
             # Verify real CSS geometry, not only configured grid-area strings.
             page.goto(url+"?theme=dark");page.wait_for_function("window.ready")
             card=page.locator("flexbutton-card")

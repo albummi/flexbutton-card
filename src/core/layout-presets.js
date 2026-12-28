@@ -50,7 +50,7 @@ function defaultButtonSize(config){
   const g=grid(config.grid);
   if(config.default_button_size)return {w:int(config.default_button_size.w,1,1,g.cols),h:int(config.default_button_size.h,1,1,20)};
   const counts=new Map();
-  for(const b of config.buttons||[]){const p=rect(b.position,g),key=p.w+':'+p.h;counts.set(key,(counts.get(key)||0)+1);}
+  for(const b of config.buttons||[]){if(b.size_mode==='custom')continue;const p=rect(b.position,g),key=p.w+':'+p.h;counts.set(key,(counts.get(key)||0)+1);}
   const common=[...counts].sort((a,b)=>b[1]-a[1])[0]?.[0];
   if(common){const [w,h]=common.split(':').map(Number);return {w,h};}
   return {w:Math.max(1,Math.floor(g.cols/2)),h:Math.min(2,g.rows)};

@@ -62,6 +62,9 @@ installMethods(FlexButtonEditor, {
     const cfg=this._layoutDraft,items=cfg.buttons,selected=items.find(x=>x.id===this.selectedButton)||items[0],g=grid(cfg.grid);
     this.layoutPresetPanel(panel);
     const honey=cfg.outer_layout==='honeycomb',shapeKey=honey?'honeycomb_shape':'shape',forms=honey?['hexagon','rounded_hexagon','honeycomb_cell']:SHAPES;
+    // Keep the interactive preview above all geometry controls. In particular,
+    // a sticky footer must not cover the pointer target on a narrow phone.
+    if(honey)this.honeycombEditor(panel,items,selected);else this.raster(panel,items,g,'rectangle',selected?.id,id=>{this.selectedButton=id;this.render();});
     this.field(panel,'default_button_shape',honey?effectiveButtonShape(cfg,{}):cfg.shape||'rounded_rectangle',v=>this.layoutEdit(()=>{cfg[shapeKey]=v;}),{options:forms});
     const shapeNote=node('small');shapeNote.textContent=this.t('default_shape_scope_hint');panel.append(shapeNote);
     this.action(panel,'reset_button_shapes',()=>this.layoutEdit(()=>{for(const b of items)b[shapeKey]='inherit';}));
@@ -71,7 +74,6 @@ installMethods(FlexButtonEditor, {
       this.field(panel,'default_honeycomb_size',honeycombSize(cfg),v=>this.layoutEdit(()=>{cfg.honeycomb_size=int(v,100,50,100);}),{type:'number',min:50,max:100});
       if(selected){this.field(panel,'button_honeycomb_size',honeycombSize(cfg,selected),v=>this.layoutEdit(()=>{selected.honeycomb_size=int(v,100,50,100);}),{type:'number',min:50,max:100});this.action(panel,'inherit_button_size',()=>this.layoutEdit(()=>{delete selected.honeycomb_size;}),selected.honeycomb_size==null);}
       const hint=node('small');hint.textContent=this.t('honeycomb_size_hint');panel.append(hint);
-      this.honeycombEditor(panel,items,selected);
     }else{
       const size=defaultButtonSize(cfg),sizeFields=node('div','fb-fields');panel.append(sizeFields);const editSize=(next,id=null,mode='inherit')=>{const changed=sizeLayout(cfg,next,id,mode);if(!changed){this._sizeError=this.t('grid_full');this.render();return;}this._sizeError='';this.layoutEdit(()=>{this._layoutDraft=changed;});};
       this.field(sizeFields,'default_button_width',size.w,v=>editSize({...size,w:v}),{type:'number',min:1,max:g.cols});this.field(sizeFields,'default_button_height',size.h,v=>editSize({...size,h:v}),{type:'number',min:1,max:20});
@@ -79,10 +81,9 @@ installMethods(FlexButtonEditor, {
       if(this._sizeError){const error=node('small','fb-error');error.textContent=this._sizeError;panel.append(error);}
       this.field(panel,'row_aspect_ratio',cfg.row_aspect_ratio||0,v=>this.layoutEdit(()=>{if(v>0)cfg.row_aspect_ratio=v;else delete cfg.row_aspect_ratio;}),{type:'number',min:0,max:10});for(const [key,def,min,max] of (cfg.row_aspect_ratio>0?[['gap',8,0,40]]:[['gap',8,0,40],['row_height',64,24,240]]))this.field(panel,key,cfg[key]??def,v=>this.layoutEdit(()=>{cfg[key]=int(v,def,min,max);}),{type:'number',min,max});
       this.resizeGrid(panel,g,newG=>{if(cfg.default_button_size){const q=resizeRect({x:1,y:1,...defaultButtonSize(cfg)},g,newG);cfg.default_button_size={w:q.w,h:q.h};}cfg.buttons=resizeItems(items,g,newG);for(const q of [...cfg.buttons,...(cfg.templates||[])])if(q.alarms)q.alarms=resizeAlarmPositions(q.alarms,g,newG,'card');if(cfg.alarms)cfg.alarms=resizeAlarmPositions(cfg.alarms,g,newG,'card');cfg.grid=newG;},fn=>this.layoutEdit(fn));
-      this.raster(panel,items,g,'rectangle',selected?.id,id=>{this.selectedButton=id;this.render();});
       if(selected)this.posFields(panel,selected,g,fn=>this.layoutEdit(fn),next=>editSize(next,selected.id,'custom'));
     }
-    const controls=node('div','fb-row fb-layout-commit');panel.append(controls);
+    const controls=node('div','fb-row fb-layout-commit');panel.insertBefore(controls,panel.querySelector('.fb-unified-layout')?.nextSibling||null);
     this.action(controls,'cancel',()=>{this._layoutDraft=null;this._layoutDirty=false;this._sizeError='';this.render();},!this._layoutDirty);
     const apply=this.action(controls,'apply_layout_template',()=>{if(!this._layoutDirty)return;const next=structuredClone(cfg);this._layoutDirty=false;this.change(()=>{this.config=next;});},!this._layoutDirty);apply.classList.add('fb-primary');
     const globalAlarmSection=this.section(root,'global_alarms');this.alarmFields(globalAlarmSection,this.config,outerG,true);

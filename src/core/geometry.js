@@ -26,13 +26,15 @@ function resizeItems(items,oldG,newG){
   return items.map(item=>({...item,position:{...resizeRect(rect(item.position,oldG),oldG,newG),...(item.position?.mode==='auto'?{mode:'auto'}:{})}}));
 }
 // Rounded hexagon uses a sampled quadratic corner, shared by renderer and contour tests.
+const HEX_POINT_CACHE=new Map();
 function hexPoints(rounded=false){
+  if(HEX_POINT_CACHE.has(rounded))return HEX_POINT_CACHE.get(rounded);
   const vertices=[[.25,0],[.75,0],[1,.5],[.75,1],[.25,1],[0,.5]];
-  if(!rounded)return vertices;
+  if(!rounded){HEX_POINT_CACHE.set(false,vertices);return vertices;}
   const points=[];const lerp=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
   for(let i=0;i<vertices.length;i++){const v=vertices[i],p=lerp(v,vertices[(i+5)%6],.15),q=lerp(v,vertices[(i+1)%6],.15);
     for(let j=0;j<=8;j++){const t=j/8;points.push(lerp(lerp(p,v,t),lerp(v,q,t),t));}}
-  return points;
+  HEX_POINT_CACHE.set(true,points);return points;
 }
 function shapeContains(shape,x,y,radius=.12){
   if(x<0||x>1||y<0||y>1)return false;
