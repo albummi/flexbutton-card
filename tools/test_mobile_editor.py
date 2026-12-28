@@ -292,6 +292,29 @@ def main():
             assert page.evaluate("window.editor.config.buttons[0].button_size.width")=="40px"
             assert len(page.evaluate("window.calls"))==0
             ed.locator(".fb-compact-editor").screenshot(path=str(ROOT/"docs/screenshots"/("compact-layout-"+engine+".png")))
+            # Fixed three columns cannot silently become two, even with oversized buttons.
+            page.evaluate("""() => {const e=window.editor;e.scope='outer';e.selectedButton='b0';e.setConfig({layout_preset:'three_columns',button_size:{width:'250px',height:'100px'},gap:8,grid:{cols:3,rows:2},buttons:Array.from({length:6},(_,i)=>({id:'b'+i,name:'B'+i,elements:[]}))});e._opened.add('layout');e.render();window.calls=[];}""")
+            tiles=ed.locator(".fb-layout-preview .tile")
+            a,b,c,d=[tiles.nth(i).bounding_box() for i in range(4)]
+            assert abs(a["y"]-c["y"])<2 and d["y"]>a["y"]+1,(a,b,c,d)
+            assert abs(b["x"]-a["x"]-a["width"]-8)<2,(a,b)
+            ed.get_by_label("Layout-Vorlage").select_option("rectangular")
+            ed.get_by_label("Buttons nebeneinander",exact=True).select_option("2")
+            a,b,c=[tiles.nth(i).bounding_box() for i in range(3)]
+            assert abs(a["y"]-b["y"])<2 and c["y"]>a["y"]+1,(a,b,c)
+            ed.get_by_label("Layout-Vorlage").select_option("honeycomb")
+            ed.get_by_label("Buttons nebeneinander",exact=True).select_option("3")
+            a,b,c,d=[tiles.nth(i).bounding_box() for i in range(4)]
+            assert abs(a["y"]-c["y"])<2 and b["y"]>a["y"]+1,(a,b,c)
+            gap=8
+            assert abs(b["x"]-a["x"]-.75*a["width"]-gap*3**.5/2)<2,(a,b)
+            assert abs(b["y"]-a["y"]-(a["height"]+gap)/2)<2,(a,b)
+            assert abs(d["y"]-a["y"]-a["height"]-gap)<2,(a,d)
+            ed.locator(".fb-compact-editor").screenshot(path=str(ROOT/"docs/screenshots"/("compact-honeycomb-columns-"+engine+".png")))
+            ed.locator(".fb-layout-commit button").last.click()
+            assert page.evaluate("window.editor.config.compact_honeycomb_columns")==3
+            assert page.evaluate("window.editor.config.compact_columns")==2
+            assert len(page.evaluate("window.calls"))==0
             # Verify real CSS geometry, not only configured grid-area strings.
             page.goto(url+"?theme=dark");page.wait_for_function("window.ready")
             card=page.locator("flexbutton-card")

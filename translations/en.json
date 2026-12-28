@@ -379,8 +379,10 @@
   "compact_height": "Height (px or %)",
   "compact_local_width": "Individual width (px or %)",
   "compact_local_height": "Individual height (px or %)",
-  "compact_size_hint": "Blank = automatic. Width and height percentages use the available card width. Circular/square and honeycomb buttons retain their proportions. Layout packs automatically.",
+  "compact_size_hint": "Blank = automatic. Percentages use card width. Fixed column counts take priority: oversized buttons shrink to fit. Honeycomb stays staggered.",
   "invalid_size": "Enter a positive size in px or %, or leave blank.",
   "enable_compact_layout": "Use compact automatic layout",
-  "legacy_grid_settings": "Legacy grid (optional)"
+  "legacy_grid_settings": "Legacy grid (optional)",
+  "buttons_per_row": "Buttons per row",
+  "columns_from_preset": "Set by layout preset"
 }

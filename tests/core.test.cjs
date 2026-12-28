@@ -1,5 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const c=vm.createContext({structuredClone});vm.runInContext(JSON.parse(fs.readFileSync('src/manifest.json','utf8')).core.map(p=>fs.readFileSync(p,'utf8')).join('\n')+'\nObject.assign(globalThis,{grid,rect,layout,resizeRect,lightAppearance,resizeItems,stableId,ensureIds,cellOutside,conditionActive,summaryValue,entitiesFor,activeAlarms,alarmText,resolveButton,starter,outerLayout,matchingStyle,exportObject,importObject,migrateRoomPilot,dialogEntries,alarmPlan,duplicateButton,resolveAction,shapeContains,hexPoints,resizeAlarmPositions,linkTemplate,restoreTemplateBackup,buttonLightIds,powerPlan,compatibleLight,lightTemperatureRange,dialogTree,dialogTreeKey,ownCondition,displayVisible,mainLightIds,centerRect,alarmDependencies,normalizeEditorConfig,vacuumSupports,vacuumStyle,confirmationMode,submenuEntries,submenuState,lightHS,averageHS,lightDialogTypes,newButtonPlacement,newElementPlacement,honeycombSlots,honeycombGeometry,honeycombMove,honeycombShape,outerPreset,standardSlots,freeStandardSlot,areaProposal,ROOM_AREA_ORDER,placeImportedButton,portableTemplate,layoutDraft,layoutPresetName,reorderList,effectiveButtonShape,valueGradient,viewportVisible,honeycombSize,scaledHoneycombBox,defaultButtonSize,inheritsButtonSize,sizeLayout,compactEnabled,sizeValue,compactDimensions,compactGeometry});',c);
+const c=vm.createContext({structuredClone});vm.runInContext(JSON.parse(fs.readFileSync('src/manifest.json','utf8')).core.map(p=>fs.readFileSync(p,'utf8')).join('\n')+'\nObject.assign(globalThis,{grid,rect,layout,resizeRect,lightAppearance,resizeItems,stableId,ensureIds,cellOutside,conditionActive,summaryValue,entitiesFor,activeAlarms,alarmText,resolveButton,starter,outerLayout,matchingStyle,exportObject,importObject,migrateRoomPilot,dialogEntries,alarmPlan,duplicateButton,resolveAction,shapeContains,hexPoints,resizeAlarmPositions,linkTemplate,restoreTemplateBackup,buttonLightIds,powerPlan,compatibleLight,lightTemperatureRange,dialogTree,dialogTreeKey,ownCondition,displayVisible,mainLightIds,centerRect,alarmDependencies,normalizeEditorConfig,vacuumSupports,vacuumStyle,confirmationMode,submenuEntries,submenuState,lightHS,averageHS,lightDialogTypes,newButtonPlacement,newElementPlacement,honeycombSlots,honeycombGeometry,honeycombMove,honeycombShape,outerPreset,standardSlots,freeStandardSlot,areaProposal,ROOM_AREA_ORDER,placeImportedButton,portableTemplate,layoutDraft,layoutPresetName,reorderList,effectiveButtonShape,valueGradient,viewportVisible,honeycombSize,scaledHoneycombBox,defaultButtonSize,inheritsButtonSize,sizeLayout,compactEnabled,sizeValue,compactDimensions,compactGeometry,compactColumnCount});',c);
 const g=c.grid({cols:3,rows:2});const l=c.layout([{id:'fixed',position:{x:2,y:1,w:2,h:1}},{id:'overlap',position:{x:2,y:1}},{id:'auto',position:{mode:'auto'}}],g);assert.equal(l.collisions.length,1);assert.equal(l.positions.get('auto').x,1);assert.equal(l.positions.get('auto').y,1);
 const p=c.resizeRect({x:3,y:3,w:2,h:2},{cols:10,rows:10},{cols:20,rows:20});assert.equal(p.x,5);assert.equal(p.w,4);
 const s=[{state:'on',attributes:{brightness:128,rgb_color:[255,0,0]}},{state:'off',attributes:{}}];assert.equal(c.lightAppearance(s).color,'rgb(255,0,0)');assert.ok(c.lightAppearance(s).opacity<.4);assert.equal(c.lightAppearance(s,{follow_brightness:false}).opacity,1);assert.equal(c.lightAppearance(s,{follow_color:false,color:'blue'}).color,'blue');assert.equal(c.lightAppearance([{state:'unavailable'}]).opacity,1);assert.equal(c.lightAppearance([{state:'off'}]).opacity,.15);
@@ -324,3 +324,38 @@ const hexPacked=c.compactGeometry(honeyCfg,honeyCfg.buttons,320);
 const compactHexes=[...hexPacked.boxes.values()];assert.equal(compactHexes.length,4);for(let i=0;i<compactHexes.length;i++){const a=compactHexes[i];assert.ok(a.left>=0&&a.left+a.width<=320+1e-5);for(let j=i+1;j<compactHexes.length;j++){const b=compactHexes[j],dx=a.left+a.width/2-b.left-b.width/2,dy=a.top+a.height/2-b.top-b.height/2;assert.ok([[0,1],[Math.sqrt(3)/2,.5],[Math.sqrt(3)/2,-.5]].some(([x,y])=>Math.abs(x*dx+y*dy)>=(a.height+b.height)/2+4-1e-5));}}
 assert.equal(c.compactEnabled({button_size:{},layout_preset:'free'}),false);
 console.log('Compact mixed-size rectangle and honeycomb clearance passed');
+
+{
+  const items=Array.from({length:7},(_,i)=>({id:'columns'+i}));
+  const config={buttons:items,button_size:{width:'200px',height:'100px'},gap:8,layout_preset:'three_columns'};
+  for(const width of [180,320,900]){
+    const boxes=[...c.compactGeometry(config,items,width).boxes.values()];
+    assert.equal(boxes[0].top,boxes[2].top);assert.ok(boxes[3].top>boxes[2].top);
+    assert.ok(boxes[2].left+boxes[2].width<=width+1e-5);
+    assert.ok(Math.abs(boxes[1].left-boxes[0].width-8)<1e-5);
+    assert.equal(boxes[6].width,boxes[0].width);
+    const two=[...c.compactGeometry({...config,layout_preset:'two_columns',compact_columns:4},items,width).boxes.values()];
+    assert.equal(two[0].top,two[1].top);assert.ok(two[2].top>two[1].top);
+  }
+  const raster={...config,layout_preset:'rectangular',compact_columns:2,button_size:{width:'30px',height:'30px'}};
+  const b=[...c.compactGeometry(raster,items,320).boxes.values()];assert.equal(b[1].top,0);assert.equal(b[2].top,38);
+  const honey={...config,outer_layout:'honeycomb',layout_preset:'honeycomb',compact_honeycomb_columns:3,honeycomb_gap:4,button_size:{width:'200px'}};
+  const h=[...c.compactGeometry(honey,items,320).boxes.values()];
+  assert.ok(Math.abs(h[1].left-h[0].width*.75-Math.sqrt(3)/2*4)<1e-4);
+  assert.ok(Math.abs(h[1].top-(h[0].height+4)/2)<1e-4);
+  assert.ok(Math.abs(h[3].top-h[0].height-4)<1e-4);
+  assert.ok(Math.abs(h[2].top-h[0].top)<1e-5);
+  assert.equal(h[6].width,h[0].width);
+  for(const width of [180,320,900])for(const cols of [1,2,3,5,20]){
+    const mixed=Array.from({length:20},(_,i)=>({id:'mix'+i,button_size:{width:(35+(i*71)%220)+'px'}}));
+    const cfg={...honey,buttons:mixed,compact_honeycomb_columns:cols};
+    const out=c.compactGeometry(cfg,mixed,width),p=[...out.boxes.values()];assert.equal(p.length,20);
+    for(let i=0;i<p.length;i++){
+      const a=p[i];assert.ok(a.width>0&&a.height>0&&a.left>=-1e-5&&a.left+a.width<=width+1e-5);
+      for(let j=i+1;j<p.length;j++){const b=p[j],dx=a.left+a.width/2-b.left-b.width/2,dy=a.top+a.height/2-b.top-b.height/2;assert.ok([[0,1],[Math.sqrt(3)/2,.5],[Math.sqrt(3)/2,-.5]].some(([x,y])=>Math.abs(x*dx+y*dy)>=(a.height+b.height)/2+out.gap-1e-5),JSON.stringify({width,cols,i,j,a,b}));}
+    }
+  }
+  assert.equal(c.compactColumnCount({...honey,compact_honeycomb_columns:2},320,4),2);
+  assert.equal(c.compactColumnCount({...raster,compact_columns:'auto'},320,4),0);
+}
+console.log('Fixed column precedence, staggered honeycomb and mixed-size clearance passed');

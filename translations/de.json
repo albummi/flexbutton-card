@@ -379,8 +379,10 @@
   "compact_height": "Höhe (px oder %)",
   "compact_local_width": "Individuelle Breite (px oder %)",
   "compact_local_height": "Individuelle Höhe (px oder %)",
-  "compact_size_hint": "Leer = automatisch. Prozentwerte beziehen sich bei Breite und Höhe auf die verfügbare Kartenbreite. Runde/quadratische Buttons und Waben behalten ihre Proportionen. Die Anordnung rückt automatisch zusammen.",
+  "compact_size_hint": "Leer = automatisch. Prozentwerte beziehen sich auf die Kartenbreite. Eine feste Spaltenzahl hat Vorrang: Zu große Buttons werden passend verkleinert. Waben bleiben versetzt.",
   "invalid_size": "Positive Größe in px oder % eingeben, oder leer lassen.",
   "enable_compact_layout": "Kompakte automatische Anordnung verwenden",
-  "legacy_grid_settings": "Bisheriges Raster (optional)"
+  "legacy_grid_settings": "Bisheriges Raster (optional)",
+  "buttons_per_row": "Buttons nebeneinander",
+  "columns_from_preset": "Durch Layout-Vorlage festgelegt"
 }

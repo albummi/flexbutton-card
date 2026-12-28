@@ -2,6 +2,8 @@
 
 ## 0.0.4-dev
 
+- Honor fixed column presets even with oversized buttons; restore buttons-per-row controls for compact grid and honeycomb and preserve staggered honeycomb geometry with compact mixed-size clearance.
+
 - Compact main-button layout with width/height in px or %, automatic sizing, local overrides and fixed gap after resizing; keep legacy grid settings collapsed. Incremental element-level updates and avoid unnecessary reflows.
 
 - Separate layout, inherited shape and size; show global shape and size in the transactional preview, support mixed rectangular shapes and independent honeycomb form/size overrides. Skip state rendering of unaffected buttons and hidden inner editor panels.
