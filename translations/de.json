@@ -384,5 +384,10 @@
   "enable_compact_layout": "Kompakte automatische Anordnung verwenden",
   "legacy_grid_settings": "Bisheriges Raster (optional)",
   "buttons_per_row": "Buttons nebeneinander",
-  "columns_from_preset": "Durch Layout-Vorlage festgelegt"
+  "columns_from_preset": "Durch Layout-Vorlage festgelegt",
+  "honeycomb_big_center": "Honeycomb Big Center",
+  "manual_placement_hint": "Ziehe Buttons frei an die gewünschte Stelle. Überlappungen sind möglich; Pfeiltasten verschieben pixelgenau, mit Shift in 10-px-Schritten. Automatische Positionen lassen sich wiederherstellen.",
+  "reset_manual_positions": "Automatische Positionen wiederherstellen",
+  "set_big_center": "Als große Mitte verwenden",
+  "inner_grid_settings": "Innenraster – erweiterte Einstellungen"
 }

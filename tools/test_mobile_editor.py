@@ -19,7 +19,7 @@ def main():
             page.screenshot(path=str(ROOT/"docs/screenshots"/("mobile-editor-"+engine+".png")))
             preset.select_option("room")
             ed.get_by_role("button",name="Button hinzufügen",exact=True).click()
-            assert ed.locator(".fb-tabs button").count()==3
+            assert ed.locator(".fb-tabs button").count()==2
             assert ed.get_by_role("button",name="← Alle Buttons",exact=True).is_visible()
             assert not ed.locator(".fb-button-manager").count()
             before=page.evaluate("window.editor.config.buttons.length")
@@ -314,6 +314,30 @@ def main():
             ed.locator(".fb-layout-commit button").last.click()
             assert page.evaluate("window.editor.config.compact_honeycomb_columns")==3
             assert page.evaluate("window.editor.config.compact_columns")==2
+            assert len(page.evaluate("window.calls"))==0
+            # Big center, mosaic and manually overlapping fractional positions.
+            page.evaluate("""() => {const e=window.editor;e.scope='outer';e.selectedButton='b0';e.setConfig({layout_preset:'rectangular',button_size:{width:'100px',height:'80px'},grid:{cols:4,rows:2},buttons:Array.from({length:8},(_,i)=>({id:'b'+i,name:'B'+i,elements:[]}))});e._opened.add('layout');e.render();window.calls=[];}""")
+            ed.get_by_label("Layout-Vorlage").select_option("mosaic")
+            tiles=ed.locator(".fb-layout-preview .tile")
+            a,b=[tiles.nth(i).bounding_box() for i in range(2)]
+            assert a["width"]>b["width"]*1.8,(a,b)
+            ed.get_by_label("Layout-Vorlage").select_option("honeycomb_big_center")
+            a,b,c=[tiles.nth(i).bounding_box() for i in (0,1,7)]
+            assert a["width"]>b["width"]>c["width"],(a,b,c)
+            assert ed.get_by_label("Layout-Vorlage").input_value()=="honeycomb_big_center"
+            ed.locator(".fb-compact-editor").screenshot(path=str(ROOT/"docs/screenshots"/("big-center-"+engine+".png")))
+            ed.get_by_label("Layout-Vorlage").select_option("honeycomb")
+            target=ed.locator('.fb-compact-box[data-button-id="b1"]')
+            target.press("Shift+ArrowDown")
+            assert page.evaluate("window.editor._layoutDraft.buttons[1].honeycomb_free_position.y")>0
+            assert page.evaluate("window.editor._layoutDraft.buttons[1].id")=="b1"
+            ed.get_by_label("Layout-Vorlage").select_option("free")
+            target=ed.locator('.fb-compact-box[data-button-id="b1"]')
+            target.press("Shift+ArrowDown")
+            assert page.evaluate("window.editor._layoutDraft.buttons[1].free_position.y")>0
+            assert page.evaluate("window.editor._layoutDraft.buttons[1].id")=="b1"
+            ed.locator(".fb-layout-commit button").last.click()
+            assert page.evaluate("window.editor.config.free_canvas")
             assert len(page.evaluate("window.calls"))==0
             # Verify real CSS geometry, not only configured grid-area strings.
             page.goto(url+"?theme=dark");page.wait_for_function("window.ready")

@@ -1,5 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const c=vm.createContext({structuredClone});vm.runInContext(JSON.parse(fs.readFileSync('src/manifest.json','utf8')).core.map(p=>fs.readFileSync(p,'utf8')).join('\n')+'\nObject.assign(globalThis,{grid,rect,layout,resizeRect,lightAppearance,resizeItems,stableId,ensureIds,cellOutside,conditionActive,summaryValue,entitiesFor,activeAlarms,alarmText,resolveButton,starter,outerLayout,matchingStyle,exportObject,importObject,migrateRoomPilot,dialogEntries,alarmPlan,duplicateButton,resolveAction,shapeContains,hexPoints,resizeAlarmPositions,linkTemplate,restoreTemplateBackup,buttonLightIds,powerPlan,compatibleLight,lightTemperatureRange,dialogTree,dialogTreeKey,ownCondition,displayVisible,mainLightIds,centerRect,alarmDependencies,normalizeEditorConfig,vacuumSupports,vacuumStyle,confirmationMode,submenuEntries,submenuState,lightHS,averageHS,lightDialogTypes,newButtonPlacement,newElementPlacement,honeycombSlots,honeycombGeometry,honeycombMove,honeycombShape,outerPreset,standardSlots,freeStandardSlot,areaProposal,ROOM_AREA_ORDER,placeImportedButton,portableTemplate,layoutDraft,layoutPresetName,reorderList,effectiveButtonShape,valueGradient,viewportVisible,honeycombSize,scaledHoneycombBox,defaultButtonSize,inheritsButtonSize,sizeLayout,compactEnabled,sizeValue,compactDimensions,compactGeometry,compactColumnCount});',c);
+const c=vm.createContext({structuredClone});vm.runInContext(JSON.parse(fs.readFileSync('src/manifest.json','utf8')).core.map(p=>fs.readFileSync(p,'utf8')).join('\n')+'\nObject.assign(globalThis,{grid,rect,layout,resizeRect,lightAppearance,resizeItems,stableId,ensureIds,cellOutside,conditionActive,summaryValue,entitiesFor,activeAlarms,alarmText,resolveButton,starter,outerLayout,matchingStyle,exportObject,importObject,migrateRoomPilot,dialogEntries,alarmPlan,duplicateButton,resolveAction,shapeContains,hexPoints,resizeAlarmPositions,linkTemplate,restoreTemplateBackup,buttonLightIds,powerPlan,compatibleLight,lightTemperatureRange,dialogTree,dialogTreeKey,ownCondition,displayVisible,mainLightIds,centerRect,alarmDependencies,normalizeEditorConfig,vacuumSupports,vacuumStyle,confirmationMode,submenuEntries,submenuState,lightHS,averageHS,lightDialogTypes,newButtonPlacement,newElementPlacement,honeycombSlots,honeycombGeometry,honeycombMove,honeycombShape,outerPreset,standardSlots,freeStandardSlot,areaProposal,ROOM_AREA_ORDER,placeImportedButton,portableTemplate,layoutDraft,layoutPresetName,reorderList,effectiveButtonShape,valueGradient,viewportVisible,honeycombSize,scaledHoneycombBox,defaultButtonSize,inheritsButtonSize,sizeLayout,compactEnabled,sizeValue,compactDimensions,compactGeometry,compactColumnCount,manualPositionKey,centerHoneycomb});',c);
 const g=c.grid({cols:3,rows:2});const l=c.layout([{id:'fixed',position:{x:2,y:1,w:2,h:1}},{id:'overlap',position:{x:2,y:1}},{id:'auto',position:{mode:'auto'}}],g);assert.equal(l.collisions.length,1);assert.equal(l.positions.get('auto').x,1);assert.equal(l.positions.get('auto').y,1);
 const p=c.resizeRect({x:3,y:3,w:2,h:2},{cols:10,rows:10},{cols:20,rows:20});assert.equal(p.x,5);assert.equal(p.w,4);
 const s=[{state:'on',attributes:{brightness:128,rgb_color:[255,0,0]}},{state:'off',attributes:{}}];assert.equal(c.lightAppearance(s).color,'rgb(255,0,0)');assert.ok(c.lightAppearance(s).opacity<.4);assert.equal(c.lightAppearance(s,{follow_brightness:false}).opacity,1);assert.equal(c.lightAppearance(s,{follow_color:false,color:'blue'}).color,'blue');assert.equal(c.lightAppearance([{state:'unavailable'}]).opacity,1);assert.equal(c.lightAppearance([{state:'off'}]).opacity,.15);
@@ -359,3 +359,35 @@ console.log('Compact mixed-size rectangle and honeycomb clearance passed');
   assert.equal(c.compactColumnCount({...raster,compact_columns:'auto'},320,4),0);
 }
 console.log('Fixed column precedence, staggered honeycomb and mixed-size clearance passed');
+
+{
+  const items=Array.from({length:20},(_,i)=>({id:'c'+i}));
+  const cfg={layout_preset:'honeycomb_big_center',outer_layout:'honeycomb',button_size:{width:'200px'},buttons:items,gap:2};
+  for(const width of [180,320,900])for(const count of [1,7,13,20]){
+    const p=[...c.compactGeometry({...cfg,buttons:items.slice(0,count)},items.slice(0,count),width).boxes.values()];
+    assert.equal(p.length,count);
+    assert.ok(Math.abs(p[0].left+p[0].width/2-width/2)<1e-5);
+    if(count>1)assert.ok(p[0].width>p[1].width);
+    if(count>7)assert.ok(p[1].width>p[7].width);
+    for(let i=0;i<p.length;i++){
+      const a=p[i];assert.ok(a.left>=-1e-5&&a.left+a.width<=width+1e-5&&a.top>=-1e-5&&a.width>0);
+      for(let j=i+1;j<p.length;j++){
+        const b=p[j],dx=a.left+a.width/2-b.left-b.width/2,dy=a.top+a.height/2-b.top-b.height/2;
+        assert.ok([[0,1],[Math.sqrt(3)/2,.5],[Math.sqrt(3)/2,-.5]].some(([x,y])=>Math.abs(x*dx+y*dy)>=(a.height+b.height)/2+2-1e-5),JSON.stringify({width,count,i,j,a,b}));
+      }
+    }
+  }
+  assert.equal(c.layoutPresetName(c.layoutDraft(cfg,'honeycomb_big_center')),'honeycomb_big_center');
+  const mosaic={...cfg,outer_layout:'rectangular',layout_preset:'mosaic',compact_columns:2,button_size:{width:'150px',height:'70px'}};
+  const m=c.compactGeometry(mosaic,items,320);assert.ok(m.boxes.get('c0').width>m.boxes.get('c1').width*1.9);assert.ok(m.boxes.get('c0').height>m.boxes.get('c1').height*1.9);
+  assert.ok(m.boxes.get('c5').width>m.boxes.get('c6').width*1.9);
+  const free={...mosaic,layout_preset:'free',free_canvas:true,button_size:{width:'80px',height:'60px'},buttons:[{id:'a',free_position:{x:0,y:0}},{id:'b',free_position:{x:.2,y:.09375}}]};
+  assert.ok(c.compactEnabled(free));const g=c.compactGeometry(free,free.buttons,320);assert.equal(g.boxes.get('b').left,64);assert.equal(g.boxes.get('b').top,30);assert.ok(g.boxes.get('b').left<g.boxes.get('a').width);
+  assert.equal(c.compactGeometry(free,free.buttons,640).boxes.get('b').top,60);
+  const honey={...cfg,layout_preset:'honeycomb',buttons:[{id:'a'},{id:'b',honeycomb_free_position:{x:.2,y:.5}}]};
+  assert.equal(c.compactGeometry(honey,honey.buttons,320).boxes.get('b').top,160);
+  assert.equal(c.compactGeometry({...honey,outer_layout:'rectangular',layout_preset:'rectangular'},honey.buttons,320).gap,2);
+  assert.equal(c.compactGeometry({button_size:{},buttons:[]},[],320).gap,2);
+  assert.equal(c.manualPositionKey({...free,layout_preset:'mosaic'}),null);
+}
+console.log('Big center rings, mosaic, fractional manual placement, overlap and default gap passed');

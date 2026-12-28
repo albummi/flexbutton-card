@@ -384,5 +384,10 @@
   "enable_compact_layout": "Usa layout compatto automatico",
   "legacy_grid_settings": "Griglia precedente (opzionale)",
   "buttons_per_row": "Pulsanti per riga",
-  "columns_from_preset": "Definito dal modello"
+  "columns_from_preset": "Definito dal modello",
+  "honeycomb_big_center": "Nido d'ape con centro grande",
+  "manual_placement_hint": "Trascina liberamente i pulsanti. Sono ammesse sovrapposizioni. Le frecce spostano di un pixel, con Shift di dieci. Puoi ripristinare le posizioni automatiche.",
+  "reset_manual_positions": "Ripristina posizioni automatiche",
+  "set_big_center": "Usa come centro grande",
+  "inner_grid_settings": "Griglia interna – impostazioni avanzate"
 }
