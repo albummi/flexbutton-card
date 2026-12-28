@@ -315,12 +315,12 @@ console.log('Inherited size, nonoverlapping resize and new button defaults passe
 
 assert.equal(c.sizeValue('120'),'120px');assert.equal(c.sizeValue('25%'),'25%');assert.equal(c.sizeValue(''),'');assert.equal(c.sizeValue('-2px'),null);assert.equal(c.sizeValue('200%'),null);
 const compactCfg={button_size:{width:'100px',height:'70px'},gap:8,buttons:[{id:'one'},{id:'two',button_size:{width:'60px'}},{id:'three'}]};
-const packed=c.compactGeometry(compactCfg,compactCfg.buttons,320);
-assert.equal(packed.boxes.get('two').left,108);assert.equal(packed.boxes.get('three').left,176);
-assert.equal(packed.height,70);
-const circle=c.compactDimensions({...compactCfg,shape:'circle'},compactCfg.buttons[0],320,8);assert.equal(circle.width,circle.height);
+const compactPacked=c.compactGeometry(compactCfg,compactCfg.buttons,320);
+assert.equal(compactPacked.boxes.get('two').left,108);assert.equal(compactPacked.boxes.get('three').left,176);
+assert.equal(compactPacked.height,70);
+const compactCircle=c.compactDimensions({...compactCfg,shape:'circle'},compactCfg.buttons[0],320,8);assert.equal(compactCircle.width,compactCircle.height);
 const honeyCfg={...compactCfg,outer_layout:'honeycomb',honeycomb_gap:4,button_size:{width:'90px'},buttons:[{id:'a'},{id:'b',button_size:{width:'60px'}},{id:'c'},{id:'d'}]};
 const hexPacked=c.compactGeometry(honeyCfg,honeyCfg.buttons,320);
-const hexes=[...hexPacked.boxes.values()];assert.equal(hexes.length,4);for(let i=0;i<hexes.length;i++){const a=hexes[i];assert.ok(a.left>=0&&a.left+a.width<=320+1e-5);for(let j=i+1;j<hexes.length;j++){const b=hexes[j],dx=a.left+a.width/2-b.left-b.width/2,dy=a.top+a.height/2-b.top-b.height/2;assert.ok([[0,1],[Math.sqrt(3)/2,.5],[Math.sqrt(3)/2,-.5]].some(([x,y])=>Math.abs(x*dx+y*dy)>=(a.height+b.height)/2+4-1e-5));}}
+const compactHexes=[...hexPacked.boxes.values()];assert.equal(compactHexes.length,4);for(let i=0;i<compactHexes.length;i++){const a=compactHexes[i];assert.ok(a.left>=0&&a.left+a.width<=320+1e-5);for(let j=i+1;j<compactHexes.length;j++){const b=compactHexes[j],dx=a.left+a.width/2-b.left-b.width/2,dy=a.top+a.height/2-b.top-b.height/2;assert.ok([[0,1],[Math.sqrt(3)/2,.5],[Math.sqrt(3)/2,-.5]].some(([x,y])=>Math.abs(x*dx+y*dy)>=(a.height+b.height)/2+4-1e-5));}}
 assert.equal(c.compactEnabled({button_size:{},layout_preset:'free'}),false);
 console.log('Compact mixed-size rectangle and honeycomb clearance passed');
