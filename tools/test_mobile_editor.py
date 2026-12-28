@@ -279,6 +279,19 @@ def main():
             assert page.evaluate("window.editor.config.honeycomb_shape")=="rounded_hexagon"
             assert page.evaluate("window.editor.config.buttons[1].shape")=="circle"
             assert len(page.evaluate("window.calls"))==0
+            page.evaluate("""() => {const e=window.editor;e.scope='outer';e.selectedButton='a';e.setConfig({button_size:{width:'80px',height:'60px'},gap:8,grid:{cols:4,rows:2},buttons:[{id:'a',name:'A',elements:[]},{id:'b',name:'B',elements:[]},{id:'c',name:'C',elements:[]}]});e._opened.add('layout');e.render();window.calls=[];}""")
+            assert ed.locator(".fb-compact-box").count()==3
+            assert not ed.locator('details[data-section="legacy_grid_settings"]').count()
+            width=ed.get_by_label("Individuelle Breite (px oder %)",exact=True)
+            width.fill("40px");width.press("Tab")
+            assert page.evaluate("window.editor.config.buttons[0].button_size??null")==None
+            assert page.evaluate("window.editor._layoutDraft.buttons[0].button_size.width")=="40px"
+            a,b=[ed.locator(".fb-layout-preview .tile").nth(i).bounding_box() for i in range(2)]
+            assert abs(b["x"]-a["x"]-a["width"]-8)<2,(a,b)
+            ed.locator(".fb-layout-commit button").last.click()
+            assert page.evaluate("window.editor.config.buttons[0].button_size.width")=="40px"
+            assert len(page.evaluate("window.calls"))==0
+            ed.locator(".fb-compact-editor").screenshot(path=str(ROOT/"docs/screenshots"/("compact-layout-"+engine+".png")))
             # Verify real CSS geometry, not only configured grid-area strings.
             page.goto(url+"?theme=dark");page.wait_for_function("window.ready")
             card=page.locator("flexbutton-card")
@@ -323,19 +336,6 @@ def main():
             a,b,c=[card.locator(".tile").nth(i).bounding_box() for i in range(3)]
             assert abs(b["x"]-a["x"]-a["width"]-8)<2,(a,b)
             assert abs(c["x"]-b["x"]-b["width"]-8)<2,(b,c)
-            page.evaluate("""() => {const e=window.editor;e.scope='outer';e.selectedButton='a';e.setConfig({button_size:{width:'80px',height:'60px'},gap:8,grid:{cols:4,rows:2},buttons:[{id:'a',name:'A',elements:[]},{id:'b',name:'B',elements:[]},{id:'c',name:'C',elements:[]}]});e._opened.add('layout');e.render();window.calls=[];}""")
-            assert ed.locator(".fb-compact-box").count()==3
-            assert not ed.locator('details[data-section="legacy_grid_settings"]').count()
-            width=ed.get_by_label("Individuelle Breite (px oder %)",exact=True)
-            width.fill("40px");width.press("Tab")
-            assert page.evaluate("window.editor.config.buttons[0].button_size??null")==None
-            assert page.evaluate("window.editor._layoutDraft.buttons[0].button_size.width")=="40px"
-            a,b=[ed.locator(".fb-layout-preview .tile").nth(i).bounding_box() for i in range(2)]
-            assert abs(b["x"]-a["x"]-a["width"]-8)<2,(a,b)
-            ed.locator(".fb-layout-commit button").last.click()
-            assert page.evaluate("window.editor.config.buttons[0].button_size.width")=="40px"
-            assert len(page.evaluate("window.calls"))==0
-            ed.locator(".fb-compact-editor").screenshot(path=str(ROOT/"docs/screenshots"/("compact-layout-"+engine+".png")))
             # Transparent host and grid must not paint the clipped corner areas.
             for shape in ("hexagon","rounded_hexagon","circle","oval","honeycomb_cell"):
                 result=card.evaluate("""(n,shape)=>{
