@@ -2,6 +2,8 @@
 
 ## 0.0.4-dev
 
+- Preview main layout presets before applying, remember the selected preset, remove duplicate layout and entity/area settings, and replace list arrows with accessible reorder handles and inline element editing.
+
 - Match RoomPilot automatic light group preference, honor exclusions before choosing groups, and retain all explicitly selected power targets.
 
 - Keep rectangular grid dimensions unchanged when creating, duplicating or importing buttons in honeycomb mode; reject failed duplication without changing history.

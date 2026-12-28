@@ -230,3 +230,9 @@ Verbindliches Veröffentlichungspaket analog RoomPilot: englische README mit Ins
 - Start empty without choosing a proposal. Optional Suggest from area adds only detected device types, preserving existing elements. Follow RoomPilot header (name/power) and FLOW order; climate devices are additionally shown after temperature. No device actions during configuration.
 
 - Approved follow-up: regular honeycomb cell is a separate shape, with fixed regular hexagonal aspect ratio. All nine shapes use the entire practical surface, including center and contour-adjacent positions. Curved shapes use six continuous bands of 2–4–4–4–4–2 slots, rectangular shapes five bands of four. The main icon is an independent background; no area is reserved for it. Twenty standard positions are suggestions, not a restriction; keep manual free placement and the 50-element limit. Existing manual coordinates remain unchanged.
+
+## Approved editor simplification
+
+- Split implementation into purpose-based source modules, retaining a reproducible single-file HACS bundle. Preserve YAML and public custom elements.
+- Selecting a main layout template previews it without emitting a config change. Apply commits, Cancel discards, and the selected applied template survives render/reopen. One layout selector only. Clearly distinguish default shape from per-button override; honeycomb-compatible shape selection only while in honeycomb mode.
+- One main area selector; an element can explicitly choose a different area as an automatic source, otherwise inherits. Consolidate single/multiple entity inputs using existing runtime precedence; retain distinct main icon/background/action semantics. One main-icon position control next to preview. Replace up/down list buttons with touch/pointer reorder handle, keyboard alternative, element delete X and inline expandable settings. Ordering affects auto placement, not fixed geometry.
