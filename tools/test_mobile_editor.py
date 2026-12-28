@@ -425,6 +425,18 @@ def main():
             assert ed.locator(".fb-preview .item").first.is_visible()
             assert not ed.locator(".fb-alarm-box").count()
             assert len(page.evaluate("window.calls"))==0
+            # Convert an existing full button to a lower half cell and back.
+            page.evaluate("""() => {const e=window.editor;e.scope='outer';e.selectedButton='b4';e.setConfig({layout_preset:'honeycomb',outer_layout:'honeycomb',compact_honeycomb_columns:4,half_honeycomb_enabled:true,button_size:{width:'80px'},gap:2,grid:{cols:4,rows:4},buttons:Array.from({length:5},(_,i)=>({id:'b'+i,name:'B'+i,elements:[{id:'label',type:'text',text:'Keep'}]}))});e._opened.add('layout');e.render();window.calls=[];}""")
+            kind=ed.get_by_label("Wabenart – voll oder halbe Randwabe",exact=True)
+            kind.select_option("bottom:0")
+            assert page.evaluate("window.editor._layoutDraft.buttons[4].half_slot")=="bottom:0"
+            half=ed.locator(".fb-layout-preview .tile[data-half='bottom']").bounding_box()
+            full=ed.locator(".fb-layout-preview .tile").first.bounding_box()
+            assert abs(half["height"]-full["height"]/2)<1,(half,full)
+            assert abs(half["y"]-full["y"]-full["height"]-2)<1,(half,full)
+            kind.select_option("full")
+            assert page.evaluate("window.editor._layoutDraft.buttons[4].half_slot==null&&window.editor._layoutDraft.buttons[4].elements[0].text==='Keep'")
+            assert len(page.evaluate("window.calls"))==0
             # Verify real CSS geometry, not only configured grid-area strings.
             page.goto(url+"?theme=dark");page.wait_for_function("window.ready")
             card=page.locator("flexbutton-card")
