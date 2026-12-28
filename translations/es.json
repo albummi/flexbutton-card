@@ -344,8 +344,8 @@
   "honeycomb_cell": "Celda de panal regular",
   "default_button_shape": "Forma predeterminada de botones",
   "button_shape": "Forma de este botón",
-  "button_shape_hint": "Sin selección propia se hereda la plantilla vinculada o la forma predeterminada.",
-  "honeycomb_shape_hint": "El panal admite formas hexagonales. Las demás formas se conservan para la cuadrícula.",
+  "button_shape_hint": "La forma predeterminada hereda la tarjeta. La forma propia solo afecta a este botón.",
+  "honeycomb_shape_hint": "La forma del panal es independiente de la cuadrícula. Se hereda la forma del panal de la tarjeta.",
   "auto_other_area": "Automático (otra área)",
   "no_area": "Sin área",
   "layout_preview_pending": "Borrador: aplica para guardar posiciones, tamaños y diseño.",
@@ -363,5 +363,15 @@
   "icon_size": "Tamaño del icono (px)",
   "row_aspect_ratio": "Relación de aspecto de fila (0 = altura fija)",
   "custom_event_data": "Datos de evento personalizado (JSON)",
-  "layout_discard_confirm": "¿Descartar cambios de diseño no aplicados?"
+  "layout_discard_confirm": "¿Descartar cambios de diseño no aplicados?",
+  "default_shape_scope_hint": "La forma predeterminada se aplica a botones sin forma propia. Cambia la forma individual en Diseño.",
+  "reset_button_shapes": "Restablecer todas las formas",
+  "inherit_button_size": "Usar tamaño predeterminado",
+  "default_honeycomb_size": "Tamaño predeterminado del panal (%)",
+  "button_honeycomb_size": "Tamaño de celda seleccionada (%)",
+  "honeycomb_size_hint": "Escala entre 50 y 100 % dentro de la celda. Reduce columnas para celdas mayores. Arrastra el asa para cambiar una celda.",
+  "main_size_layout_hint": "Cambia el tamaño en el diseño principal con el asa o los campos.",
+  "default_button_width": "Anchura predeterminada (celdas)",
+  "default_button_height": "Altura predeterminada (celdas)",
+  "selected_button_size": "Tamaño del botón seleccionado"
 }

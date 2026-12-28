@@ -344,8 +344,8 @@
   "honeycomb_cell": "Wabe",
   "default_button_shape": "Standardform der Hauptbuttons",
   "button_shape": "Form dieses Hauptbuttons",
-  "button_shape_hint": "Nur dieser Button: Ohne eigene Form gilt die verknüpfte Vorlage bzw. die Standardform der Karte.",
-  "honeycomb_shape_hint": "Im Wabenlayout stehen nur passende Sechseckformen zur Verfügung. Andere gespeicherte Formen bleiben für das Raster erhalten.",
+  "button_shape_hint": "Standard übernimmt die Form der Karte. Eine eigene Form gilt nur für diesen Hauptbutton.",
+  "honeycomb_shape_hint": "Die Wabenform wird separat vom Rechteckraster gespeichert. Standard übernimmt die Wabenform der Karte.",
   "auto_other_area": "Automatisch (anderer Bereich)",
   "no_area": "Kein Bereich",
   "layout_preview_pending": "Entwurf – Verschieben, Größe und Layout werden erst mit Anwenden gespeichert.",
@@ -363,5 +363,15 @@
   "icon_size": "Icon-Größe (px)",
   "row_aspect_ratio": "Zeilen-Seitenverhältnis (Breite / Höhe, 0 = feste Höhe)",
   "custom_event_data": "Custom-Event-Daten (JSON)",
-  "layout_discard_confirm": "Nicht angewendete Layoutänderungen verwerfen?"
+  "layout_discard_confirm": "Nicht angewendete Layoutänderungen verwerfen?",
+  "default_shape_scope_hint": "Die Standardform gilt für Hauptbuttons ohne eigene Form. Individuelle Formen stellst du im jeweiligen Button unter Design ein.",
+  "reset_button_shapes": "Alle Buttons auf Standardform zurücksetzen",
+  "inherit_button_size": "Standardgröße übernehmen",
+  "default_honeycomb_size": "Standardgröße der Waben (%)",
+  "button_honeycomb_size": "Größe ausgewählte Wabe (%)",
+  "honeycomb_size_hint": "Waben können innerhalb ihres Platzes von 50 bis 100 % skaliert werden. Weniger Wabenspalten ergeben größere Plätze. Am Griff ziehen, um eine Wabe zu skalieren.",
+  "main_size_layout_hint": "Die Größe dieses Buttons änderst du im Hauptbutton-Layout am Ziehgriff oder in den Größenfeldern.",
+  "default_button_width": "Standardbreite (Rasterzellen)",
+  "default_button_height": "Standardhöhe (Rasterzellen)",
+  "selected_button_size": "Größe ausgewählter Button"
 }

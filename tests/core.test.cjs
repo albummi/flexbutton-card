@@ -1,5 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const c=vm.createContext({structuredClone});vm.runInContext(JSON.parse(fs.readFileSync('src/manifest.json','utf8')).core.map(p=>fs.readFileSync(p,'utf8')).join('\n')+'\nObject.assign(globalThis,{grid,rect,layout,resizeRect,lightAppearance,resizeItems,stableId,ensureIds,cellOutside,conditionActive,summaryValue,entitiesFor,activeAlarms,alarmText,resolveButton,starter,outerLayout,matchingStyle,exportObject,importObject,migrateRoomPilot,dialogEntries,alarmPlan,duplicateButton,resolveAction,shapeContains,hexPoints,resizeAlarmPositions,linkTemplate,restoreTemplateBackup,buttonLightIds,powerPlan,compatibleLight,lightTemperatureRange,dialogTree,dialogTreeKey,ownCondition,displayVisible,mainLightIds,centerRect,alarmDependencies,normalizeEditorConfig,vacuumSupports,vacuumStyle,confirmationMode,submenuEntries,submenuState,lightHS,averageHS,lightDialogTypes,newButtonPlacement,newElementPlacement,honeycombSlots,honeycombGeometry,honeycombMove,honeycombShape,outerPreset,standardSlots,freeStandardSlot,areaProposal,ROOM_AREA_ORDER,placeImportedButton,portableTemplate,layoutDraft,layoutPresetName,reorderList,effectiveButtonShape,valueGradient,viewportVisible});',c);
+const c=vm.createContext({structuredClone});vm.runInContext(JSON.parse(fs.readFileSync('src/manifest.json','utf8')).core.map(p=>fs.readFileSync(p,'utf8')).join('\n')+'\nObject.assign(globalThis,{grid,rect,layout,resizeRect,lightAppearance,resizeItems,stableId,ensureIds,cellOutside,conditionActive,summaryValue,entitiesFor,activeAlarms,alarmText,resolveButton,starter,outerLayout,matchingStyle,exportObject,importObject,migrateRoomPilot,dialogEntries,alarmPlan,duplicateButton,resolveAction,shapeContains,hexPoints,resizeAlarmPositions,linkTemplate,restoreTemplateBackup,buttonLightIds,powerPlan,compatibleLight,lightTemperatureRange,dialogTree,dialogTreeKey,ownCondition,displayVisible,mainLightIds,centerRect,alarmDependencies,normalizeEditorConfig,vacuumSupports,vacuumStyle,confirmationMode,submenuEntries,submenuState,lightHS,averageHS,lightDialogTypes,newButtonPlacement,newElementPlacement,honeycombSlots,honeycombGeometry,honeycombMove,honeycombShape,outerPreset,standardSlots,freeStandardSlot,areaProposal,ROOM_AREA_ORDER,placeImportedButton,portableTemplate,layoutDraft,layoutPresetName,reorderList,effectiveButtonShape,valueGradient,viewportVisible,honeycombSize,scaledHoneycombBox,defaultButtonSize,inheritsButtonSize,sizeLayout});',c);
 const g=c.grid({cols:3,rows:2});const l=c.layout([{id:'fixed',position:{x:2,y:1,w:2,h:1}},{id:'overlap',position:{x:2,y:1}},{id:'auto',position:{mode:'auto'}}],g);assert.equal(l.collisions.length,1);assert.equal(l.positions.get('auto').x,1);assert.equal(l.positions.get('auto').y,1);
 const p=c.resizeRect({x:3,y:3,w:2,h:2},{cols:10,rows:10},{cols:20,rows:20});assert.equal(p.x,5);assert.equal(p.w,4);
 const s=[{state:'on',attributes:{brightness:128,rgb_color:[255,0,0]}},{state:'off',attributes:{}}];assert.equal(c.lightAppearance(s).color,'rgb(255,0,0)');assert.ok(c.lightAppearance(s).opacity<.4);assert.equal(c.lightAppearance(s,{follow_brightness:false}).opacity,1);assert.equal(c.lightAppearance(s,{follow_color:false,color:'blue'}).color,'blue');assert.equal(c.lightAppearance([{state:'unavailable'}]).opacity,1);assert.equal(c.lightAppearance([{state:'off'}]).opacity,.15);
@@ -279,7 +279,7 @@ assert.equal(c.reorderList(orderItems,0,1),true);assert.equal(orderItems[1].posi
 console.log('Transactional layout preview, preset persistence and stable reorder passed');
 
 assert.equal(c.effectiveButtonShape({outer_layout:'honeycomb',shape:'hexagon',honeycomb_shape:'rounded_hexagon'},{}),'rounded_hexagon');
-assert.equal(c.effectiveButtonShape({outer_layout:'honeycomb',shape:'hexagon',honeycomb_shape:'rounded_hexagon'},{shape:'honeycomb_cell'}),'honeycomb_cell');
+assert.equal(c.effectiveButtonShape({outer_layout:'honeycomb',shape:'hexagon',honeycomb_shape:'rounded_hexagon'},{honeycomb_shape:'honeycomb_cell'}),'honeycomb_cell');
 assert.equal(c.effectiveButtonShape({outer_layout:'rectangular',shape:'oval'},{shape:'circle'}),'circle');
 assert.equal(c.effectiveButtonShape({outer_layout:'honeycomb',shape:'rounded_hexagon'},{}),'rounded_hexagon');
 console.log('Effective shape default and override precedence passed');
@@ -294,3 +294,21 @@ assert.equal(c.valueGradient(gradientSample(27.5),colorCfg),'rgb(128,179,128)');
 assert.equal(c.valueGradient(gradientSample(40),colorCfg),'#ff6600');
 assert.equal(c.valueGradient([],colorCfg),'');
 console.log('Viewport thresholds and numeric gradient passed');
+
+assert.equal(c.effectiveButtonShape({shape:'circle'},{shape:'square'}),'square');
+assert.equal(c.effectiveButtonShape({shape:'circle'},{shape:'inherit'}),'circle');
+assert.equal(c.effectiveButtonShape({outer_layout:'honeycomb',honeycomb_shape:'rounded_hexagon'},{shape:'hexagon'}),'rounded_hexagon');
+assert.equal(c.effectiveButtonShape({outer_layout:'honeycomb',honeycomb_shape:'rounded_hexagon'},{honeycomb_shape:'hexagon'}),'hexagon');
+assert.equal(c.effectiveButtonShape({outer_layout:'honeycomb'},{shape:'hexagon'}),'hexagon');
+assert.equal(c.honeycombSize({honeycomb_size:80},{honeycomb_size:100}),100);
+const scaled=c.scaledHoneycombBox({left:0,top:0,width:100,height:80},80);assert.equal(scaled.left,10);assert.equal(scaled.width,80);
+console.log('Independent shapes and honeycomb scaling passed');
+
+const sizes={grid:{cols:4,rows:2},buttons:[{id:'a',position:{x:1,y:1,w:2,h:1}},{id:'b',position:{x:3,y:1,w:2,h:1}},{id:'c',size_mode:'custom',position:{x:1,y:2,w:1,h:1}}]};
+const beforeSizes=JSON.stringify(sizes),larger=c.sizeLayout(sizes,{w:2,h:2});
+assert.ok(larger);assert.equal(JSON.stringify(sizes),beforeSizes);assert.equal(larger.buttons[0].position.h,2);assert.equal(larger.buttons[1].size_mode,'inherit');assert.equal(larger.buttons[2].position.w,1);assert.equal(larger.buttons[2].position.y,2);
+assert.equal(c.layout(larger.buttons,larger.grid).collisions.length,0);
+assert.equal(c.sizeLayout(larger,{w:1,h:1},'a','custom').buttons[0].size_mode,'custom');
+const defaultNew=c.newButtonPlacement({default_button_size:{w:2,h:3},grid:{cols:4,rows:2},buttons:[]},'empty','New');
+assert.equal(defaultNew.item.position.h,3);assert.equal(defaultNew.grid.rows,3);
+console.log('Inherited size, nonoverlapping resize and new button defaults passed');

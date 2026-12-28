@@ -23,7 +23,7 @@ function resolveButton(b,templates=[]){
   if(!t)return b;
   const out={...t,...b,id:b.id};
   // Card placement belongs to each instance, never to the shared template.
-  for(const key of ['position','honeycomb_position'])if(b[key]===undefined)delete out[key];
+  for(const key of ['position','honeycomb_position','size_mode','honeycomb_size'])if(b[key]===undefined)delete out[key];
   for(const key of ['main','background','grid'])if(t[key]||b[key])out[key]={...t[key],...b[key]};
   return out;
 }
@@ -100,12 +100,12 @@ function migrateRoomPilot(c){
 function linkTemplate(button,template,templates){
   const original=structuredClone(resolveButton(button,templates));delete original.template_id;delete original.template_backup;
   const linked={id:button.id,template_id:template.id,template_backup:original};
-  for(const key of ['name','area','entity','light_entity','light_entities','position','honeycomb_position'])if(button[key]!==undefined)linked[key]=structuredClone(button[key]);
+  for(const key of ['name','area','entity','light_entity','light_entities','position','honeycomb_position','size_mode','honeycomb_size'])if(button[key]!==undefined)linked[key]=structuredClone(button[key]);
   return linked;
 }
 function restoreTemplateBackup(button){
   if(!button.template_backup)return null;
-  const result=structuredClone(button.template_backup);result.id=button.id;result.position=structuredClone(button.position||result.position);if(button.honeycomb_position!==undefined)result.honeycomb_position=structuredClone(button.honeycomb_position);else delete result.honeycomb_position;delete result.template_id;delete result.template_backup;return result;
+  const result=structuredClone(button.template_backup);result.id=button.id;result.position=structuredClone(button.position||result.position);if(button.honeycomb_position!==undefined)result.honeycomb_position=structuredClone(button.honeycomb_position);else delete result.honeycomb_position;for(const key of ['size_mode','honeycomb_size'])if(button[key]!==undefined)result[key]=button[key];else delete result[key];delete result.template_id;delete result.template_backup;return result;
 }
 
 /* Group members are separate dialog rows, never implicit service targets. */
@@ -115,7 +115,7 @@ function placeImportedButton(config,value){
   const g=grid(config.grid),item=structuredClone(value);
   item.id=stableId(list,'button');
   const source=item.position||{w:Math.max(1,Math.floor(g.cols/2)),h:Math.min(2,g.rows)};
-  const p=rect(source,g);
+  const p=rect(source,item.size_mode==='inherit'&&config.default_button_size?{...g,rows:20}:g);
   item.position={mode:'auto',w:p.w,h:p.h};
   delete item.honeycomb_position;
   const proposed=[...list,item];
@@ -124,7 +124,7 @@ function placeImportedButton(config,value){
     // Honeycomb placement must not resize the independent rectangular grid.
     return {item,grid:{...g}};
   }
-  const positions=outerLayout(proposed,g,g.cols);
+  const positions=outerLayout(proposed,{...g,rows:Math.max(g.rows,p.h)},g.cols);
   if(!positions.has(item.id))return null;
   const rows=Math.max(g.rows,...[...positions.values()].map(q=>q.y+q.h-1));
   if(rows>20)return null;
@@ -132,6 +132,6 @@ function placeImportedButton(config,value){
 }
 function portableTemplate(button,templates=[]){
   const copy=structuredClone(resolveButton(button,templates));
-  for(const key of ['position','honeycomb_position','template_id','template_backup'])delete copy[key];
+  for(const key of ['position','honeycomb_position','size_mode','honeycomb_size','template_id','template_backup'])delete copy[key];
   return copy;
 }

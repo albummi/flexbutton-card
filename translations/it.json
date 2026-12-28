@@ -344,8 +344,8 @@
   "honeycomb_cell": "Cella esagonale regolare",
   "default_button_shape": "Forma predefinita dei pulsanti",
   "button_shape": "Forma di questo pulsante",
-  "button_shape_hint": "Senza modifica eredita il modello collegato o la forma predefinita.",
-  "honeycomb_shape_hint": "Il nido d'ape ammette forme esagonali. Le altre forme restano salvate per la griglia.",
+  "button_shape_hint": "La forma predefinita è ereditata dalla scheda. Una forma propria vale solo per questo pulsante.",
+  "honeycomb_shape_hint": "La forma esagonale è indipendente dalla griglia. Il valore predefinito eredita la forma della scheda.",
   "auto_other_area": "Automatico (altra area)",
   "no_area": "Nessuna area",
   "layout_preview_pending": "Bozza: applica per salvare posizione, dimensione e layout.",
@@ -363,5 +363,15 @@
   "icon_size": "Dimensione icona (px)",
   "row_aspect_ratio": "Proporzione riga (0 = altezza fissa)",
   "custom_event_data": "Dati evento personalizzato (JSON)",
-  "layout_discard_confirm": "Scartare le modifiche al layout non applicate?"
+  "layout_discard_confirm": "Scartare le modifiche al layout non applicate?",
+  "default_shape_scope_hint": "La forma predefinita vale per i pulsanti senza forma propria. Modifica la forma individuale in Design.",
+  "reset_button_shapes": "Ripristina tutte le forme predefinite",
+  "inherit_button_size": "Usa dimensione predefinita",
+  "default_honeycomb_size": "Dimensione predefinita celle (%)",
+  "button_honeycomb_size": "Dimensione cella selezionata (%)",
+  "honeycomb_size_hint": "Le celle scalano dal 50 al 100 % nel proprio spazio. Riduci le colonne per celle più grandi. Trascina la maniglia per ridimensionare.",
+  "main_size_layout_hint": "Ridimensiona il pulsante nel layout principale con la maniglia o i campi.",
+  "default_button_width": "Larghezza predefinita (celle)",
+  "default_button_height": "Altezza predefinita (celle)",
+  "selected_button_size": "Dimensione pulsante selezionato"
 }

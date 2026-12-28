@@ -2,6 +2,8 @@
 
 ## 0.0.4-dev
 
+- Separate layout, inherited shape and size; show global shape and size in the transactional preview, support mixed rectangular shapes and independent honeycomb form/size overrides. Skip state rendering of unaffected buttons and hidden inner editor panels.
+
 - Add optional minimum viewport width, declarative numeric color gradient, element styling and aspect-ratio rows for button-card migration; expose custom event JSON editing.
 
 - Merge main-layout preview and positioning into one editable draft, with Apply/Cancel. Main entity settings now include the main button actions; alarms remain separate.
