@@ -72,3 +72,67 @@ function outerLayout(items,configured,cols,hideMode='preserve',hidden=new Set())
 function centerRect(p,g,axis){
   const current=rect(p,g);return rect({...current,...(axis==='x'||axis==='both'?{x:Math.floor((g.cols-current.w)/2)+1}:{}),...(axis==='y'||axis==='both'?{y:Math.floor((g.rows-current.h)/2)+1}:{})},g);
 }
+
+
+// Optional compact outer layout. Old explicit grid YAML stays on the old
+// renderer until the user deliberately chooses the new size controls.
+function compactEnabled(c){return !!c.button_size&&typeof c.button_size==='object'&&c.layout_preset!=='free';}
+function sizeValue(v){
+  if(v==null||String(v).trim()===''||v==='auto')return '';
+  const m=String(v).trim().match(/^(\d+(?:\.\d+)?)\s*(px|%)?$/i);
+  if(!m)return null;
+  const n=Number(m[1]),unit=(m[2]||'px').toLowerCase();
+  if(!Number.isFinite(n)||n<=0||n>(unit==='%'?100:2000))return null;
+  return n+unit;
+}
+function sizePixels(v,width,fallback){const s=sizeValue(v);return s?parseFloat(s)*(s.endsWith('%')?width/100:1):fallback;}
+function compactDimensions(c,b,width,gap){
+  const preset=c.layout_preset||'rectangular',honey=c.outer_layout==='honeycomb';
+  const columns=preset==='vertical'?1:preset==='horizontal'?Math.max(1,c.buttons.length):preset==='three_columns'?3:preset==='two_columns'?2:Math.max(1,Math.min(4,Math.floor((width+gap)/(110+gap))));
+  const autoW=honey?Math.max(1,Math.min(140,width)):Math.max(1,(width-(columns-1)*gap)/columns);
+  const own=b.button_size||{},base=c.button_size||{},wSpec=own.width??base.width,hSpec=own.height??base.height;
+  const shape=effectiveButtonShape(c,b),ratio=honey||shape==='honeycomb_cell'?2/Math.sqrt(3):['circle','square','rounded_square'].includes(shape)?1:0;
+  let w=sizePixels(wSpec,width,autoW),h=sizePixels(hSpec,width,ratio?w/ratio:Math.max(48,w*.65));
+  // A true circle/square/regular hexagon uses the requested bounding size.
+  if(ratio){if(!sizeValue(wSpec)&&sizeValue(hSpec))w=h*ratio;else if(sizeValue(hSpec))w=Math.min(w,h*ratio);h=w/ratio;}
+  if(preset==='mosaic'&&!b.button_size&&!sizeValue(base.width)&&!sizeValue(base.height)&&b.size_mode==='custom'){w*=2;h*=2;}
+  if(ratio&&w>width){w=width;h=w/ratio;}else w=Math.min(w,width);
+  return {width:Math.max(1,w),height:Math.max(1,h)};
+}
+function compactGeometry(c,items,width,hidden=new Set()){
+  width=Math.max(1,Number(width)||1);
+  const honey=c.outer_layout==='honeycomb',gap=int(honey?c.honeycomb_gap??c.gap:c.gap,honey?2:8,0,40);
+  const boxes=new Map(),placed=[];let height=0;
+  const normals=[[0,1],[Math.sqrt(3)/2,.5],[Math.sqrt(3)/2,-.5]];
+  const put=(id,p)=>{boxes.set(id,p);placed.push(p);height=Math.max(height,p.top+p.height);};
+  for(const b of items){
+    if(c.hide_mode==='reflow'&&hidden.has(b.id))continue;
+    const d=compactDimensions(c,b,width,gap),w=d.width,h=d.height;
+    if(honey){
+      // A regular hexagon has the same apothem on all three side normals.
+      // Candidate centers are intersections of contact lines and the bounds.
+      const r=h/2,lines=[[1,0,w/2],[1,0,width-w/2],[0,1,r]];
+      for(const q of placed)for(const [nx,ny] of normals){
+        const center=nx*(q.left+q.width/2)+ny*(q.top+q.height/2),dist=r+q.height/2+gap;
+        lines.push([nx,ny,center+dist],[nx,ny,center-dist]);
+      }
+      let best=null;
+      for(let i=0;i<lines.length;i++)for(let j=i+1;j<lines.length;j++){
+        const [a,b0,k]=lines[i],[d0,e,l]=lines[j],det=a*e-b0*d0;if(Math.abs(det)<1e-8)continue;
+        const x=(k*e-b0*l)/det,y=(a*l-k*d0)/det;
+        if(x<w/2-1e-5||x>width-w/2+1e-5||y<r-1e-5||best&&(y>best.y+1e-5||Math.abs(y-best.y)<1e-5&&x>=best.x))continue;
+        if(placed.some(q=>normals.every(([nx,ny])=>Math.abs(nx*(x-q.left-q.width/2)+ny*(y-q.top-q.height/2))<r+q.height/2+gap-1e-5)))continue;
+        best={x,y};
+      }
+      put(b.id,{left:best?Math.max(0,best.x-w/2):0,top:best?Math.max(0,best.y-r):height+gap,width:w,height:h});
+    }else{
+      const xs=[0,...placed.map(q=>q.left+q.width+gap)].sort((a,b)=>a-b),ys=[0,...placed.map(q=>q.top+q.height+gap)].sort((a,b)=>a-b);
+      let best=null;
+      for(const y of ys){for(const x of xs){if(x+w>width+1e-5||(c.layout_preset==='vertical'&&x!==0))continue;
+        if(placed.some(q=>x<q.left+q.width+gap-1e-5&&x+w+gap>q.left+1e-5&&y<q.top+q.height+gap-1e-5&&y+h+gap>q.top+1e-5))continue;
+        best={left:x,top:y,width:w,height:h};break;}if(best)break;}
+      put(b.id,best||{left:0,top:height+gap,width:w,height:h});
+    }
+  }
+  return {boxes,height,gap};
+}

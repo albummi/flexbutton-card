@@ -2,6 +2,8 @@
 
 ## 0.0.4-dev
 
+- Compact main-button layout with width/height in px or %, automatic sizing, local overrides and fixed gap after resizing; keep legacy grid settings collapsed. Incremental element-level updates and avoid unnecessary reflows.
+
 - Separate layout, inherited shape and size; show global shape and size in the transactional preview, support mixed rectangular shapes and independent honeycomb form/size overrides. Skip state rendering of unaffected buttons and hidden inner editor panels.
 
 - Add optional minimum viewport width, declarative numeric color gradient, element styling and aspect-ratio rows for button-card migration; expose custom event JSON editing.

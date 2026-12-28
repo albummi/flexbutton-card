@@ -48,16 +48,16 @@ for(const [i,icon] of [[8,'mdi:flower'],[9,'mdi:wifi']]){cards.push({type:'custo
 window.fixture={cards,flex:{type:'custom:flexbutton-card',grid:{cols:4,rows:3},gap:8,row_aspect_ratio:3/1.7,buttons},hass};
 window.ready=false;
 (async()=>{await import(mode==='flex'?'/flexbutton-card.js':'/.benchmark/button-card.js');await customElements.whenDefined(mode==='flex'?'flexbutton-card':'button-card');window.ready=true;})().catch(e=>{window.renderErrors.push(String(e));});
-window.benchmark=async()=>{
+window.benchmark=async(groups=1)=>{
   const measure=()=>performance.now();const handles=[];let current=hass;
   async function flush(){await Promise.all(handles.map(n=>n.updateComplete||Promise.resolve()));root.getBoundingClientRect();for(const n of handles)n.getBoundingClientRect();if(window.renderErrors.length)throw Error(window.renderErrors.join('; '));}
   async function build(){root.replaceChildren();handles.length=0;current=hass;const start=measure();
-    for(const config of (mode==='flex'?[fixture.flex]:fixture.cards)){const n=document.createElement(mode==='flex'?'flexbutton-card':'button-card');n.setConfig(structuredClone(config));root.append(n);n.hass=current;handles.push(n);}
-    await flush();const actual=mode==='flex'?handles[0].shadowRoot.querySelectorAll('.tile').length:handles.filter(n=>n.shadowRoot?.querySelector('ha-card')).length;if(actual!==10)throw Error('Expected 10 rendered buttons, got '+actual);return measure()-start;
+    for(let group=0;group<groups;group++)for(const config of (mode==='flex'?[fixture.flex]:fixture.cards)){const n=document.createElement(mode==='flex'?'flexbutton-card':'button-card');n.setConfig(structuredClone(config));root.append(n);n.hass=current;handles.push(n);}
+    await flush();const actual=mode==='flex'?handles.reduce((sum,n)=>sum+n.shadowRoot.querySelectorAll('.tile').length,0):handles.filter(n=>n.shadowRoot?.querySelector('ha-card')).length;if(actual!==10*groups)throw Error('Expected '+10*groups+' rendered buttons, got '+actual);return measure()-start;
   }
   const init=[];for(let i=0;i<6;i++){const t=await build();if(i)init.push(t);}
   async function updates(relevant){const samples=[];for(let i=0;i<55;i++){const id=relevant?specs[i%6].humidity:'sensor.unrelated0';const next={...current,states:{...current.states,[id]:{...current.states[id],state:String(current.states[id].state==='74'?54:74)}}};const start=measure();for(const n of handles)n.hass=next;await flush();const dt=measure()-start;current=next;if(i>=5)samples.push(dt);}return samples;}
   const relevant=await updates(true),unrelated=await updates(false);
-  return {init_ms:init,relevant_ms:relevant,unrelated_ms:unrelated,buttons:10,elements:buttons.reduce((a,b)=>a+b.elements.length,0),states:Object.keys(states).length};
+  return {init_ms:init,relevant_ms:relevant,unrelated_ms:unrelated,buttons:10*groups,elements:groups*buttons.reduce((a,b)=>a+b.elements.length,0),states:Object.keys(states).length};
 };
 </script></body></html>

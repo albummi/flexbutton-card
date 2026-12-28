@@ -373,5 +373,14 @@
   "main_size_layout_hint": "Die Größe dieses Buttons änderst du im Hauptbutton-Layout am Ziehgriff oder in den Größenfeldern.",
   "default_button_width": "Standardbreite (Rasterzellen)",
   "default_button_height": "Standardhöhe (Rasterzellen)",
-  "selected_button_size": "Größe ausgewählter Button"
+  "selected_button_size": "Größe ausgewählter Button",
+  "standard_button_size": "Standardgröße der Buttons",
+  "compact_width": "Breite (px oder %)",
+  "compact_height": "Höhe (px oder %)",
+  "compact_local_width": "Individuelle Breite (px oder %)",
+  "compact_local_height": "Individuelle Höhe (px oder %)",
+  "compact_size_hint": "Leer = automatisch. Prozentwerte beziehen sich bei Breite und Höhe auf die verfügbare Kartenbreite. Runde/quadratische Buttons und Waben behalten ihre Proportionen. Die Anordnung rückt automatisch zusammen.",
+  "invalid_size": "Positive Größe in px oder % eingeben, oder leer lassen.",
+  "enable_compact_layout": "Kompakte automatische Anordnung verwenden",
+  "legacy_grid_settings": "Bisheriges Raster (optional)"
 }

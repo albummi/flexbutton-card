@@ -373,5 +373,14 @@
   "main_size_layout_hint": "Cambia el tamaño en el diseño principal con el asa o los campos.",
   "default_button_width": "Anchura predeterminada (celdas)",
   "default_button_height": "Altura predeterminada (celdas)",
-  "selected_button_size": "Tamaño del botón seleccionado"
+  "selected_button_size": "Tamaño del botón seleccionado",
+  "standard_button_size": "Tamaño predeterminado",
+  "compact_width": "Anchura (px o %)",
+  "compact_height": "Altura (px o %)",
+  "compact_local_width": "Anchura individual (px o %)",
+  "compact_local_height": "Altura individual (px o %)",
+  "compact_size_hint": "Vacío = automático. Ambos porcentajes se basan en la anchura disponible. Los círculos, cuadrados y panales mantienen proporciones. La disposición se compacta automáticamente.",
+  "invalid_size": "Introduce un tamaño positivo en px o %, o deja vacío.",
+  "enable_compact_layout": "Usar disposición compacta automática",
+  "legacy_grid_settings": "Cuadrícula anterior (opcional)"
 }

@@ -10,7 +10,7 @@ The initial editor supports visual grid occupancy, drag/resize, numeric position
 
 ## Mock screenshot
 
-![FlexButton dark mode – captured from the mock browser harness](docs/screenshots/card-dark-preview.png)
+![FlexButton dark mode – captured from the mock browser harness](https://raw.githubusercontent.com/albummi/flexbutton-card/main/docs/screenshots/card-dark-preview.png)
 
 *Reduced preview captured by the browser workflow. Full-size card, editor, dialog and marketing screenshots in light and dark are included in the CI manual artifact.*
 
@@ -55,3 +55,7 @@ The official HACS action, maximum-capacity browser check and Pages-compatible do
 ### Development source layout
 
 The published resource remains one standalone `flexbutton-card.js`. Source modules are listed in `src/manifest.json`: `core/` contains pure configuration, geometry, discovery, presets, conditions and state helpers; `runtime/` contains the custom card, actions, dialogs and rendering; `editor/` contains the editor and its focused panels, layout gestures and preview; `shared/` and `styles/` contain DOM helpers and styles. Run `python tools/build.py` to regenerate the bundle and `python tools/test.py` to check reproducibility and core behavior. No additional HACS resources are required.
+
+### Compact sizing
+
+Use `button_size: {width: '120px', height: '80px'}` at card level. Both fields accept px, percentage of available card width, or an empty value for automatic sizing. A button can set its own `button_size` to override either dimension. The main layout preview repacks real button dimensions with a fixed gap; legacy grid YAML remains supported and the old grid controls are collapsed. Regular hexagons use exact side separation in compact honeycomb mode. No additional HACS resources are required.
