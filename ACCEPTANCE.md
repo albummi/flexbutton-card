@@ -69,3 +69,5 @@ Validation [52173795096](https://github.com/albummi/flexbutton-card/actions/runs
 At 82b0fe54657b5e93552000cb32cf7a19da1f1cb2 validation and manual passed; downloaded artifact 18002155940 and inspected all 18 full-surface preview screenshots (nine forms in both engines). Decision 31 portable template and mobile transfer checks passed. Follow-up adds shared placement regression for decisions 6, 19 and independent honeycomb geometry; exact-head CI pending. Full acceptance remains open.
 
 At 3e4bd745328626d0a05208f93663dfbe1572ffa6 validation 52189081431 (test 161384257848, HACS 161384258148) and manual 52189081456 (docs 161384257961) passed; artifact 18007308810 available. Decisions 6/19 shared placement checks passed. Decisions 22/32: automatic group preference and individual-light fallback regression added on successor, pending exact-head CI and actual HA verification.
+
+At b9e20a2 decision 25 remains open: official HACS rejected the manifest despite passing test and manual jobs. Minimal current manifest submitted for verification; no validation checks skipped.
