@@ -185,6 +185,9 @@ def main():
             assert 0<y<900 and 0<x<x+cell<850
             page.mouse.move(x,y)
             page.mouse.down();page.mouse.move(x+cell,y,steps=6);page.mouse.up()
+            assert page.evaluate("window.editor.config.buttons[0].position.x")==before
+            assert page.evaluate("window.editor._layoutDraft.buttons[0].position.x")==before+1
+            ed.locator(".fb-layout-commit button").last.click()
             assert page.evaluate("window.editor.undoStack.length")>=1
             assert page.evaluate("window.editor.config.buttons[0].position.x")==before+1
             page.evaluate("window.editor.history(true)")

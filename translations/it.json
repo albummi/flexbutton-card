@@ -348,13 +348,14 @@
   "honeycomb_shape_hint": "Il nido d'ape ammette forme esagonali. Le altre forme restano salvate per la griglia.",
   "auto_other_area": "Automatico (altra area)",
   "no_area": "Nessuna area",
-  "layout_preview_pending": "Anteprima non applicata. Applica per adottare la disposizione.",
-  "layout_preview_current": "Disposizione attuale",
+  "layout_preview_pending": "Bozza: applica per salvare posizione, dimensione e layout.",
+  "layout_preview_current": "Modifica layout: applica per salvare.",
   "reorder": "Riordina",
   "edit_element": "Modifica elemento",
   "sort_order_hint": "Trascina la maniglia. L'ordine influenza il posizionamento automatico; modifica le posizioni fisse nell'anteprima.",
   "default_scaling": "Scala predefinita",
   "button_scaling": "Scala di questo pulsante",
   "override_dialog_timeout": "Tempo dialogo personalizzato",
-  "button_light_override_hint": "Accensione usa le luci del pulsante principale. Scegli Manuale per altre entità."
+  "button_light_override_hint": "Accensione usa le luci del pulsante principale. Scegli Manuale per altre entità.",
+  "main_entity_section": "Entità principale"
 }

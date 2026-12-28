@@ -2,6 +2,8 @@
 
 ## 0.0.4-dev
 
+- Merge main-layout preview and positioning into one editable draft, with Apply/Cancel. Main entity settings now include the main button actions; alarms remain separate.
+
 - Separate geometry, entities, state rules, presets, runtime controls, dialogs, editor panels, styles and registration into focused source modules; retain a deterministic standalone HACS bundle.
 
 - Preview main layout presets before applying, remember the selected preset, remove duplicate layout and entity/area settings, and replace list arrows with accessible reorder handles and inline element editing.

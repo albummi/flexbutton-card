@@ -112,6 +112,10 @@ def main():
             assert honey.is_visible()
             honey.locator('[data-button-id="hex0"]').click()
             honey.locator('[data-slot="3:3"]').click()
+            assert page.evaluate("window.editor.config.buttons[0].honeycomb_position??null")==None
+            assert page.evaluate("window.editor._layoutDraft.buttons[0].honeycomb_position")=={"x":3,"y":3}
+            assert ed.locator(".fb-layout-preview").count()==1
+            ed.get_by_role("button",name="Layout anwenden",exact=True).click()
             assert page.evaluate("window.editor.config.buttons[0].honeycomb_position")=={"x":3,"y":3}
             assert page.evaluate("window.editor.config.buttons[0].position")=={"x":1,"y":1,"w":2,"h":2}
             assert len(page.evaluate("window.calls"))==0
@@ -135,7 +139,7 @@ def main():
             assert ed.get_by_label("Layout-Vorlage").input_value()=="mosaic"
             ed.get_by_label("Layout-Vorlage").select_option("vertical")
             assert ed.locator(".fb-layout-preview").evaluate("(n)=>n.config.grid.cols")==1
-            ed.locator(".fb-layout-presets").get_by_role("button",name="Abbrechen",exact=True).click()
+            ed.locator(".fb-layout-commit").get_by_role("button",name="Abbrechen",exact=True).click()
             assert ed.get_by_label("Layout-Vorlage").input_value()=="mosaic"
             assert page.evaluate("window.editor.config.buttons[0].position.w")==2
             assert ed.locator(".fb-outer-box[data-shape=oval]").count()==5
@@ -156,6 +160,9 @@ def main():
                 session.detach()
             else:
                 page.mouse.move(x,y);page.mouse.down();page.mouse.move(tx,ty,steps=6);page.mouse.up()
+            assert page.evaluate("window.editor.config.buttons[0].position")=={"x":1,"y":1,"w":1,"h":2}
+            assert page.evaluate("window.editor._layoutDraft.buttons[0].position")=={"x":1,"y":1,"w":2,"h":2}
+            ed.get_by_role("button",name="Layout anwenden",exact=True).click()
             assert page.evaluate("window.editor.config.buttons[0].position")=={"x":1,"y":1,"w":2,"h":2}
             page.evaluate("""() => {const e=window.editor;const states={...window.mockHass.states,'climate.test_area':{state:'heat',attributes:{current_temperature:22}},'media_player.test_area':{state:'idle',attributes:{}},'light.test_area':{state:'off',attributes:{}}};const entities={...window.mockHass.entities};for(const id of ['climate.test_area','media_player.test_area','light.test_area'])entities[id]={area_id:'test_area'};window.mockHass={...window.mockHass,states,entities};e.hass=window.mockHass;e.setConfig({grid:{cols:4,rows:2},buttons:[{id:'empty',area:'test_area',shape:'oval',position:{x:1,y:1,w:2,h:2},elements:[]}]});e.scope='inner';e.editorTab='elements';e.selectedButton='empty';e.selectedElement=null;e.render();window.calls=[];}""")
             assert page.evaluate("window.editor.selected().elements.length")==0
