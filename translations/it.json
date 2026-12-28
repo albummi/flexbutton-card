@@ -344,7 +344,7 @@
   "honeycomb_cell": "Cella esagonale regolare",
   "default_button_shape": "Forma predefinita dei pulsanti",
   "button_shape": "Forma di questo pulsante",
-  "button_shape_hint": "Sostituisce la forma predefinita solo per questo pulsante.",
+  "button_shape_hint": "Senza modifica eredita il modello collegato o la forma predefinita.",
   "honeycomb_shape_hint": "Il nido d'ape ammette forme esagonali. Le altre forme restano salvate per la griglia.",
   "auto_other_area": "Automatico (altra area)",
   "no_area": "Nessuna area",
@@ -352,5 +352,9 @@
   "layout_preview_current": "Disposizione attuale",
   "reorder": "Riordina",
   "edit_element": "Modifica elemento",
-  "sort_order_hint": "Trascina la maniglia. L'ordine influenza il posizionamento automatico; modifica le posizioni fisse nell'anteprima."
+  "sort_order_hint": "Trascina la maniglia. L'ordine influenza il posizionamento automatico; modifica le posizioni fisse nell'anteprima.",
+  "default_scaling": "Scala predefinita",
+  "button_scaling": "Scala di questo pulsante",
+  "override_dialog_timeout": "Tempo dialogo personalizzato",
+  "button_light_override_hint": "Accensione usa le luci del pulsante principale. Scegli Manuale per altre entità."
 }

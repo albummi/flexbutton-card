@@ -1,0 +1,57 @@
+/* FlexButton core: conditions-alarms. */
+function conditionActive(s,c={}){
+  if(!validState(s))return false;let raw=c.attribute?s.attributes?.[c.attribute]:s.state;
+  if(c.attribute==='volume_level'&&numeric(raw)!==null)raw=numeric(raw)*100;
+  if(raw===undefined||raw===null)return false;const n=numeric(raw),v=numeric(c.value),a=numeric(c.from),b=numeric(c.to);
+  switch(c.trigger||'true'){case 'above':return n!==null&&v!==null&&n>v;case 'below':return n!==null&&v!==null&&n<v;case 'at_least':return n!==null&&v!==null&&n>=v;case 'at_most':return n!==null&&v!==null&&n<=v;case 'inside':return n!==null&&a!==null&&b!==null&&n>=Math.min(a,b)&&n<=Math.max(a,b);case 'outside':return n!==null&&a!==null&&b!==null&&(n<Math.min(a,b)||n>Math.max(a,b));case 'false':return falseStates.includes(String(raw).toLowerCase());case 'equals':return String(raw)===String(c.value);default:return truthStates.includes(String(raw).toLowerCase());}
+}
+// An explicit entity always wins. Without one, a rule uses the element's own
+// valid values: numeric averages or any matching binary state.
+function ownCondition(h,c,states=[],element={}){
+  if(!c)return false;if(c.entity)return conditionActive(h.states[c.entity],c);
+  if(['above','below','at_least','at_most','inside','outside'].includes(c.trigger)){
+    const vals=states.filter(validState).map(s=>numeric(stateValue(s,{...element,attribute:c.attribute||element.attribute}))).filter(v=>v!==null);
+    if(!vals.length)return false;
+    const value=vals.reduce((a,b)=>a+b,0)/vals.length*(c.attribute==='volume_level'?100:1);
+    const copy={...c};delete copy.attribute;return conditionActive({state:String(value)},copy);
+  }
+  return states.some(s=>conditionActive(s,c));
+}
+function displayVisible(h,c,states){switch(c.visibility){case 'hidden':return false;case 'active':return states.some(s=>isActive(s,c));case 'condition':return ownCondition(h,c.condition,states,c);default:return true;}}
+function alarmText(h,a){
+  const s=h.states[a.entity];
+  const format=(st)=>{if(!st)return '—';try{if(typeof h.formatEntityState==='function')return h.formatEntityState(st);}catch(_){}return st.state;};
+  let value=a.attribute?s?.attributes?.[a.attribute]:format(s);
+  if(a.attribute==='volume_level'&&numeric(value)!==null)value=Math.round(numeric(value)*1000)/10;
+  else if(a.attribute&&typeof value==='number')value=Math.round(value*10)/10;
+  const limit=a.trigger==='outside'?[a.from??'',a.to??''].join('–'):a.value??'—';
+  return String(a.text||'{name}: {value}').replace(/\{([^{}]+)\}/g,(all,k)=>{if(k==='value')return String(value??'—');if(k==='limit')return String(limit);if(k==='name')return s?.attributes?.friendly_name||a.entity||'—';const [id,attr]=k.split('|');const target=h.states[id];return String((attr?target?.attributes?.[attr]:format(target))??'—');});
+}
+function activeAlarms(h,alarms){return (alarms||[]).filter(a=>conditionActive(h.states[a.entity],a)).sort((a,b)=>(numeric(b.priority)??0)-(numeric(a.priority)??0));}
+
+/* Config schema and reusable templates. Local fields override the shared template.
+   Local element/alarms arrays are complete overrides, never implicitly merged. */
+function matchingStyle(h,rules,states=[],element={}){
+  const selected=(rules||[]).filter(r=>r&&ownCondition(h,r,states,element)).sort((a,b)=>(numeric(b.priority)??0)-(numeric(a.priority)??0));
+  const style={};for(const r of selected)for(const k of ['icon','color','background','text','animation'])if(style[k]===undefined&&r[k]!==undefined&&r[k]!=='')style[k]=r[k];
+  return style;
+}
+function alarmPlan(alarms,targetKey,gridSize){
+  const surface=new Map(),messages=[],occupied=new Map();
+  for(const a of alarms){const target=targetKey(a),show=a.show||'card';if(show.includes('card')&&!surface.has(target))surface.set(target,a);
+    if(!show.includes('icon')&&!show.includes('text'))continue;
+    const pos=rect(a.position||{x:1,y:1,w:gridSize.cols,h:Math.min(2,gridSize.rows)},gridSize);const features=[];
+    for(const f of ['icon','text'])if(show.includes(f)&&cells(pos).every(k=>!occupied.get(k)?.has(f)))features.push(f);
+    if(!features.length)continue;
+    for(const k of cells(pos)){if(!occupied.has(k))occupied.set(k,new Set());for(const f of features)occupied.get(k).add(f);}
+    messages.push({alarm:a,position:pos,features});
+  }return {surface,messages};
+}
+
+/* Grid changes must not reinterpret card-level alarm coordinates as button-level coordinates. */
+function resizeAlarmPositions(alarms,oldG,newG,scope){
+  return (alarms||[]).map(a=>(a.target==='card')===(scope==='card')?{...a,position:{...resizeRect(rect(a.position,oldG),oldG,newG),...(a.position?.mode==='auto'?{mode:'auto'}:{})}}:a);
+}
+function alarmDependencies(a){
+  const ids=new Set(asList(a.entity));for(const m of String(a.text||'').matchAll(/\{([a-z0-9_]+\.[a-z0-9_]+)(?:\|[^}]+)?\}/gi))ids.add(m[1]);return [...ids];
+}

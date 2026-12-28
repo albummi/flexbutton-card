@@ -51,3 +51,7 @@ Linking a button to a shared template retains its local name, area, entity and l
 ## Validation and release preparation
 
 The official HACS action, maximum-capacity browser check and Pages-compatible documentation artifact are included in CI. The manual artifact contains the mock screenshot gallery; the Pages deployment workflow is manually triggered on main and gated by explicit release approval. No release is published automatically from the integration branch.
+
+### Development source layout
+
+The published resource remains one standalone `flexbutton-card.js`. Source modules are listed in `src/manifest.json`: `core/` contains pure configuration, geometry, discovery, presets, conditions and state helpers; `runtime/` contains the custom card, actions, dialogs and rendering; `editor/` contains the editor and its focused panels, layout gestures and preview; `shared/` and `styles/` contain DOM helpers and styles. Run `python tools/build.py` to regenerate the bundle and `python tools/test.py` to check reproducibility and core behavior. No additional HACS resources are required.

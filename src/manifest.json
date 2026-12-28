@@ -1,0 +1,39 @@
+{
+  "core": [
+    "src/core/foundation.js",
+    "src/core/geometry.js",
+    "src/core/entities.js",
+    "src/core/light.js",
+    "src/core/conditions-alarms.js",
+    "src/core/configuration.js",
+    "src/core/actions-dialogs.js",
+    "src/core/honeycomb.js",
+    "src/core/layout-presets.js",
+    "src/core/standard-positions.js"
+  ],
+  "card": [
+    "src/shared/dom.js",
+    "src/styles/card.js",
+    "src/shared/runtime-helpers.js",
+    "src/runtime/card.js",
+    "src/runtime/layout.js",
+    "src/runtime/actions.js",
+    "src/runtime/light-controls.js",
+    "src/runtime/dialogs.js",
+    "src/runtime/alarms.js",
+    "src/runtime/render.js",
+    "src/styles/editor.js",
+    "src/editor/constants.js",
+    "src/editor/editor.js",
+    "src/editor/fields.js",
+    "src/editor/conditions-actions.js",
+    "src/editor/templates.js",
+    "src/editor/layout-editor.js",
+    "src/editor/lists.js",
+    "src/editor/element-settings.js",
+    "src/editor/button-settings.js",
+    "src/editor/preview.js",
+    "src/editor/render.js",
+    "src/register.js"
+  ]
+}
