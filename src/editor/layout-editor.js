@@ -53,7 +53,7 @@ installMethods(FlexButtonEditor, {
     const label=node('label');label.textContent=this.t('layout_template');const select=node('select');select.setAttribute('aria-label',this.t('layout_template'));
     for(const kind of OUTER_PRESETS){const opt=node('option');opt.value=kind;opt.textContent=this.t(kind);select.append(opt);}
     select.value=layoutPresetName(this._layoutDraft||this.config);label.append(select);presets.append(label);
-    select.addEventListener('change',()=>{const draft=layoutDraft(this._layoutDraft||this.config,select.value);if(!draft)return;this._layoutDraft=draft;this._layoutDirty=true;this.render();});
+    select.addEventListener('change',()=>{const previous=this._layoutDraft||this.config,draft=layoutDraft(previous,select.value);if(!draft)return;if(select.value==='free'){const live=this.layoutPreview,w=live?.wrap?.clientWidth||0;if(w&&live?.views)for(const b of draft.buttons){if(b.free_position)continue;const tile=live.views.find(v=>v.b.id===b.id)?.tile;if(!tile)continue;const r=tile.getBoundingClientRect(),origin=live.wrap.getBoundingClientRect();b.free_position={x:Math.max(0,r.left-origin.left)/w,y:Math.max(0,r.top-origin.top)/w};}}this._layoutDraft=draft;this._layoutDirty=true;this.render();});
     const hint=node('small');hint.textContent=this.t(this._layoutDirty?'layout_preview_pending':'layout_preview_current');presets.append(hint);
   },
   compactEditor(panel,cfg,selected){

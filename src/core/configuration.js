@@ -1,7 +1,7 @@
 /* FlexButton core: configuration. */
 function duplicateButton(button,all,templates=[]){
   const copy=structuredClone(resolveButton(button,templates));delete copy.template_id;
-  copy.id=stableId(all,'button');copy.position={...copy.position,mode:'auto'};delete copy.honeycomb_position;delete copy.template_backup;
+  copy.id=stableId(all,'button');copy.position={...copy.position,mode:'auto'};delete copy.honeycomb_position;for(const key of ['free_position','honeycomb_free_position','center_free_position'])delete copy[key];delete copy.template_backup;
   const map=new Map();copy.elements=(copy.elements||[]).map((e,i)=>{const id=copy.id+'-element'+(i+1);map.set(e.id,id);return {...e,id};});
   copy.alarms=(copy.alarms||[]).map((a,i)=>({...a,id:copy.id+'-alarm'+(i+1),...(a.element_id&&map.has(a.element_id)?{element_id:map.get(a.element_id)}:{})}));
   return copy;

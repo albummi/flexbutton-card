@@ -384,5 +384,10 @@
   "enable_compact_layout": "Use compact automatic layout",
   "legacy_grid_settings": "Legacy grid (optional)",
   "buttons_per_row": "Buttons per row",
-  "columns_from_preset": "Set by layout preset"
+  "columns_from_preset": "Set by layout preset",
+  "honeycomb_big_center": "Honeycomb Big Center",
+  "manual_placement_hint": "Drag buttons freely to the desired position. Overlap is allowed. Arrow keys move one pixel, Shift moves ten. Restore automatic positions at any time.",
+  "reset_manual_positions": "Restore automatic positions",
+  "set_big_center": "Use as large center",
+  "inner_grid_settings": "Inner grid – advanced settings"
 }

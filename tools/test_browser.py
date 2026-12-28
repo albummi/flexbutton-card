@@ -193,7 +193,7 @@ def main():
             page.evaluate("window.editor.history(true)")
             assert page.evaluate("window.editor.config.buttons[0].position.x")==before
             page.evaluate("window.editor.scope='inner';window.editor.editorTab='position';window.editor.render()")
-            assert ed.locator(".fb-tabs button").count()==3
+            assert ed.locator(".fb-tabs button").count()==2
             assert ed.locator("details[data-section=layout]").is_visible()
             assert not ed.locator("details[data-section=card_settings]").is_visible()
             ed.locator(".fb-tabs button").first.click()

@@ -1,7 +1,7 @@
 /* FlexButtonEditor – render. */
 installMethods(FlexButtonEditor, {
   render(){if(!this.config)return;this._honeyObserver?.disconnect();this._layoutObserver?.disconnect();this._previewObserver?.disconnect();this._previewObserver=null;this._rasterMarkers=[];this.layoutPreview=null;this.preview=null;this.shadowRoot.replaceChildren();const st=node('style');st.textContent=css+EDITOR_CSS;const root=node('div','editor fb-panel');this.shadowRoot.append(st,root);const header=node('div','fb-editor-heading'),title=node('strong');title.textContent='FlexButton';header.append(title);const hist=node('div','fb-history');header.append(hist);root.append(header);this.action(hist,'undo',()=>this.history(true),!this.undoStack.length);this.action(hist,'redo',()=>this.history(false),!this.redoStack.length);
-    const b=this.selected(),list=this.config.buttons,inner=this.scope==='inner';
+    const b=this.selected(),list=this.config.buttons,inner=this.scope==='inner';if(inner&&this.editorTab==='position')this.editorTab='elements';
     this.renderNavigation(root,b,list,inner);
     const global=this.renderCardSettings(root);this.templatePanel(root,b);this.transferPanel(root,b);const panel=this.section(root,'layout');const outerG=grid(this.config.grid);this.renderOuterLayout(root,panel,list,b,outerG);if(!inner)root.insertBefore(panel,root.querySelector('details[data-section=buttons]'));
     if(b&&inner)this.renderSelectedButton(root,b,panel,global);
