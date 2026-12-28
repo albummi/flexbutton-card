@@ -393,5 +393,6 @@
   "snap_enabled": "Fangfunktion und Hilfslinien",
   "snap_grid": "Fangraster (px, 0 = nur Nachbarn)",
   "snap_empty_slot": "Freier Wabenplatz",
-  "reset_selected_position": "Standardposition übernehmen"
+  "reset_selected_position": "Standardposition übernehmen",
+  "reset_standard_layout": "Alle Buttons auf Standard zurücksetzen"
 }

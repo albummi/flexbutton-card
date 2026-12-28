@@ -393,5 +393,6 @@
   "snap_enabled": "Snap and alignment guides",
   "snap_grid": "Snap grid (px, 0 = neighbors only)",
   "snap_empty_slot": "Empty honeycomb slot",
-  "reset_selected_position": "Restore selected position"
+  "reset_selected_position": "Restore selected position",
+  "reset_standard_layout": "Reset all buttons to default layout"
 }
