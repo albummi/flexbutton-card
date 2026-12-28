@@ -415,7 +415,7 @@
   "entity_text_hint": "Il testo supporta {sensor.name|attribute} e {sensor.name|elapsed:last_changed}.",
   "additional_conditions": "Condizioni aggiuntive (E)",
   "reset_selected_layout": "Ripristina pulsante selezionato",
-  "reset_layout_hint": "Ripristina forma, dimensione, posizione, raggio, bordo e scala. Mantiene contenuti, entità, azioni, allarmi e mezze celle.",
+  "reset_layout_hint": "Usa standard ripristina forma, dimensione, posizione, raggio, bordo, scala e mezze celle di tutti i pulsanti. Mantiene contenuti, entità, azioni e allarmi.",
   "honeycomb_cell_kind": "Tipo di cella – intera o metà",
   "full": "Cella intera",
   "use_standard_layout": "Usa layout predefinito",

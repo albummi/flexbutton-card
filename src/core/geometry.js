@@ -170,7 +170,7 @@ function compactFullGeometry(c,items,width,hidden=new Set()){
     const sizes=visible.map(b=>compactDimensions(c,b,width,gap)),first=sizes[0];
     if(sizes.every(p=>Math.abs(p.width-first.width)<1e-6&&Math.abs(p.height-first.height)<1e-6)){
       const w=Math.min(first.width,(width-(columns-1)*Math.sqrt(3)/2*gap)/(1+.75*(columns-1))),h=w*Math.sqrt(3)/2,dx=.75*w+Math.sqrt(3)/2*gap,dy=h+gap,boxes=new Map();let height=0;
-      for(const [i,b] of visible.entries()){const x=i%columns,y=Math.floor(i/columns),p={left:x*dx,top:(y+(x%2)*.5)*dy,width:w,height:h};boxes.set(b.id,p);height=Math.max(height,p.top+h);}
+      const reservations=honeycombSlots(visible.map(b=>({...b,honeycomb_position:b.honeycomb_snap_slot||{mode:'auto'}})),columns);for(const b of visible){const q=reservations.get(b.id);if(!q)continue;const x=q.x-1,y=q.y-1,p={left:x*dx,top:(y+(x%2)*.5)*dy,width:w,height:h,snapSlot:{x:q.x,y:q.y}};boxes.set(b.id,p);height=Math.max(height,p.top+h);}
       return manualGeometry(c,visible,width,{boxes,height,gap,columns});
     }
   }
@@ -265,6 +265,7 @@ function honeycombSnapSlots(c,items,width){
   if(c.layout_preset==='honeycomb_big_center'||!cols)return [];
   const key=manualPositionKey(c),clean=items.filter(b=>!b.half_slot).map(b=>{const copy={...b};delete copy[key];return copy;});
   const base=compactGeometry({...c,buttons:clean},clean,width),out=[...base.boxes.values()].map(p=>({...p}));
+  if(out.length&&out.every(p=>p.snapSlot)){const first=out[0],w=first.width,h=first.height,dx=.75*w+Math.sqrt(3)/2*base.gap,dy=h+base.gap;const maxRow=Math.max(...out.map(p=>p.snapSlot.y));const used=new Set(out.map(p=>p.snapSlot.x+':'+p.snapSlot.y));const shift=first.top-(first.snapSlot.y-1+(first.snapSlot.x-1)%2*.5)*dy;for(let y=1;y<=Math.min(20,maxRow+1);y++)for(let x=1;x<=cols;x++){if(used.has(x+':'+y))continue;out.push({left:(x-1)*dx,top:shift+(y-1+(x-1)%2*.5)*dy,width:w,height:h,snapSlot:{x,y}});}return out;}
   // For partially occupied rows derive the next positions from the actual
   // automatic row pitch. Use the first row as the standard stagger template.
   const row=out.slice(0,cols);if(!row.length)return out;
@@ -308,7 +309,7 @@ function resetManualPosition(config,id,width){
 // elements. The global size, column count, shape and gap remain authoritative.
 // Standard refers to the outer layout, not the contents or actions.
 // Inherited template styles must not silently restore a local shape or scale.
-const OUTER_PLACEMENT_KEYS=['position','button_size','honeycomb_size','size_mode','free_position','honeycomb_free_position','center_free_position','honeycomb_position'];
+const OUTER_PLACEMENT_KEYS=['position','button_size','honeycomb_size','size_mode','free_position','honeycomb_free_position','center_free_position','honeycomb_position','honeycomb_snap_slot','half_slot'];
 const OUTER_APPEARANCE_KEYS=['shape','honeycomb_shape','scaling','radius','border'];
 function resetOuterOverrides(b){
   for(const key of [...OUTER_PLACEMENT_KEYS,...OUTER_APPEARANCE_KEYS])delete b[key];
@@ -316,7 +317,7 @@ function resetOuterOverrides(b){
   if(b.template_backup)resetOuterOverrides(b.template_backup);
 }
 function hasOuterOverrides(b){
-  return (b.position!=null&&b.position.mode!=='auto')||['button_size','honeycomb_size','free_position','honeycomb_free_position','center_free_position'].some(k=>b[k]!=null)||b.honeycomb_position&&b.honeycomb_position.mode!=='auto'||b.size_mode==='custom'||['shape','honeycomb_shape','scaling'].some(k=>b[k]&&b[k]!=='inherit')||b.radius!=null||!!b.border;
+  return (b.position!=null&&b.position.mode!=='auto')||['button_size','honeycomb_size','free_position','honeycomb_free_position','center_free_position','honeycomb_snap_slot','half_slot'].some(k=>b[k]!=null)||b.honeycomb_position&&b.honeycomb_position.mode!=='auto'||b.size_mode==='custom'||['shape','honeycomb_shape','scaling'].some(k=>b[k]&&b[k]!=='inherit')||b.radius!=null||!!b.border;
 }
 function resetStandardButton(c,id,width=320){
   const b=c.buttons.find(x=>x.id===id);if(!b)return false;const d=standardOuterSpan(c);

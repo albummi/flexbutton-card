@@ -415,7 +415,7 @@
   "entity_text_hint": "Text unterstützt {sensor.name|attribut} und {sensor.name|elapsed:last_changed}.",
   "additional_conditions": "Zusätzliche Bedingungen (UND)",
   "reset_selected_layout": "Ausgewählten Button auf Standard zurücksetzen",
-  "reset_layout_hint": "Setzt individuelle Form, Größe, Position, Rundung, Rahmen und Skalierung zurück. Inhalte, Entitäten, Aktionen, Alarme und halbe Waben bleiben erhalten.",
+  "reset_layout_hint": "Standard verwenden setzt die äußere Anordnung aller Buttons zurück: Form, Größe, Position, Rundung, Rahmen, Skalierung und Halb-Waben. Inhalte, Entitäten, Aktionen und Alarme bleiben erhalten.",
   "honeycomb_cell_kind": "Wabenart – voll oder halbe Randwabe",
   "full": "Volle Wabe",
   "use_standard_layout": "Standard verwenden",
