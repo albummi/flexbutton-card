@@ -2,6 +2,8 @@
 
 ## 0.0.4-dev
 
+- Match RoomPilot automatic light group preference, honor exclusions before choosing groups, and retain all explicitly selected power targets.
+
 - Keep rectangular grid dimensions unchanged when creating, duplicating or importing buttons in honeycomb mode; reject failed duplication without changing history.
 
 - Make shared-template transfer reachable from template editing and linked-button design; keep instance honeycomb coordinates independent from portable templates. Validate available card space before importing buttons and run mobile regressions in the release workflow.

@@ -260,3 +260,11 @@ console.log('Portable templates and safe destination placement passed');
 const independentGrid={outer_layout:'honeycomb',honeycomb_columns:2,grid:{cols:2,rows:2},buttons:[{id:'full',position:{x:1,y:1,w:2,h:2}}]};
 for(const result of [c.newButtonPlacement(independentGrid,'empty','New'),c.placeImportedButton(independentGrid,{position:{w:2,h:2}}),c.placeImportedButton(independentGrid,c.duplicateButton(independentGrid.buttons[0],independentGrid.buttons))]){assert.ok(result);assert.equal(result.grid.rows,2);assert.equal(result.grid.cols,2);assert.ok(result.item.id!=='full');}
 console.log('Honeycomb creation, duplication and import preserve rectangular grid');
+
+assert.equal(JSON.stringify(c.entitiesFor(powerH,{area:'r'},{type:'light'})),JSON.stringify(['light.group']));
+assert.equal(JSON.stringify(c.entitiesFor(powerH,{area:'r'},{type:'power',exclude:['light.group']})),JSON.stringify(['light.a','light.b']));
+assert.equal(JSON.stringify(c.entitiesFor(powerH,{area:'r'},{type:'brightness'})),JSON.stringify(['light.group']));
+assert.equal(JSON.stringify(c.entitiesFor(powerH,{area:'r'},{type:'light',include:['light.b']})),JSON.stringify(['light.b','light.group']));
+assert.equal(JSON.stringify(c.entitiesFor(powerH,{area:'r',light_entities:['light.a','light.b']},{type:'power'})),JSON.stringify(['light.a','light.b']));
+assert.equal(JSON.stringify(c.entitiesFor(powerH,{area:'r'},{type:'light',source:'manual',entities:['light.group','light.a']})),JSON.stringify(['light.group','light.a']));
+console.log('RoomPilot automatic light group preference and explicit target preservation passed');

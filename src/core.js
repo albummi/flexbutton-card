@@ -124,8 +124,17 @@ function entitiesFor(h,b,e){
   let auto=areaEntities(h,area).filter(id=>h.states[id]&&kindMatch(id,h.states[id],e.type)&&(['battery','offline'].includes(e.type)||!h.entities?.[id]?.entity_category));
   if(['light','brightness','color','color_temperature','hue','saturation','power'].includes(e.type)){
     auto=auto.sort((a,b)=>(h.states[b]?.attributes?.entity_id?.length||0)-(h.states[a]?.attributes?.entity_id?.length||0));
-    if(e.type==='power')auto=buttonLightIds(h,b,area).slice(0,1);
-    else if(['brightness','color','color_temperature','hue','saturation'].includes(e.type)&&!e.area)auto=buttonLightIds(h,b,area);
+    // Match RoomPilot's preferred area light group, without also targeting its members.
+    // Explicit button light lists remain authoritative for controls and power.
+    const configured=b.light_entity?[b.light_entity]:asList(b.light_entities);
+    if(e.type==='power'||(['brightness','color','color_temperature','hue','saturation'].includes(e.type)&&!e.area)){
+      auto=configured.length?configured:buttonLightIds(h,b,area);
+    }
+    auto=auto.filter(id=>!exclude.has(id));
+    if(e.type==='light'||!configured.length){
+      const group=auto.find(id=>Array.isArray(h.states[id]?.attributes?.entity_id));
+      if(group)auto=[group];
+    }
   }
   const inc=asList(e.include);
   const ids=['power','window','door','openings','lock','switch','cover','battery','offline','presence','vacuum'].includes(e.type)?[...auto,...inc]:[...inc,...auto];
