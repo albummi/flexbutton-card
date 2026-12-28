@@ -8,11 +8,11 @@ installMethods(FlexButtonEditor, {
   },
   multiField(parent,key,values,fn){if(customElements.get('ha-selector')&&this._hass){const l=node('label');l.textContent=this.t(key);const e=node('ha-selector');e.hass=this._hass;e.selector={entity:{multiple:true}};e.value=values;e.addEventListener('value-changed',ev=>{ev.stopPropagation();fn(asList(ev.detail?.value));});l.append(e);parent.append(l);}else this.field(parent,key,values.join(', '),v=>fn(v.split(',').map(s=>s.trim()).filter(Boolean)));},
   section(root,key){const d=node('details');d.dataset.section=key;d.open=this._opened.has(key);const s=node('summary');s.textContent=this.t(key);d.append(s);d.addEventListener('toggle',()=>{if(d.open)this._opened.add(key);else this._opened.delete(key);});root.append(d);return d;},
-  posFields(parent,item,g){
+  posFields(parent,item,g,commit=fn=>this.change(fn)){
     const p=rect(item.position,g),row=node('div','fb-fields');parent.append(row);
-    this.field(row,'position_mode',item.position?.mode||'fixed',v=>this.change(()=>{item.position={...p,...(v==='auto'?{mode:'auto'}:{})};}),{options:['fixed','auto']});
-    for(const k of ['x','y','w','h'])this.field(row,k,p[k],v=>this.change(()=>{item.position={...rect({...p,[k]:v},g),...(item.position?.mode==='auto'?{mode:'auto'}:{})};}),{type:'number',min:1,max:k==='x'||k==='w'?g.cols:g.rows});
-    for(const axis of ['x','y','both'])this.action(row,'center_'+axis,()=>this.change(()=>{item.position=centerRect(p,g,axis);}));if(this.scope==='inner')this.field(row,'layer',item.z??1,v=>this.change(()=>{item.z=int(v,1,-100,100);}),{type:'number',min:-100,max:100});
+    this.field(row,'position_mode',item.position?.mode||'fixed',v=>commit(()=>{item.position={...p,...(v==='auto'?{mode:'auto'}:{})};}),{options:['fixed','auto']});
+    for(const k of ['x','y','w','h'])this.field(row,k,p[k],v=>commit(()=>{item.position={...rect({...p,[k]:v},g),...(item.position?.mode==='auto'?{mode:'auto'}:{})};}),{type:'number',min:1,max:k==='x'||k==='w'?g.cols:g.rows});
+    for(const axis of ['x','y','both'])this.action(row,'center_'+axis,()=>commit(()=>{item.position=centerRect(p,g,axis);}));if(this.scope==='inner')this.field(row,'layer',item.z??1,v=>commit(()=>{item.z=int(v,1,-100,100);}),{type:'number',min:-100,max:100});
   },
-  resizeGrid(parent,g,fn){const row=node('div','fb-fields');parent.append(row);for(const k of ['cols','rows'])this.field(row,k,g[k],v=>this.change(()=>fn(grid({...g,[k]:v}))),{type:'number',min:1,max:20});}
+  resizeGrid(parent,g,fn,commit=cb=>this.change(cb)){const row=node('div','fb-fields');parent.append(row);for(const k of ['cols','rows'])this.field(row,k,g[k],v=>commit(()=>fn(grid({...g,[k]:v}))),{type:'number',min:1,max:20});}
 });

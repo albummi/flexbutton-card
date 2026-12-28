@@ -348,13 +348,20 @@
   "honeycomb_shape_hint": "Honeycomb supports hexagonal forms only. Other saved shapes are retained for the rectangular grid.",
   "auto_other_area": "Automatic (different area)",
   "no_area": "No area",
-  "layout_preview_pending": "Preview – not applied. Apply to adopt this arrangement.",
-  "layout_preview_current": "Current arrangement",
+  "layout_preview_pending": "Draft – placement, size and layout are saved only with Apply.",
+  "layout_preview_current": "Edit layout – use Apply to save changes.",
   "reorder": "Reorder",
   "edit_element": "Edit element",
   "sort_order_hint": "Drag the handle. Order affects automatic placement; change fixed positions in the preview.",
   "default_scaling": "Default scaling",
   "button_scaling": "This button's scaling",
   "override_dialog_timeout": "Override dialog timeout",
-  "button_light_override_hint": "Power uses the main button's light selection. Choose Manual for another selection."
+  "button_light_override_hint": "Power uses the main button's light selection. Choose Manual for another selection.",
+  "main_entity_section": "Main entity",
+  "min_viewport_width": "Minimum screen width (px, 0 = always)",
+  "element_radius": "Element corner radius (%)",
+  "icon_size": "Icon size (px)",
+  "row_aspect_ratio": "Row aspect ratio (width / height, 0 = fixed height)",
+  "custom_event_data": "Custom event data (JSON)",
+  "layout_discard_confirm": "Discard unapplied layout changes?"
 }

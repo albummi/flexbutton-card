@@ -81,3 +81,16 @@ function vacuumStyle(s){
   const styles={cleaning:['mdi:robot-vacuum','var(--info-color,#2196f3)'],returning:['mdi:home-import-outline','var(--info-color,#2196f3)'],docked:['mdi:robot-vacuum-off','var(--success-color,#4caf50)'],paused:['mdi:pause-circle','var(--warning-color,#ffa600)'],error:['mdi:alert-circle','var(--error-color,#f44336)']};
   return styles[s?.state]||['mdi:robot-vacuum',validState(s)?'var(--secondary-text-color)':'var(--warning-color,#ffa600)'];
 }
+
+
+// Optional declarative numeric color gradient; no evaluation of user JavaScript.
+function valueGradient(states,e){
+  if(!Array.isArray(e.color_gradient)||!e.color_gradient.length)return '';
+  const stops=asList(e.color_gradient).filter(s=>numeric(s?.value)!==null&&typeof s.color==='string'&&/^#[0-9a-f]{6}$/i.test(s.color)).sort((a,b)=>Number(a.value)-Number(b.value));
+  const n=numeric(stateValue(states.find(validState),e));if(!stops.length||n===null)return '';
+  const low=stops[0],high=stops.at(-1);if(n<=Number(low.value))return low.color;if(n>=Number(high.value))return high.color;
+  const j=stops.findIndex(s=>Number(s.value)>=n),a=stops[j-1],b=stops[j],t=(n-Number(a.value))/(Number(b.value)-Number(a.value));
+  const rgb=s=>s.color.match(/[0-9a-f]{2}/gi).map(x=>parseInt(x,16));
+  const x=rgb(a),y=rgb(b);return 'rgb('+x.map((v,i)=>Math.round(v+(y[i]-v)*t)).join(',')+')';
+}
+function viewportVisible(e,width){const minimum=numeric(e.min_viewport_width);return minimum===null||minimum<=0||width>=minimum;}

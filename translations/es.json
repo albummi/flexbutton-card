@@ -348,13 +348,20 @@
   "honeycomb_shape_hint": "El panal admite formas hexagonales. Las demás formas se conservan para la cuadrícula.",
   "auto_other_area": "Automático (otra área)",
   "no_area": "Sin área",
-  "layout_preview_pending": "Vista previa sin aplicar. Aplica para guardar la disposición.",
-  "layout_preview_current": "Disposición actual",
+  "layout_preview_pending": "Borrador: aplica para guardar posiciones, tamaños y diseño.",
+  "layout_preview_current": "Editar diseño: aplica para guardar.",
   "reorder": "Reordenar",
   "edit_element": "Editar elemento",
   "sort_order_hint": "Arrastra el asa. El orden afecta la colocación automática; cambia posiciones fijas en la vista previa.",
   "default_scaling": "Escalado predeterminado",
   "button_scaling": "Escalado de este botón",
   "override_dialog_timeout": "Personalizar tiempo de diálogo",
-  "button_light_override_hint": "Encendido/apagado usa las luces del botón principal. Usa Manual para otra selección."
+  "button_light_override_hint": "Encendido/apagado usa las luces del botón principal. Usa Manual para otra selección.",
+  "main_entity_section": "Entidad principal",
+  "min_viewport_width": "Ancho mínimo de pantalla (px, 0 = siempre)",
+  "element_radius": "Redondeo del elemento (%)",
+  "icon_size": "Tamaño del icono (px)",
+  "row_aspect_ratio": "Relación de aspecto de fila (0 = altura fija)",
+  "custom_event_data": "Datos de evento personalizado (JSON)",
+  "layout_discard_confirm": "¿Descartar cambios de diseño no aplicados?"
 }
