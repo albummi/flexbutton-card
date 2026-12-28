@@ -3,7 +3,7 @@ class FlexButtonCard extends HTMLElement{
   connectedCallback(){this._viewportWidth=window.innerWidth;this._ro?.observe(this);window.addEventListener('resize',this._viewportResize);}
   disconnectedCallback(){window.removeEventListener('resize',this._viewportResize);this._ro?.disconnect();if(this.dialog?.open)this.dialog.close();}
   setConfig(config){if(!Array.isArray(config.buttons)||!config.buttons.length||config.buttons.length>20)throw Error('buttons: 1–20');this.config=normalizeEditorConfig(config);this.build();if(this._hass)this.update();}
-  set hass(h){const old=this._hass;this._hass=h;if(!old||old.entities!==h.entities||old.devices!==h.devices||old.language!==h.language||this.watch.some(id=>old.states[id]!==h.states[id]))this.update();else this.updateDialog();}
+  set hass(h){const old=this._hass;this._hass=h;if(!old||old.entities!==h.entities||old.devices!==h.devices||old.areas!==h.areas||old.language!==h.language||old.locale?.language!==h.locale?.language||old.locale?.number_format!==h.locale?.number_format||this.watch.some(id=>old.states[id]!==h.states[id]))this.update();else this.updateDialog();}
   get hass(){return this._hass;}
   t(k){return tr(this._hass,k);}
   ids(b,e){return entitiesFor(this._hass,b,e);}

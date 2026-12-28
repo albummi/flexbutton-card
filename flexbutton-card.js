@@ -703,7 +703,7 @@ class FlexButtonCard extends HTMLElement{
   connectedCallback(){this._viewportWidth=window.innerWidth;this._ro?.observe(this);window.addEventListener('resize',this._viewportResize);}
   disconnectedCallback(){window.removeEventListener('resize',this._viewportResize);this._ro?.disconnect();if(this.dialog?.open)this.dialog.close();}
   setConfig(config){if(!Array.isArray(config.buttons)||!config.buttons.length||config.buttons.length>20)throw Error('buttons: 1–20');this.config=normalizeEditorConfig(config);this.build();if(this._hass)this.update();}
-  set hass(h){const old=this._hass;this._hass=h;if(!old||old.entities!==h.entities||old.devices!==h.devices||old.language!==h.language||this.watch.some(id=>old.states[id]!==h.states[id]))this.update();else this.updateDialog();}
+  set hass(h){const old=this._hass;this._hass=h;if(!old||old.entities!==h.entities||old.devices!==h.devices||old.areas!==h.areas||old.language!==h.language||old.locale?.language!==h.locale?.language||old.locale?.number_format!==h.locale?.number_format||this.watch.some(id=>old.states[id]!==h.states[id]))this.update();else this.updateDialog();}
   get hass(){return this._hass;}
   t(k){return tr(this._hass,k);}
   ids(b,e){return entitiesFor(this._hass,b,e);}
@@ -853,8 +853,10 @@ installMethods(FlexButtonCard, {
       if(this.config.editor_preview&&this.config.editor_grid_overlay){const overlay=node('div','fb-preview-grid');overlay.style.backgroundSize=(100/ig.cols)+'% '+(100/ig.rows)+'%';inner.append(overlay);}const alarm=node('div','alarm-message');inner.append(alarm);alarm.hidden=true;this.views.push({b,tile,main,icon,inner,iv,alarm,ig,bg});
       if(ll.unplaced.length){const warning=node('div','warn');warning.textContent=this.t('unplaced');tile.append(warning);}}
     this.wrap.style.background=typeof this.config.background==='string'&&this.config.background.trim()?this.config.background:'transparent';this.reflow();},
-  update(){if(!this._hass||!this.config)return;const h=this._hass,watched=new Set();const watch=ids=>{ids.forEach(id=>watched.add(id));return ids.map(id=>h.states[id]);};const allAlarms=[];const trackCondition=c=>{if(c?.entity)watched.add(c.entity);};
-    for(const {b,tile,main,icon,iv,alarm,ig,bg} of this.views){const source=buttonLightIds(h,b);const lights=watch(mainLightIds(h,b));const a=lightAppearance(lights,b.main||{});main.style.color=a.color;main.style.opacity=a.opacity;
+  update(){if(!this._hass||!this.config)return;const h=this._hass,watched=new Set(),allAlarms=[];let localWatch=null;const track=id=>{watched.add(id);if(localWatch)localWatch.add(id);};const watch=ids=>{ids.forEach(track);return ids.map(id=>h.states[id]);};const trackCondition=c=>{if(c?.entity)track(c.entity);};
+    for(const view of this.views){const {b,tile,main,icon,iv,alarm,ig,bg}=view;const prev=view._stateCache;
+      if(prev&&prev.entities===h.entities&&prev.devices===h.devices&&prev.areas===h.areas&&prev.language===h.language&&prev.locale?.language===h.locale?.language&&prev.locale?.number_format===h.locale?.number_format&&prev.width===this._viewportWidth&&prev.states.every(([id,state])=>h.states[id]===state)){for(const [id] of prev.states)watched.add(id);allAlarms.push(...prev.global);continue;}
+      localWatch=new Set();const areas=new Set([b.area,...iv.map(v=>v.e.area)].filter(Boolean));for(const area of areas)for(const id of areaEntities(h,area))track(id);const source=buttonLightIds(h,b);const lights=watch(mainLightIds(h,b));const a=lightAppearance(lights,b.main||{});main.style.color=a.color;main.style.opacity=a.opacity;
       const back=b.background||{},backStates=watch(asList(back.entities).length?asList(back.entities):asList(back.entity).length?asList(back.entity):source);
       const ba=lightAppearance(backStates,{color:back.color||'transparent',opacity:numeric(back.opacity)??1,follow_color:back.follow_color===true,follow_brightness:back.follow_brightness===true});
       bg.style.background=ba.color;bg.style.opacity=ba.opacity;trackCondition(b.condition);
@@ -875,13 +877,14 @@ installMethods(FlexButtonCard, {
         if(v.graph){const val=numeric(value),lo=numeric(e.min)??0,hi=numeric(e.max)??100;const f=val!==null&&hi>lo?clamp((val-lo)/(hi-lo),0,1):0;if(v.fill){v.fill.style.transformOrigin=e.direction==='reverse'?'right center':'left center';v.fill.style.transform='scaleX('+f+')';}else v.graph.style.background='conic-gradient(var(--graph-color,var(--primary-color,#438ad9)) '+(f*360)+'deg,#8883 0)';}
         if(v.image){const url=e.image||states[0]?.attributes?.entity_picture||'';if(/^(https?:\/\/|\/(?!\/))/i.test(url)){if(v.image.getAttribute('src')!==url)v.image.setAttribute('src',url);}else v.image.removeAttribute('src');}
       }
-      const alarms=(b.alarms||[]).slice(0,10);for(const alarmConfig of alarms)watch(alarmDependencies(alarmConfig));const active=activeAlarms(h,alarms);const local=active.filter(a=>a.target!=='card');allAlarms.push(...active.filter(a=>a.target==='card').map(a=>({...a,_button:b})));
+      const alarms=(b.alarms||[]).slice(0,10);for(const alarmConfig of alarms)watch(alarmDependencies(alarmConfig));const active=activeAlarms(h,alarms);const local=active.filter(a=>a.target!=='card'),global=active.filter(a=>a.target==='card').map(a=>({...a,_button:b}));allAlarms.push(...global);
       const plan=alarmPlan(local,a=>a.target==='main'?'main':a.target==='element'?'element:'+a.element_id:'button',ig);
       for(const [target,a] of plan.surface){const dest=target==='main'?main:target.startsWith('element:')?iv.find(v=>v.e.id===target.slice(8))?.n:tile;this.applyAlarm(dest,a);}
       for(const extra of alarm.parentNode.querySelectorAll('.fb-extra-alarm'))extra.remove();
       alarm.hidden=true;alarm.replaceChildren();alarm.classList.remove('alarm-pulse','alarm-large');alarm.style.pointerEvents='none';delete alarm.dataset.bound;
       // Use a fresh interactive node when the active alarm changes, avoiding stale event callbacks.
       for(const [index,entry] of plan.messages.entries()){let n=alarm;if(index>0||entry.alarm.tap_action||entry.alarm.double_tap_action||entry.alarm.hold_action){n=node('div','alarm-message fb-extra-alarm');alarm.parentNode.append(n);}this.renderAlarmMessage(n,entry,b);}
+      view._stateCache={entities:h.entities,devices:h.devices,areas:h.areas,language:h.language,locale:h.locale,width:this._viewportWidth,states:[...localWatch].map(id=>[id,h.states[id]]),global};localWatch=null;
     }
     const globalConfigs=(this.config.alarms||[]).slice(0,10);for(const alarmConfig of globalConfigs)watch(alarmDependencies(alarmConfig));allAlarms.push(...activeAlarms(h,globalConfigs).map(a=>({...a,target:'card',_button:{entity:a.entity}})));const global=allAlarms.sort((a,b)=>(numeric(b.priority)??0)-(numeric(a.priority)??0));const g=grid(this.config.grid);const plan=alarmPlan(global,()=> 'card',g);this.wrap.classList.remove('alarm-active','alarm-pulse');this.wrap.style.removeProperty('--alarm-color');if(plan.surface.has('card'))this.applyAlarm(this.wrap,plan.surface.get('card'));
     for(const extra of this.wrap.querySelectorAll('.fb-global-alarm'))extra.remove();
@@ -1200,11 +1203,11 @@ const preview=this.section(root,'preview');if(this.scope==='inner')root.insertBe
 
 /* FlexButtonEditor – render. */
 installMethods(FlexButtonEditor, {
-  render(){if(!this.config)return;this._honeyObserver?.disconnect();this._layoutObserver?.disconnect();this._previewObserver?.disconnect();this._previewObserver=null;this._rasterMarkers=[];this.layoutPreview=null;this.shadowRoot.replaceChildren();const st=node('style');st.textContent=css+EDITOR_CSS;const root=node('div','editor fb-panel');this.shadowRoot.append(st,root);const header=node('div','fb-editor-heading'),title=node('strong');title.textContent='FlexButton';header.append(title);const hist=node('div','fb-history');header.append(hist);root.append(header);this.action(hist,'undo',()=>this.history(true),!this.undoStack.length);this.action(hist,'redo',()=>this.history(false),!this.redoStack.length);
+  render(){if(!this.config)return;this._honeyObserver?.disconnect();this._layoutObserver?.disconnect();this._previewObserver?.disconnect();this._previewObserver=null;this._rasterMarkers=[];this.layoutPreview=null;this.preview=null;this.shadowRoot.replaceChildren();const st=node('style');st.textContent=css+EDITOR_CSS;const root=node('div','editor fb-panel');this.shadowRoot.append(st,root);const header=node('div','fb-editor-heading'),title=node('strong');title.textContent='FlexButton';header.append(title);const hist=node('div','fb-history');header.append(hist);root.append(header);this.action(hist,'undo',()=>this.history(true),!this.undoStack.length);this.action(hist,'redo',()=>this.history(false),!this.redoStack.length);
     const b=this.selected(),list=this.config.buttons,inner=this.scope==='inner';
     this.renderNavigation(root,b,list,inner);
     const global=this.renderCardSettings(root);this.templatePanel(root,b);this.transferPanel(root,b);const panel=this.section(root,'layout');const outerG=grid(this.config.grid);this.renderOuterLayout(root,panel,list,b,outerG);if(!inner)root.insertBefore(panel,root.querySelector('details[data-section=buttons]'));
-    if(b)this.renderSelectedButton(root,b,panel,global);
+    if(b&&inner)this.renderSelectedButton(root,b,panel,global);
     const selectedSections=this.scope==='outer'?new Set(['buttons','card_settings','templates','transfer','layout','global_alarms']):new Set(['preview',...(this.editorTab==='position'?['layout']:this.editorTab==='design'?['general','design']:['general','elements','element_settings','alarms']),...(this.editingTemplate?['transfer']:b?.template_id&&this.editorTab==='design'?['templates']:[])]);for(const section of root.querySelectorAll(':scope > details[data-section]'))section.hidden=!selectedSections.has(section.dataset.section);if(this.scope==='inner'){const focused=root.querySelector('details[data-section="'+(this.editorTab==='position'?'layout':this.editorTab==='design'?'design':'elements')+'"]');if(focused)focused.open=true;}const a=node('a');a.href='https://www.paypal.com/donate/?hosted_button_id=QBFETK4U74HK4';a.target='_blank';a.rel='noopener noreferrer';a.textContent=this.t('donate');root.append(a);
   }
 });
