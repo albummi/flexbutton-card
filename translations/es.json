@@ -386,8 +386,12 @@
   "buttons_per_row": "Botones por fila",
   "columns_from_preset": "Definido por la plantilla",
   "honeycomb_big_center": "Panal con centro grande",
-  "manual_placement_hint": "Arrastra los botones libremente. Se permiten superposiciones. Las flechas mueven un píxel; con Shift, diez. Puedes restaurar las posiciones automáticas.",
+  "manual_placement_hint": "Arrastra libremente. Ajusta a celdas del panal o alinea bordes y centros mediante guías y cuadrícula. Desactiva el ajuste para superponer libremente.",
   "reset_manual_positions": "Restaurar posiciones automáticas",
   "set_big_center": "Usar como centro grande",
-  "inner_grid_settings": "Cuadrícula interior – ajustes avanzados"
+  "inner_grid_settings": "Cuadrícula interior – ajustes avanzados",
+  "snap_enabled": "Ajuste y guías de alineación",
+  "snap_grid": "Cuadrícula (px, 0 = solo vecinos)",
+  "snap_empty_slot": "Celda libre",
+  "reset_selected_position": "Restaurar posición seleccionada"
 }
