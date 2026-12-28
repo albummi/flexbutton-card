@@ -471,3 +471,13 @@ assert.equal(c.alarmLayer({}),101);assert.equal(c.alarmLayer({z:0}),0);assert.eq
   assert.equal(c.conditionActive({state:'on',attributes:{last_updated:new Date(Date.now()-12*60000).toISOString()}},{attribute:'last_updated',time_since:true,trigger:'at_least',value:10}),true);
 }
 console.log('Native image rules, safe entity placeholders and elapsed time passed');
+
+{
+  const h={states:{'person.lydia':{state:'home'},'binary_sensor.focus':{state:'on'}}};
+  const rules=[{entity:'person.lydia',trigger:'equals',value:'home',image:'/local/home.png'},{entity:'person.lydia',trigger:'equals',value:'home',all:[{entity:'binary_sensor.focus',trigger:'true'}],priority:20,image:'/local/sleep.png'}];
+  assert.equal(c.matchingStyle(h,rules).image,'/local/sleep.png');
+  h.states['binary_sensor.focus']={state:'off'};
+  assert.equal(c.matchingStyle(h,rules).image,'/local/home.png');
+  h.states['person.lydia']={state:'unknown'};h.states['binary_sensor.focus']={state:'on'};
+  assert.equal(c.matchingStyle(h,rules).image,undefined);
+}

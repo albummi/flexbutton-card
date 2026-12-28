@@ -412,5 +412,6 @@
   "selected": "Selected button only",
   "time_since": "Time since timestamp (minutes)",
   "icon_from_entity": "Use entity icon",
-  "entity_text_hint": "Text supports {sensor.name|attribute} and {sensor.name|elapsed:last_changed}."
+  "entity_text_hint": "Text supports {sensor.name|attribute} and {sensor.name|elapsed:last_changed}.",
+  "additional_conditions": "Additional conditions (AND)"
 }

@@ -9,7 +9,7 @@ function conditionActive(s,c={}){
 // An explicit entity always wins. Without one, a rule uses the element's own
 // valid values: numeric averages or any matching binary state.
 function ownCondition(h,c,states=[],element={}){
-  if(!c)return false;if(c.entity)return conditionActive(h.states[c.entity],c);
+  if(!c)return false;if(Array.isArray(c.all)&&!c.all.every(q=>ownCondition(h,q,states,element)))return false;if(c.entity)return conditionActive(h.states[c.entity],c);
   if(c.time_since===true)return states.some(s=>conditionActive(s,c));
   if(['above','below','at_least','at_most','inside','outside'].includes(c.trigger)){
     const vals=states.filter(validState).map(s=>numeric(stateValue(s,{...element,attribute:c.attribute||element.attribute}))).filter(v=>v!==null);

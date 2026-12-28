@@ -412,5 +412,6 @@
   "selected": "Solo botón seleccionado",
   "time_since": "Tiempo desde la marca temporal (minutos)",
   "icon_from_entity": "Usar icono de entidad",
-  "entity_text_hint": "El texto admite {sensor.name|attribute} y {sensor.name|elapsed:last_changed}."
+  "entity_text_hint": "El texto admite {sensor.name|attribute} y {sensor.name|elapsed:last_changed}.",
+  "additional_conditions": "Condiciones adicionales (Y)"
 }
