@@ -1,8 +1,9 @@
 class FlexButtonCard extends HTMLElement{
   constructor(){super();this.attachShadow({mode:'open'});this.views=[];this.watch=[];this._width=0;this._viewportWidth=window.innerWidth;this._viewportResize=()=>{const width=window.innerWidth,old=this._viewportWidth;this._viewportWidth=width;if(this.views.some(v=>v.iv.some(({e})=>viewportVisible(e,width)!==viewportVisible(e,old))))this.update();};this._ro=typeof ResizeObserver==='function'?new ResizeObserver(entries=>{const width=entries[0]?.contentRect.width||0;if(width&&width!==this._width){this._width=width;requestAnimationFrame(()=>{if(this.isConnected&&this._width===width)this.reflow();});}}):null;}
-  connectedCallback(){this._viewportWidth=window.innerWidth;this._ro?.observe(this);window.addEventListener('resize',this._viewportResize);}
-  disconnectedCallback(){window.removeEventListener('resize',this._viewportResize);this._ro?.disconnect();if(this.dialog?.open)this.dialog.close();}
-  setConfig(config){if(!Array.isArray(config.buttons)||!config.buttons.length||config.buttons.length>20)throw Error('buttons: 1–20');this.config=normalizeEditorConfig(config);this.build();if(this._hass)this.update();}
+  connectedCallback(){this._viewportWidth=window.innerWidth;this._ro?.observe(this);this.syncClock();window.addEventListener('resize',this._viewportResize);}
+  disconnectedCallback(){window.removeEventListener('resize',this._viewportResize);this._ro?.disconnect();clearInterval(this._clockTimer);this._clockTimer=null;if(this.dialog?.open)this.dialog.close();}
+  setConfig(config){if(!Array.isArray(config.buttons)||!config.buttons.length||config.buttons.length>20)throw Error('buttons: 1–20');this.config=normalizeEditorConfig(config);this._usesClock=clockDependent(this.config);this.syncClock();this.build();if(this._hass)this.update();}
+  syncClock(){clearInterval(this._clockTimer);this._clockTimer=null;if(this.isConnected&&this._usesClock)this._clockTimer=setInterval(()=>{if(this.isConnected)this.update();},15000);}
   set hass(h){const old=this._hass;this._hass=h;if(!old||old.entities!==h.entities||old.devices!==h.devices||old.areas!==h.areas||old.language!==h.language||old.locale?.language!==h.locale?.language||old.locale?.number_format!==h.locale?.number_format||this.watch.some(id=>old.states[id]!==h.states[id]))this.update();else this.updateDialog();}
   get hass(){return this._hass;}
   t(k){return tr(this._hass,k);}

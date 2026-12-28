@@ -1,7 +1,8 @@
 /* FlexButton core: conditions-alarms. */
 function conditionActive(s,c={}){
   if(!validState(s))return false;let raw=c.attribute?s.attributes?.[c.attribute]:s.state;
-  if(c.attribute==='volume_level'&&numeric(raw)!==null)raw=numeric(raw)*100;
+  if(c.time_since===true)raw=elapsedMinutes(s,c.attribute||'last_changed');
+  else if(c.attribute==='volume_level'&&numeric(raw)!==null)raw=numeric(raw)*100;
   if(raw===undefined||raw===null)return false;const n=numeric(raw),v=numeric(c.value),a=numeric(c.from),b=numeric(c.to);
   switch(c.trigger||'true'){case 'above':return n!==null&&v!==null&&n>v;case 'below':return n!==null&&v!==null&&n<v;case 'at_least':return n!==null&&v!==null&&n>=v;case 'at_most':return n!==null&&v!==null&&n<=v;case 'inside':return n!==null&&a!==null&&b!==null&&n>=Math.min(a,b)&&n<=Math.max(a,b);case 'outside':return n!==null&&a!==null&&b!==null&&(n<Math.min(a,b)||n>Math.max(a,b));case 'false':return falseStates.includes(String(raw).toLowerCase());case 'equals':return String(raw)===String(c.value);default:return truthStates.includes(String(raw).toLowerCase());}
 }
@@ -9,6 +10,7 @@ function conditionActive(s,c={}){
 // valid values: numeric averages or any matching binary state.
 function ownCondition(h,c,states=[],element={}){
   if(!c)return false;if(c.entity)return conditionActive(h.states[c.entity],c);
+  if(c.time_since===true)return states.some(s=>conditionActive(s,c));
   if(['above','below','at_least','at_most','inside','outside'].includes(c.trigger)){
     const vals=states.filter(validState).map(s=>numeric(stateValue(s,{...element,attribute:c.attribute||element.attribute}))).filter(v=>v!==null);
     if(!vals.length)return false;
@@ -33,7 +35,7 @@ function activeAlarms(h,alarms){return (alarms||[]).filter(a=>conditionActive(h.
    Local element/alarms arrays are complete overrides, never implicitly merged. */
 function matchingStyle(h,rules,states=[],element={}){
   const selected=(rules||[]).filter(r=>r&&ownCondition(h,r,states,element)).sort((a,b)=>(numeric(b.priority)??0)-(numeric(a.priority)??0));
-  const style={};for(const r of selected)for(const k of ['icon','color','background','text','animation'])if(style[k]===undefined&&r[k]!==undefined&&r[k]!=='')style[k]=r[k];
+  const style={};for(const r of selected)for(const k of ['icon','color','background','text','animation','image','opacity'])if(style[k]===undefined&&r[k]!==undefined&&r[k]!=='')style[k]=r[k];
   return style;
 }
 function alarmPosition(a,g){return rect(a.position||{x:1,y:1,w:g.cols,h:Math.min(2,g.rows)},g);}
@@ -56,4 +58,30 @@ function resizeAlarmPositions(alarms,oldG,newG,scope){
 }
 function alarmDependencies(a){
   const ids=new Set(asList(a.entity));for(const m of String(a.text||'').matchAll(/\{([a-z0-9_]+\.[a-z0-9_]+)(?:\|[^}]+)?\}/gi))ids.add(m[1]);return [...ids];
+}
+
+function elapsedMinutes(s,field='last_changed',now=Date.now()){
+  const raw=s?.attributes?.[field]??(field==='last_changed'||field==='last_updated'?s?.[field]:undefined);
+  if(raw==null||raw==='')return null;
+  let time=typeof raw==='number'?raw:Date.parse(raw);
+  if(typeof raw==='number'&&raw<1e12)time*=1000;
+  return Number.isFinite(time)?Math.max(0,Math.floor((now-time)/60000)):null;
+}
+function elapsedLabel(minutes,language='en'){
+  if(minutes===null)return '—';
+  const unit=minutes<60?'minute':'hour',value=minutes<60?minutes:Math.floor(minutes/60);
+  try{return new Intl.NumberFormat(language,{style:'unit',unit,unitDisplay:'long'}).format(value);}catch(_){return value+' '+unit+(value===1?'':'s');}
+}
+// Declarative entity placeholders only. No JS, HTML evaluation or service calls.
+function entityText(h,value,track=()=>{},now=Date.now()){
+  return String(value??'').replace(/\{([a-z0-9_]+\.[a-z0-9_]+)(?:\|([^{}]+))?\}/gi,(_,id,field)=>{
+    track(id);const s=h.states[id];if(!s)return '—';
+    if(field?.startsWith('elapsed:'))return elapsedLabel(elapsedMinutes(s,field.slice(8),now),h.locale?.language||h.language||'en');
+    const v=field?s.attributes?.[field]:s.state;
+    return v===null||v===undefined||v===''?'—':String(v);
+  });
+}
+function clockDependent(config){
+  if(!config||typeof config!=='object')return false;
+  return config.time_since===true||Object.values(config).some(v=>typeof v==='string'?/\{[a-z0-9_]+\.[a-z0-9_]+\|elapsed:[^{}]+\}/i.test(v):v&&typeof v==='object'&&clockDependent(v));
 }

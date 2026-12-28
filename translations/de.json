@@ -409,5 +409,8 @@
   "outer_preview_mode": "Vorschau der Buttons",
   "all": "Alle Buttons",
   "live": "Live-Zustand",
-  "selected": "Nur ausgewählter Button"
+  "selected": "Nur ausgewählter Button",
+  "time_since": "Zeit seit Zeitstempel (Minuten)",
+  "icon_from_entity": "Icon der Entität verwenden",
+  "entity_text_hint": "Text unterstützt {sensor.name|attribut} und {sensor.name|elapsed:last_changed}."
 }

@@ -409,5 +409,8 @@
   "outer_preview_mode": "Anteprima pulsanti",
   "all": "Tutti i pulsanti",
   "live": "Stato live",
-  "selected": "Solo pulsante selezionato"
+  "selected": "Solo pulsante selezionato",
+  "time_since": "Tempo dal timestamp (minuti)",
+  "icon_from_entity": "Usa icona entità",
+  "entity_text_hint": "Il testo supporta {sensor.name|attribute} e {sensor.name|elapsed:last_changed}."
 }

@@ -2,6 +2,8 @@
 
 ## 0.0.4-dev
 
+- Native conditional image and opacity rules, declarative entity text/elapsed time placeholders, timestamp age conditions and entity icons.
+
 - Reset all outer button sizes and positions to global defaults in one staged action; uniform honeycomb lattice and collision-safe ghost slots. Open only Preview on entry to a main button.
 
 - Compact Big Center rings with exact hexagon side clearance. Restore magnetic honeycomb slots, optional snap grid and horizontal/vertical alignment guides, and independent position reset. Move Appearance below Elements and remove the remaining tabs.

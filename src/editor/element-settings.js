@@ -13,7 +13,7 @@ installMethods(FlexButtonEditor, {
           // One selection list replaces the duplicate single-entity and multi-entity inputs.
           this.multiField(general,'entities',[...new Set([...asList(item.entity),...asList(item.entities)])],v=>this.change(()=>{item.entities=v;delete item.entity;}));
         }else if(ownArea&&!buttonLightOverride){field(general,'area');}else{const hint=node('small');hint.textContent=this.t(buttonLightOverride?'button_light_override_hint':'auto_room_hint');general.append(hint);}}
-        if(type==='text'||type==='name'||type==='icon')field(general,'text');
+        if(type==='text'||type==='name'||type==='icon'){field(general,'text');const hint=node('small');hint.textContent=this.t('entity_text_hint');general.append(hint);}
         if(image)field(general,'image_url','',{},'image');
         if(textual&&!graph&&type!=='name'&&type!=='text'){
           field(general,'display','both',{options:['both','both_plain','icon','text','text_plain']});
@@ -31,7 +31,7 @@ installMethods(FlexButtonEditor, {
         if(graph){for(const k of ['min','max'])field(general,k,k==='min'?0:100,{type:'number'});field(general,'show_value',true,{type:'checkbox'});}
         if(!spacer){
           const design=group('design','element_design_hint');
-          if(textual&&!graph&&type!=='power'&&item.display!=='text'&&item.display!=='text_plain')field(design,'icon');
+          if(textual&&!graph&&type!=='power'&&item.display!=='text'&&item.display!=='text_plain'){field(design,'icon');if(entityBased)field(design,'icon_from_entity',false,{type:'checkbox'});}
           if(!image)field(design,'color');
           if(textual){field(design,'align','center',{options:['flex-start','center','flex-end']});field(design,'font_weight',500,{type:'number',min:100,max:900});field(design,'font_size',12,{type:'number',min:8,max:90});}
           field(design,'background');field(design,'element_radius',0,{type:'number',min:0,max:100},'radius');if(textual)field(design,'icon_size',20,{type:'number',min:8,max:90});field(design,'animation','none',{options:['none','pulse','blink','spin','transition']});
