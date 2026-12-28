@@ -1,5 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const c=vm.createContext({structuredClone});vm.runInContext(JSON.parse(fs.readFileSync('src/manifest.json','utf8')).core.map(p=>fs.readFileSync(p,'utf8')).join('\n')+'\nObject.assign(globalThis,{grid,rect,layout,resizeRect,lightAppearance,resizeItems,stableId,ensureIds,cellOutside,conditionActive,summaryValue,entitiesFor,activeAlarms,alarmText,resolveButton,starter,outerLayout,matchingStyle,exportObject,importObject,migrateRoomPilot,dialogEntries,alarmPlan,duplicateButton,resolveAction,shapeContains,hexPoints,resizeAlarmPositions,linkTemplate,restoreTemplateBackup,buttonLightIds,powerPlan,compatibleLight,lightTemperatureRange,dialogTree,dialogTreeKey,ownCondition,displayVisible,mainLightIds,centerRect,alarmDependencies,normalizeEditorConfig,vacuumSupports,vacuumStyle,confirmationMode,submenuEntries,submenuState,lightHS,averageHS,lightDialogTypes,newButtonPlacement,newElementPlacement,honeycombSlots,honeycombGeometry,honeycombMove,honeycombShape,outerPreset,standardSlots,freeStandardSlot,areaProposal,ROOM_AREA_ORDER,placeImportedButton,portableTemplate,layoutDraft,layoutPresetName,reorderList,effectiveButtonShape,valueGradient,viewportVisible,honeycombSize,scaledHoneycombBox,defaultButtonSize,inheritsButtonSize,sizeLayout,compactEnabled,sizeValue,compactDimensions,compactGeometry,compactColumnCount,manualPositionKey,centerHoneycomb,snapPosition,honeycombSnapSlots,nearestSnapSlot,resetManualPosition,resetStandardLayout,hexOverlap,honeySlotDestination,sameSlot,alarmPosition,alarmLayer,halfHoneycombSlots,halfVertices,polygonsOverlap,legacyRasterCount,EDITOR_PRESETS,elapsedMinutes,elapsedLabel,entityText,clockDependent});',c);
+const c=vm.createContext({structuredClone});vm.runInContext(JSON.parse(fs.readFileSync('src/manifest.json','utf8')).core.map(p=>fs.readFileSync(p,'utf8')).join('\n')+'\nObject.assign(globalThis,{grid,rect,layout,resizeRect,lightAppearance,resizeItems,stableId,ensureIds,cellOutside,conditionActive,summaryValue,entitiesFor,activeAlarms,alarmText,resolveButton,starter,outerLayout,matchingStyle,exportObject,importObject,migrateRoomPilot,dialogEntries,alarmPlan,duplicateButton,resolveAction,shapeContains,hexPoints,resizeAlarmPositions,linkTemplate,restoreTemplateBackup,buttonLightIds,powerPlan,compatibleLight,lightTemperatureRange,dialogTree,dialogTreeKey,ownCondition,displayVisible,mainLightIds,centerRect,alarmDependencies,normalizeEditorConfig,vacuumSupports,vacuumStyle,confirmationMode,submenuEntries,submenuState,lightHS,averageHS,lightDialogTypes,newButtonPlacement,newElementPlacement,honeycombSlots,honeycombGeometry,honeycombMove,honeycombShape,outerPreset,standardSlots,freeStandardSlot,areaProposal,ROOM_AREA_ORDER,placeImportedButton,portableTemplate,layoutDraft,layoutPresetName,reorderList,effectiveButtonShape,valueGradient,viewportVisible,honeycombSize,scaledHoneycombBox,defaultButtonSize,inheritsButtonSize,sizeLayout,compactEnabled,sizeValue,compactDimensions,compactGeometry,compactColumnCount,manualPositionKey,centerHoneycomb,snapPosition,honeycombSnapSlots,nearestSnapSlot,resetManualPosition,resetStandardLayout,hexOverlap,honeySlotDestination,sameSlot,alarmPosition,alarmLayer,halfHoneycombSlots,halfVertices,polygonsOverlap,legacyRasterCount,EDITOR_PRESETS,elapsedMinutes,elapsedLabel,entityText,clockDependent,resetStandardButton,hasOuterOverrides,effectiveScaling,availableHalfSlots,setHalfSlot});',c);
 const g=c.grid({cols:3,rows:2});const l=c.layout([{id:'fixed',position:{x:2,y:1,w:2,h:1}},{id:'overlap',position:{x:2,y:1}},{id:'auto',position:{mode:'auto'}}],g);assert.equal(l.collisions.length,1);assert.equal(l.positions.get('auto').x,1);assert.equal(l.positions.get('auto').y,1);
 const p=c.resizeRect({x:3,y:3,w:2,h:2},{cols:10,rows:10},{cols:20,rows:20});assert.equal(p.x,5);assert.equal(p.w,4);
 const s=[{state:'on',attributes:{brightness:128,rgb_color:[255,0,0]}},{state:'off',attributes:{}}];assert.equal(c.lightAppearance(s).color,'rgb(255,0,0)');assert.ok(c.lightAppearance(s).opacity<.4);assert.equal(c.lightAppearance(s,{follow_brightness:false}).opacity,1);assert.equal(c.lightAppearance(s,{follow_color:false,color:'blue'}).color,'blue');assert.equal(c.lightAppearance([{state:'unavailable'}]).opacity,1);assert.equal(c.lightAppearance([{state:'off'}]).opacity,.15);
@@ -481,3 +481,62 @@ console.log('Native image rules, safe entity placeholders and elapsed time passe
   h.states['person.lydia']={state:'unknown'};h.states['binary_sensor.focus']={state:'on'};
   assert.equal(c.matchingStyle(h,rules).image,undefined);
 }
+
+{
+  const c0={outer_layout:'honeycomb',layout_preset:'honeycomb',compact_honeycomb_columns:4,button_size:{width:'80px'},honeycomb_shape:'hexagon',scaling:'fixed',gap:2,templates:[{id:'room',shape:'rounded_rectangle',honeycomb_shape:'rounded_hexagon',scaling:'proportional',radius:8,elements:[{id:'e',type:'text',text:'Keep template'}]}],buttons:Array.from({length:11},(_,i)=>({id:'gap'+i,entity:'sensor.room',elements:[{id:'x',type:'text',text:'Keep'}],alarms:[{id:'a',text:'Keep alarm'}],...(i===1?{shape:'rounded_rectangle',radius:16,scaling:'fixed',honeycomb_shape:'rounded_hexagon',button_size:{width:'35px'},honeycomb_free_position:{x:.5,y:.2}}:i===2?{template_id:'room'}:{})}))};
+  const data=JSON.stringify(c0.buttons.map(b=>[b.elements,b.alarms,b.entity,b.template_id]));
+  c.resetStandardLayout(c0);
+  assert.equal(JSON.stringify(c0.buttons.map(b=>[b.elements,b.alarms,b.entity,b.template_id])),data);
+  const items=c0.buttons.map(b=>c.resolveButton(b,c0.templates));
+  assert.ok(items.every(b=>c.effectiveButtonShape(c0,b)==='hexagon'&&c.effectiveScaling(c0,b)==='fixed'&&!c.hasOuterOverrides(b)));
+  for(const width of [180,320,900]){
+    const p=[...c.compactGeometry(c0,items,width).boxes.values()];
+    const distance=(a,b)=>Math.max(...[[0,1],[Math.sqrt(3)/2,.5],[Math.sqrt(3)/2,-.5]].map(([x,y])=>Math.abs(x*(a.left+a.width/2-b.left-b.width/2)+y*(a.top+a.height/2-b.top-b.height/2))))-(a.height+b.height)/2;
+    assert.ok(Math.abs(distance(p[0],p[1])-2)<1e-5);
+    assert.ok(Math.abs(distance(p[0],p[4])-2)<1e-5);
+    assert.ok(Math.abs(distance(p[1],p[4])-2)<1e-5);
+    assert.ok(p.every(b=>b.width===p[0].width&&b.height===p[0].height));
+  }
+  c0.buttons[0].honeycomb_shape='rounded_hexagon';c0.buttons[0].button_size={width:'40px'};c0.buttons[0].scaling='proportional';c.resetStandardButton(c0,'gap0',320);assert.ok(!c.hasOuterOverrides(c0.buttons[0]));
+  const legacy=c.honeycombGeometry(320,3,2,new Map([['a',{x:1,y:1}],['b',{x:2,y:1}]]),65);
+  assert.ok(Math.abs(legacy.dx-(.75*legacy.w+Math.sqrt(3)/2*2))<1e-8);
+  const hc={...c0,compact_honeycomb_columns:3,half_honeycomb_enabled:true,buttons:[{id:'a'},{id:'b'},{id:'c'}]};
+  const g=c.compactGeometry(hc,hc.buttons,320),half=g.halfSlots.find(p=>p.key==='top:1');
+  assert.ok(half);assert.ok(Math.abs(g.boxes.get('b').top-half.top-half.height-2)<1e-5);
+}
+console.log('Full layout reset, template inheritance and exact regular/half honeycomb gap passed');
+
+{
+  const c0={outer_layout:'honeycomb',layout_preset:'honeycomb',compact_honeycomb_columns:4,button_size:{width:'80px'},gap:2,half_honeycomb_enabled:true,templates:[{id:'room',shape:'circle',honeycomb_shape:'rounded_hexagon',border:'5px solid red',radius:30,scaling:'fixed'}],buttons:Array.from({length:5},(_,i)=>({id:'s'+i,entity:'sensor.room',elements:[{id:'e',text:'Keep'}],...(i===0?{template_id:'room',position:{x:3,y:9,w:8,h:4},border:'8px solid blue',button_size:{width:'30px'}}:{})}))};
+  c.resetStandardLayout(c0);
+  assert.equal(c0.buttons[0].position,undefined);
+  assert.equal(c.resolveButton(c0.buttons[0],c0.templates).border,null);
+  assert.ok(c0.buttons.every(b=>b.elements[0].text==='Keep'));
+  const slots=c.compactGeometry(c0,c0.buttons,320).halfSlots;
+  assert.ok(slots.some(p=>p.key==='bottom:1'),'odd column bottom cutout in partial last row');
+  const choices=c.availableHalfSlots(c0,'s4',320);
+  assert.ok(choices.some(p=>p.key==='bottom:0'));
+  assert.ok(c.setHalfSlot(c0,'s4','bottom:0',320));
+  const result=c.compactGeometry(c0,c0.buttons,320);assert.equal(result.boxes.get('s4').half,'bottom');
+  assert.equal(result.boxes.get('s4').height,result.boxes.get('s0').height/2);
+  assert.ok(c.setHalfSlot(c0,'s4',null,320));assert.equal(c0.buttons[4].half_slot,undefined);
+  assert.equal(c0.buttons[4].elements[0].text,'Keep');
+}
+console.log('Complete outer reset and full/half bottom cell conversion passed');
+
+{
+  const c0={outer_layout:'honeycomb',layout_preset:'honeycomb',compact_honeycomb_columns:3,button_size:{width:'80px'},honeycomb_shape:'rounded_hexagon',radius:8,border:'1px solid red',scaling:'fixed',gap:2,templates:[{id:'room',shape:'circle',honeycomb_shape:'hexagon',radius:30,border:'8px solid blue',scaling:'proportional',button_size:{width:'25px'},honeycomb_free_position:{x:.5,y:.5}}],buttons:[
+    {id:'lydia',template_id:'room',shape:'rounded_rectangle',radius:16,scaling:'proportional',honeycomb_shape:'hexagon',border:'5px solid red',button_size:{width:'40px'},position:{x:4,y:4,w:2,h:2},honeycomb_position:{x:2,y:4},honeycomb_free_position:{x:.5,y:.1},free_position:{x:.2,y:.2},center_free_position:{x:.1,y:.3},honeycomb_size:60,size_mode:'custom',entity:'person.lydia',grid:{cols:16,rows:16},main:{opacity:0},elements:[{id:'picture',type:'image',rules:[{image:'/local/sleep.png'}]}],alarms:[{id:'warning'}],tap_action:{action:'navigate',navigation_path:'#lydia'},template_backup:{shape:'circle',position:{x:2,y:2,w:1,h:1},elements:[]}},
+    {id:'b',button_size:{width:'55px'},shape:'circle',honeycomb_shape:'honeycomb_cell'},{id:'c'}]};
+  const content=JSON.stringify(c0.buttons[0],['entity','grid','cols','rows','main','opacity','elements','id','type','rules','image','alarms','tap_action','action','navigation_path']);
+  c.resetStandardLayout(c0);
+  assert.equal(JSON.stringify(c0.buttons[0],['entity','grid','cols','rows','main','opacity','elements','id','type','rules','image','alarms','tap_action','action','navigation_path']),content);
+  const normalized=c.normalizeEditorConfig(JSON.parse(JSON.stringify(c0))),items=normalized.buttons.map(b=>c.resolveButton(b,normalized.templates));
+  assert.ok(items.every(b=>c.effectiveButtonShape(normalized,b)==='rounded_hexagon'&&c.effectiveScaling(normalized,b)==='fixed'&&!c.hasOuterOverrides(b)));
+  assert.equal(items[0].radius,null);assert.equal(items[0].border,null);
+  assert.equal(c.restoreTemplateBackup(normalized.buttons[0]).position,undefined);
+  for(const width of [180,320,900]){const p=[...c.compactGeometry(normalized,items,width).boxes.values()];assert.ok(p.every(b=>b.width===p[0].width&&b.height===p[0].height));assert.ok(Math.abs(p[1].left-.75*p[0].width-Math.sqrt(3)/2*2)<1e-5);}
+  const rectCfg={grid:{cols:4,rows:4},layout_preset:'rectangular',buttons:[{id:'a',position:{x:1,y:1,w:3,h:3}},{id:'b',position:{x:4,y:1,w:1,h:1}}]};
+  c.resetStandardLayout(rectCfg);assert.ok(rectCfg.buttons.every(b=>b.position.w===2&&b.position.h===2));
+}
+console.log('Standard reset defeats conflicting YAML and template values after serialization');

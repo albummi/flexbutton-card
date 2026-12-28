@@ -95,7 +95,9 @@ def main():
             assert details.get_by_text("Nachkommastellen",exact=True).count()==1
             assert not details.get_by_text("Nachkommastellen",exact=True).is_visible()
             # Switching to manual exposes entity selection and keeps the configured position.
+            if not details.evaluate("(n)=>n.open"): details.locator(":scope > summary").click()
             general=details.locator('[data-element-group="general"]')
+            if not general.evaluate("(n)=>n.open"): general.locator(":scope > summary").click()
             general.get_by_label("Quelle",exact=True).select_option("manual")
             assert general.get_by_label("Entitäten",exact=True).is_visible()
             general.get_by_label("Entitäten",exact=True).fill("light.living")
@@ -379,13 +381,18 @@ def main():
             assert not ed.get_by_label("Fangraster (px, 0 = nur Nachbarn)",exact=True).count()
             assert len(page.evaluate("window.calls"))==0
             # Screenshot regression: mixed sizes, stale positions and ghost overlays.
-            page.evaluate("""() => {const e=window.editor;e.scope='outer';e.selectedButton='b2';e.setConfig({layout_preset:'honeycomb',outer_layout:'honeycomb',compact_honeycomb_columns:4,button_size:{width:'90px'},gap:2,grid:{cols:4,rows:4},buttons:Array.from({length:11},(_,i)=>({id:'b'+i,name:'B'+i,area:'room'+i,elements:[{id:'label',type:'text',text:'Keep'}],...(i===2?{button_size:{width:'40px'},honeycomb_free_position:{x:.5,y:.02}}:{})}))});e._snapEnabled=true;e._opened.add('layout');e.render();window.calls=[];}""")
+            page.evaluate("""() => {const e=window.editor;e.scope='outer';e.selectedButton='b2';e.setConfig({layout_preset:'honeycomb',outer_layout:'honeycomb',compact_honeycomb_columns:4,button_size:{width:'90px'},gap:2,grid:{cols:4,rows:4},buttons:Array.from({length:11},(_,i)=>({id:'b'+i,name:'B'+i,area:'room'+i,elements:[{id:'label',type:'text',text:'Keep'}],...(i===2?{button_size:{width:'40px'},honeycomb_free_position:{x:.5,y:.02},honeycomb_shape:'rounded_hexagon',shape:'rounded_rectangle',radius:16,scaling:'fixed'}:{})}))});e._snapEnabled=true;e._opened.add('layout');e.render();window.calls=[];}""")
             assert ed.locator(".fb-layout-preview .tile").nth(2).bounding_box()["width"]<ed.locator(".fb-layout-preview .tile").first.bounding_box()["width"]
             ed.get_by_role("button",name="Alle Buttons auf Standard zurücksetzen",exact=True).click()
             sizes=ed.locator(".fb-layout-preview .tile").evaluate_all("nodes=>nodes.map(n=>[n.getBoundingClientRect().width,n.getBoundingClientRect().height])")
             assert all(abs(w-sizes[0][0])<1 and abs(h-sizes[0][1])<1 for w,h in sizes),sizes
             assert page.evaluate("window.editor.config.buttons[2].button_size.width")=="40px"
-            assert page.evaluate("window.editor._layoutDraft.buttons.every(b=>!b.button_size&&!b.honeycomb_free_position&&b.elements[0].text==='Keep')")
+            assert page.evaluate("window.editor._layoutDraft.buttons.every(b=>!b.button_size&&!b.honeycomb_free_position&&!b.honeycomb_shape&&!b.shape&&b.radius==null&&!b.scaling&&b.elements[0].text==='Keep')")
+            tiles=ed.locator(".fb-layout-preview .tile")
+            assert tiles.evaluate_all("nodes=>nodes.every(n=>n.classList.contains('hexagon'))")
+            a,b,c=[tiles.nth(i).bounding_box() for i in (0,1,4)]
+            assert abs((c["y"]-a["y"]-a["height"])-2)<1,(a,c)
+            assert abs((3**.5/2)*(b["x"]-a["x"])+.5*(b["y"]-a["y"])-a["height"]-2)<1,(a,b)
             assert ed.locator(".fb-snap-slot").count()>0
             ed.locator(".fb-compact-editor").screenshot(path=str(ROOT/"docs/screenshots"/("uniform-honeycomb-reset-"+engine+".png")))
             ed.locator(".fb-layout-commit button").last.click()
@@ -394,6 +401,22 @@ def main():
             assert ed.locator('details[data-section="preview"]').evaluate("(n)=>n.open")
             for key in ("general","elements","design","alarms"):
                 assert not ed.locator('details[data-section="'+key+'"]').evaluate("(n)=>n.open"),key
+            assert len(page.evaluate("window.calls"))==0
+            # The same Standard action in a button must override even a linked
+            # template, survive serialization, and keep the person's content.
+            page.evaluate("""() => {const e=window.editor;e.scope='inner';e.selectedButton='lydia';e.selectedElement=null;e.setConfig({outer_layout:'honeycomb',layout_preset:'honeycomb',honeycomb_shape:'hexagon',compact_honeycomb_columns:3,button_size:{width:'80px'},scaling:'fixed',radius:8,border:'1px solid red',gap:2,templates:[{id:'room',honeycomb_shape:'rounded_hexagon',scaling:'proportional',radius:30,border:'8px solid blue'}],buttons:[{id:'lydia',name:'Lydia',template_id:'room',entity:'person.lydia',shape:'rounded_rectangle',honeycomb_shape:'rounded_hexagon',radius:16,scaling:'proportional',button_size:{width:'35px'},honeycomb_free_position:{x:.5,y:.1},grid:{cols:16,rows:16},main:{opacity:0},elements:[{id:'picture',type:'image',image:'/local/wave.png',rules:[{entity:'person.lydia',trigger:'equals',value:'home',image:'/local/home.png'}]}],tap_action:{action:'navigate',navigation_path:'#lydia'}},{id:'other',elements:[]}]});window.calls=[];}""")
+            appearance=ed.locator('details[data-section="design"]')
+            if not appearance.evaluate("(n)=>n.open"): appearance.locator(":scope > summary").click()
+            ed.get_by_role("button",name="Standard verwenden",exact=True).click()
+            assert ed.locator(".fb-preview .tile.hexagon").count()==1
+            assert ed.locator(".fb-preview .tile.fixed-scale").count()==1
+            assert page.evaluate("window.editor.config.buttons[0].button_size==null&&window.editor.config.buttons[0].honeycomb_free_position==null")
+            assert page.evaluate("window.editor.config.buttons[0].entity==='person.lydia'&&window.editor.config.buttons[0].elements[0].rules[0].image==='/local/home.png'&&window.editor.config.buttons[0].tap_action.navigation_path==='#lydia'")
+            page.evaluate("""() => {const e=window.editor;e.scope='outer';e.setConfig(JSON.parse(JSON.stringify(e.config)));e._opened.add('layout');e.render();}""")
+            tiles=ed.locator(".fb-layout-preview .tile")
+            assert tiles.count()==2 and ed.locator(".fb-layout-preview .tile.hexagon").count()==2
+            a,b=[tiles.nth(i).bounding_box() for i in range(2)]
+            assert abs(a["width"]-b["width"])<1 and abs(a["height"]-b["height"])<1,(a,b)
             assert len(page.evaluate("window.calls"))==0
             # The shared preview displays both real elements and forced alarm messages.
             page.evaluate("""() => {const e=window.editor;e.scope='inner';e.selectedButton='alarm-test';e.selectedElement=null;e._previewAlarms=false;e._previewElements=true;e._previewSolo=false;e.previewGrid=true;e.setConfig({buttons:[{id:'alarm-test',name:'Alarm test',grid:{cols:10,rows:10},elements:[{id:'normal',type:'text',text:'Normal',position:{x:1,y:1,w:4,h:2}}],alarms:[{id:'alert',entity:'sensor.humidity',trigger:'above',value:999,show:'text_icon',text:'Preview alarm',position:{x:1,y:1,w:4,h:2}}]}]});e.render();window.calls=[];}""")
@@ -417,6 +440,18 @@ def main():
             ed.get_by_label("Normale Icons und Elemente anzeigen",exact=True).check()
             assert ed.locator(".fb-preview .item").first.is_visible()
             assert not ed.locator(".fb-alarm-box").count()
+            assert len(page.evaluate("window.calls"))==0
+            # Convert an existing full button to a lower half cell and back.
+            page.evaluate("""() => {const e=window.editor;e.scope='outer';e.selectedButton='b4';e.setConfig({layout_preset:'honeycomb',outer_layout:'honeycomb',compact_honeycomb_columns:4,half_honeycomb_enabled:true,button_size:{width:'80px'},gap:2,grid:{cols:4,rows:4},buttons:Array.from({length:5},(_,i)=>({id:'b'+i,name:'B'+i,elements:[{id:'label',type:'text',text:'Keep'}]}))});e._opened.add('layout');e.render();window.calls=[];}""")
+            kind=ed.get_by_label("Wabenart – voll oder halbe Randwabe",exact=True)
+            kind.select_option("bottom:0")
+            assert page.evaluate("window.editor._layoutDraft.buttons[4].half_slot")=="bottom:0"
+            half=ed.locator(".fb-layout-preview .tile[data-half='bottom']").bounding_box()
+            full=ed.locator(".fb-layout-preview .tile").first.bounding_box()
+            assert abs(half["height"]-full["height"]/2)<1,(half,full)
+            assert abs(half["y"]-full["y"]-full["height"]-2)<1,(half,full)
+            kind.select_option("full")
+            assert page.evaluate("window.editor._layoutDraft.buttons[4].half_slot==null&&window.editor._layoutDraft.buttons[4].elements[0].text==='Keep'")
             assert len(page.evaluate("window.calls"))==0
             # Verify real CSS geometry, not only configured grid-area strings.
             page.goto(url+"?theme=dark");page.wait_for_function("window.ready")

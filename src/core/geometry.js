@@ -264,7 +264,7 @@ function honeycombSnapSlots(c,items,width){
   const gap=int(c.honeycomb_gap??c.gap,2,0,40),cols=compactColumnCount(c,width,gap);
   if(c.layout_preset==='honeycomb_big_center'||!cols)return [];
   const key=manualPositionKey(c),clean=items.filter(b=>!b.half_slot).map(b=>{const copy={...b};delete copy[key];return copy;});
-  const base=compactFullGeometry({...c,buttons:clean},clean,width),out=[...base.boxes.values()].map(p=>({...p}));
+  const base=compactGeometry({...c,buttons:clean},clean,width),out=[...base.boxes.values()].map(p=>({...p}));
   // For partially occupied rows derive the next positions from the actual
   // automatic row pitch. Use the first row as the standard stagger template.
   const row=out.slice(0,cols);if(!row.length)return out;
@@ -272,7 +272,7 @@ function honeycombSnapSlots(c,items,width){
   const count=Math.min(21,Math.ceil(clean.length/cols)+1);
   for(let y=0;y<count;y++)for(let x=0;x<cols;x++){
     if(y*cols+x<clean.length)continue;
-    const r=row[x]||{left:x*dx,top:x%2*dy/2,width:w,height:h};
+    const r=row[x]||{left:x*dx,top:row[0].top+x%2*dy/2,width:w,height:h};
     if(r.left+r.width<=width+1e-5)out.push({...r,top:r.top+y*dy});
   }
   return out;
@@ -306,19 +306,45 @@ function resetManualPosition(config,id,width){
 
 // Clear only outer layout overrides. Never touch entity assignments or inner
 // elements. The global size, column count, shape and gap remain authoritative.
+// Standard refers to the outer layout, not the contents or actions.
+// Inherited template styles must not silently restore a local shape or scale.
+const OUTER_PLACEMENT_KEYS=['position','button_size','honeycomb_size','size_mode','free_position','honeycomb_free_position','center_free_position','honeycomb_position'];
+const OUTER_APPEARANCE_KEYS=['shape','honeycomb_shape','scaling','radius','border'];
+function resetOuterOverrides(b){
+  for(const key of [...OUTER_PLACEMENT_KEYS,...OUTER_APPEARANCE_KEYS])delete b[key];
+  if(b.template_id){b.shape='inherit';b.honeycomb_shape='inherit';b.scaling='inherit';b.radius=null;b.border=null;}
+  if(b.template_backup)resetOuterOverrides(b.template_backup);
+}
+function hasOuterOverrides(b){
+  return (b.position!=null&&b.position.mode!=='auto')||['button_size','honeycomb_size','free_position','honeycomb_free_position','center_free_position'].some(k=>b[k]!=null)||b.honeycomb_position&&b.honeycomb_position.mode!=='auto'||b.size_mode==='custom'||['shape','honeycomb_shape','scaling'].some(k=>b[k]&&b[k]!=='inherit')||b.radius!=null||!!b.border;
+}
+function resetStandardButton(c,id,width=320){
+  const b=c.buttons.find(x=>x.id===id);if(!b)return false;const d=standardOuterSpan(c);
+  if(c.outer_layout==='honeycomb'&&compactEnabled(c))resetManualPosition(c,id,width);
+  resetOuterOverrides(b);
+  if(c.outer_layout==='honeycomb'){if(!compactEnabled(c))b.honeycomb_position={mode:'auto'};}
+  else if(!compactEnabled(c)){b.position={mode:'auto',...d};const fitted=sizeLayout(c,d,id);if(fitted)Object.assign(c,fitted);}
+  return true;
+}
+// A reset must never infer its standard size from individual YAML spans.
+function standardOuterSpan(c){
+  if(c.default_button_size)return defaultButtonSize(c);
+  const g=grid(c.grid),preset=layoutPresetName(c);
+  if(['mosaic','two_columns','three_columns','horizontal','vertical'].includes(preset))return {w:1,h:1};
+  return {w:Math.max(1,Math.floor(g.cols/2)),h:Math.min(2,g.rows)};
+}
 function resetStandardLayout(c){
-  const key=manualPositionKey(c),honey=c.outer_layout==='honeycomb';
-  if(honey){
-    for(const b of c.buttons){delete b.button_size;delete b.honeycomb_size;delete b.honeycomb_position;if(key)delete b[key];}
-    if(!compactEnabled(c))for(const b of c.buttons)b.honeycomb_position={mode:'auto'};
+  const legacySize=standardOuterSpan(c);
+  if(c.outer_layout==='honeycomb'){
+    for(const b of c.buttons){resetOuterOverrides(b);if(!compactEnabled(c))b.honeycomb_position={mode:'auto'};}
   }else if(compactEnabled(c)){
-    for(const b of c.buttons){delete b.button_size;if(key)delete b[key];}
+    for(const b of c.buttons)resetOuterOverrides(b);
   }else{
     const preset=layoutPresetName(c),result=outerPreset(c.buttons,preset==='free'?'rectangular':preset,grid(c.grid));
     if(!result)return false;
     Object.assign(c,result);
-    const d=defaultButtonSize(c);for(const b of c.buttons)delete b.button_size;
-    if(preset!=='mosaic'){const fitted=sizeLayout(c,d);if(fitted)Object.assign(c,fitted);}
+    for(const b of c.buttons){const p=b.position,mode=b.size_mode;resetOuterOverrides(b);b.position=p;b.size_mode=mode;}
+    if(preset!=='mosaic'){const normalized={...legacySize,w:Math.min(legacySize.w,grid(c.grid).cols)};for(const b of c.buttons){b.position={mode:'auto',...normalized};b.size_mode='inherit';}const fitted=sizeLayout(c,normalized);if(fitted)Object.assign(c,fitted);else{c.default_button_size=normalized;c.grid={...c.grid,rows:Math.max(c.grid.rows,normalized.h)};}}if(preset==='free')c.layout_preset='free';
   }
   return true;
 }
@@ -361,19 +387,36 @@ function halfHoneycombSlots(c,geo,width){
   if(c.outer_layout!=='honeycomb'||c.layout_preset==='honeycomb_big_center'||!c.half_honeycomb_enabled)return [];
   const full=[...geo.boxes.values()].filter(p=>!p.half),first=full[0],cols=geo.columns;
   if(!first||!cols||full.some(p=>Math.abs(p.width-first.width)>1e-5||Math.abs(p.height-first.height)>1e-5))return [];
-  const w=first.width,h=first.height,gap=geo.gap,dx=.75*w+Math.sqrt(3)/2*gap,dy=h+gap,rows=Math.ceil(full.length/cols),out=[];
+  const w=first.width,h=first.height,gap=geo.gap,dx=.75*w+Math.sqrt(3)/2*gap,out=[],bottom=Math.max(...full.map(p=>p.top+p.height));
   // Only edge cutouts with a full-width horizontal boundary.
   for(let col=0;col<cols;col++){
     const left=col*dx;if(left+w>width+1e-5)continue;
-    const add=(side,top)=>{const box={left,top,width:w,height:h/2,half:side,key:side+':'+col};if(top>=0&&full.every(q=>!polygonsOverlap(halfVertices(box,side),halfVertices(q))))out.push(box);};
-    if(col%2===1&&col<full.length)add('top',0);
-    if(col%2===0&&full.some(q=>Math.abs(q.left-left)<1e-5&&Math.abs(q.top-(rows-1)*dy)<1e-5)&&geo.height>=rows*dy-gap+h/2)add('bottom',rows*dy);
+    const add=(side,top)=>{const box={left,top,width:w,height:h/2,half:side,key:side+':'+col};if(full.every(q=>!polygonsOverlap(halfVertices(box,side),halfVertices(q))))out.push(box);};
+    const column=full.filter(q=>Math.abs(q.left-left)<1e-5);if(!column.length)continue;
+    const firstTop=Math.min(...column.map(p=>p.top)),lastBottom=Math.max(...column.map(p=>p.top+p.height));
+    if(col%2===1&&Math.abs(firstTop-(h+gap)/2)<1e-5)add('top',-gap/2);
+    // The short column can be even OR odd, depending on the last row count.
+    // Offer a half at the next cell's upper half wherever it fits the bottom edge.
+    if(lastBottom+gap+h/2<=bottom+gap/2+1e-5)add('bottom',lastBottom+gap);
   }
   return out;
 }
 function compactGeometry(c,items,width,hidden=new Set()){
   const full=items.filter(b=>!b.half_slot),geo=compactFullGeometry({...c,buttons:full},full,width,hidden);
-  const slots=halfHoneycombSlots(c,geo,width),used=new Set();
+  const slots=halfHoneycombSlots(c,geo,width),used=new Set();const shift=Math.max(0,...slots.map(p=>-p.top));if(shift){for(const p of geo.boxes.values())p.top+=shift;for(const p of slots)p.top+=shift;geo.height+=shift;}
   for(const b of items){if(!b.half_slot||used.has(b.half_slot)||(c.hide_mode==='reflow'&&hidden.has(b.id)))continue;const p=slots.find(q=>q.key===b.half_slot);if(p){used.add(p.key);geo.boxes.set(b.id,p);geo.height=Math.max(geo.height,p.top+p.height);}}
   geo.halfSlots=slots.filter(p=>!used.has(p.key));return geo;
+}
+
+function availableHalfSlots(c,id,width){
+  if(c.outer_layout!=='honeycomb'||!c.half_honeycomb_enabled||c.layout_preset==='honeycomb_big_center')return [];
+  const others=c.buttons.filter(b=>b.id!==id).map(b=>resolveButton(b,c.templates));
+  const geo=compactGeometry({...c,buttons:others},others,width);
+  return geo.halfSlots||[];
+}
+function setHalfSlot(c,id,key,width){
+  const b=c.buttons.find(x=>x.id===id);if(!b)return false;
+  if(!key){delete b.half_slot;return true;}
+  if(!availableHalfSlots(c,id,width).some(p=>p.key===key))return false;
+  resetOuterOverrides(b);b.half_slot=key;return true;
 }

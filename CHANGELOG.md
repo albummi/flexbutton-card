@@ -2,6 +2,10 @@
 
 ## 0.0.4-dev
 
+- Clear remaining legacy position and border overrides on reset; derive bottom half-cell availability from actual column occupancy and allow explicit full/half conversion.
+
+- Unified all/selected standard layout reset clears individual shapes, sizes, positions, radius and scaling. Keep uniform honeycomb edge clearance after legacy scaling and at half-cell boundaries.
+
 - Native conditional image and opacity rules, declarative entity text/elapsed time placeholders, timestamp age conditions and entity icons.
 
 - Reset all outer button sizes and positions to global defaults in one staged action; uniform honeycomb lattice and collision-safe ghost slots. Open only Preview on entry to a main button.

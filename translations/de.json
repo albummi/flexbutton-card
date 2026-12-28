@@ -413,5 +413,11 @@
   "time_since": "Zeit seit Zeitstempel (Minuten)",
   "icon_from_entity": "Icon der Entität verwenden",
   "entity_text_hint": "Text unterstützt {sensor.name|attribut} und {sensor.name|elapsed:last_changed}.",
-  "additional_conditions": "Zusätzliche Bedingungen (UND)"
+  "additional_conditions": "Zusätzliche Bedingungen (UND)",
+  "reset_selected_layout": "Ausgewählten Button auf Standard zurücksetzen",
+  "reset_layout_hint": "Setzt individuelle Form, Größe, Position, Rundung, Rahmen und Skalierung zurück. Inhalte, Entitäten, Aktionen, Alarme und halbe Waben bleiben erhalten.",
+  "honeycomb_cell_kind": "Wabenart – voll oder halbe Randwabe",
+  "full": "Volle Wabe",
+  "use_standard_layout": "Standard verwenden",
+  "inherit_shape_only": "Nur Standardform übernehmen"
 }
