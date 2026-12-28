@@ -12,7 +12,7 @@ installMethods(FlexButtonEditor, {
     handle.addEventListener('pointercancel',cleanup);handle.addEventListener('lostpointercapture',cleanup);
   },
   renderNavigation(root,b,list,inner){
-const enter=id=>{this.editingTemplate=null;this.selectedButton=id;this.selectedElement=null;this.scope='inner';this.editorTab='elements';this._opened.add('general');this._opened.add('elements');this.render();};
+const enter=id=>{this.editingTemplate=null;this.selectedButton=id;this.selectedElement=null;this.scope='inner';this.editorTab='elements';this.render();};
     if(!inner){
       const section=this.section(root,'buttons');section.open=true;section.classList.add('fb-button-manager');
       const count=node('small','fb-count');count.textContent=list.length+' / 20';section.append(count);
@@ -25,7 +25,7 @@ const enter=id=>{this.editingTemplate=null;this.selectedButton=id;this.selectedE
         iconAction('delete','mdi:delete-outline',()=>{if(window.confirm(this.t('delete_button_confirm')))this.change(()=>{this.config.buttons=list.filter(a=>a!==item);if(this.selectedButton===item.id)this.selectedButton=null;});},list.length<=1);
       }
       const add=node('div','fb-add-button');section.append(add);const label=node('label');label.textContent=this.t('button_preset');const preset=node('select');preset.setAttribute('aria-label',this.t('button_preset'));for(const kind of ['empty','room','light','heating','security','energy','media']){const opt=node('option');opt.value=kind;opt.textContent=this.t(kind);preset.append(opt);}label.append(preset);add.append(label);
-      const create=this.action(add,'add_button',()=>{const result=newButtonPlacement(this.config,preset.value,this.t(preset.value==='empty'?'button':preset.value));if(!result){this._addError=this.t('grid_full');this.render();return;}this._addError='';this.change(()=>{list.push(result.item);this.config.grid={...this.config.grid,...result.grid};this.selectedButton=result.item.id;this.editingTemplate=null;this.selectedElement=null;this.scope='inner';this.editorTab='elements';this._opened.add('general');this._opened.add('elements');});},list.length>=20);create.classList.add('fb-primary');if(this._addError){const error=node('p','fb-error');error.textContent=this._addError;add.append(error);}
+      const create=this.action(add,'add_button',()=>{const result=newButtonPlacement(this.config,preset.value,this.t(preset.value==='empty'?'button':preset.value));if(!result){this._addError=this.t('grid_full');this.render();return;}this._addError='';this.change(()=>{list.push(result.item);this.config.grid={...this.config.grid,...result.grid};this.selectedButton=result.item.id;this.editingTemplate=null;this.selectedElement=null;this.scope='inner';this.editorTab='elements';});},list.length>=20);create.classList.add('fb-primary');if(this._addError){const error=node('p','fb-error');error.textContent=this._addError;add.append(error);}
     }else{
       const nav=node('div','fb-editor-nav');root.append(nav);const back=this.action(nav,'back_to_buttons',()=>{this.scope='outer';this.editingTemplate=null;this.selectedElement=null;this.render();});back.classList.add('fb-back');const heading=node('strong');heading.textContent=(this.editingTemplate?this.t('edit_template')+' · ':'')+(b?.name||this.t('button'));nav.append(heading);
     }

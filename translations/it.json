@@ -393,5 +393,6 @@
   "snap_enabled": "Aggancio e guide di allineamento",
   "snap_grid": "Griglia (px, 0 = solo vicini)",
   "snap_empty_slot": "Cella libera",
-  "reset_selected_position": "Ripristina posizione selezionata"
+  "reset_selected_position": "Ripristina posizione selezionata",
+  "reset_standard_layout": "Ripristina tutti i pulsanti"
 }

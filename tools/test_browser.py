@@ -199,9 +199,14 @@ def main():
             assert not ed.locator("details[data-section=card_settings]").is_visible()
             assert ed.locator("details[data-section=elements]").is_visible()
             assert ed.locator("select optgroup").count()==3
+            assert ed.locator('details[data-section="preview"]').evaluate("(n)=>n.open")
+            for key in ("general","elements","design","alarms"):
+                assert not ed.locator('details[data-section="'+key+'"]').evaluate("(n)=>n.open"),key
+            ed.locator('details[data-section="elements"] > summary').click()
+            assert ed.locator('details[data-section="elements"]').evaluate("(n)=>n.open")
             appearance=ed.locator("details[data-section=design]")
             assert appearance.is_visible()
-            if not appearance.evaluate("(n)=>n.open"): appearance.locator("summary").click()
+            if not appearance.evaluate("(n)=>n.open"): appearance.locator(":scope > summary").click()
             assert appearance.evaluate("(n)=>n.open")
             assert ed.locator("details[data-section=elements]").is_visible()
             assert appearance.evaluate("(n)=>n.previousElementSibling.dataset.section")=="elements"

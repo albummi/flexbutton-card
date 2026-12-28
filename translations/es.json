@@ -393,5 +393,6 @@
   "snap_enabled": "Ajuste y guías de alineación",
   "snap_grid": "Cuadrícula (px, 0 = solo vecinos)",
   "snap_empty_slot": "Celda libre",
-  "reset_selected_position": "Restaurar posición seleccionada"
+  "reset_selected_position": "Restaurar posición seleccionada",
+  "reset_standard_layout": "Restablecer todos los botones"
 }

@@ -166,6 +166,14 @@ function compactGeometry(c,items,width,hidden=new Set()){
   const gap=columns>1?Math.min(configuredGap,width/(2*(columns-1))):configuredGap;
   const visible=items.filter(b=>c.hide_mode!=='reflow'||!hidden.has(b.id));
   if(c.layout_preset==='honeycomb_big_center')return manualGeometry(c,visible,width,centerHoneycomb(c,visible,width,gap));
+  if(honey&&columns&&visible.length){
+    const sizes=visible.map(b=>compactDimensions(c,b,width,gap)),first=sizes[0];
+    if(sizes.every(p=>Math.abs(p.width-first.width)<1e-6&&Math.abs(p.height-first.height)<1e-6)){
+      const w=Math.min(first.width,(width-(columns-1)*Math.sqrt(3)/2*gap)/(1+.75*(columns-1))),h=w*Math.sqrt(3)/2,dx=.75*w+Math.sqrt(3)/2*gap,dy=h+gap,boxes=new Map();let height=0;
+      for(const [i,b] of visible.entries()){const x=i%columns,y=Math.floor(i/columns),p={left:x*dx,top:(y+(x%2)*.5)*dy,width:w,height:h};boxes.set(b.id,p);height=Math.max(height,p.top+h);}
+      return manualGeometry(c,visible,width,{boxes,height,gap,columns});
+    }
+  }
   if(columns)return manualGeometry(c,visible,width,compactRows(c,visible,width,gap,columns,honey));
   const boxes=new Map(),placed=[];let height=0;
   for(const b of visible){
@@ -293,4 +301,42 @@ function resetManualPosition(config,id,width){
     }
   }
   delete selected[key];
+}
+
+
+// Clear only outer layout overrides. Never touch entity assignments or inner
+// elements. The global size, column count, shape and gap remain authoritative.
+function resetStandardLayout(c){
+  const key=manualPositionKey(c),honey=c.outer_layout==='honeycomb';
+  if(honey){
+    for(const b of c.buttons){delete b.button_size;delete b.honeycomb_size;delete b.honeycomb_position;if(key)delete b[key];}
+    if(!compactEnabled(c))for(const b of c.buttons)b.honeycomb_position={mode:'auto'};
+  }else if(compactEnabled(c)){
+    for(const b of c.buttons){delete b.button_size;if(key)delete b[key];}
+  }else{
+    const preset=layoutPresetName(c),result=outerPreset(c.buttons,preset==='free'?'rectangular':preset,grid(c.grid));
+    if(!result)return false;
+    Object.assign(c,result);
+    const d=defaultButtonSize(c);for(const b of c.buttons)delete b.button_size;
+    if(preset!=='mosaic'){const fitted=sizeLayout(c,d);if(fitted)Object.assign(c,fitted);}
+  }
+  return true;
+}
+function hexOverlap(a,b,gap=0){
+  const dx=a.left+a.width/2-b.left-b.width/2,dy=a.top+a.height/2-b.top-b.height/2,r=(a.height+b.height)/2+gap;
+  return [[0,1],[Math.sqrt(3)/2,.5],[Math.sqrt(3)/2,-.5]].every(([x,y])=>Math.abs(x*dx+y*dy)<r-1e-5);
+}
+function sameSlot(a,b){
+  return Math.hypot(a.left+a.width/2-b.left-b.width/2,a.top+a.height/2-b.top-b.height/2)<.5;
+}
+function honeySlotDestination(p,slot,boxes,id,width,gap){
+  const target={...p,left:slot.left+(slot.width-p.width)/2,top:slot.top+(slot.height-p.height)/2};
+  if(target.left< -1e-5||target.top< -1e-5||target.left+p.width>width+1e-5)return null;
+  const others=[...boxes].filter(([key])=>key!==id),occupant=others.find(([,q])=>sameSlot(q,slot));
+  if(others.some(([key,q])=>key!==occupant?.[0]&&hexOverlap(target,q,gap)))return null;
+  if(occupant){
+    const [key,q]=occupant,replacement={...q,left:p.left+(p.width-q.width)/2,top:p.top+(p.height-q.height)/2};
+    if(replacement.left< -1e-5||replacement.top< -1e-5||replacement.left+q.width>width+1e-5||hexOverlap(target,replacement,gap)||others.some(([k,v])=>k!==key&&hexOverlap(replacement,v,gap)))return null;
+  }
+  return {...target,slot};
 }

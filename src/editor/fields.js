@@ -7,7 +7,7 @@ installMethods(FlexButtonEditor, {
     e.addEventListener('change',()=>fn(e.type==='checkbox'?e.checked:e.type==='number'?Number(e.value):e.value));l.append(e);parent.append(l);return e;
   },
   multiField(parent,key,values,fn){if(customElements.get('ha-selector')&&this._hass){const l=node('label');l.textContent=this.t(key);const e=node('ha-selector');e.hass=this._hass;e.selector={entity:{multiple:true}};e.value=values;e.addEventListener('value-changed',ev=>{ev.stopPropagation();fn(asList(ev.detail?.value));});l.append(e);parent.append(l);}else this.field(parent,key,values.join(', '),v=>fn(v.split(',').map(s=>s.trim()).filter(Boolean)));},
-  section(root,key){const d=node('details');d.dataset.section=key;d.open=this._opened.has(key);const s=node('summary');s.textContent=this.t(key);d.append(s);d.addEventListener('toggle',()=>{if(d.open)this._opened.add(key);else this._opened.delete(key);});root.append(d);return d;},
+  section(root,key){const d=node('details');d.dataset.section=key;d.open=this._opened.has(key);const s=node('summary');s.textContent=this.t(key);d.append(s);d.addEventListener('toggle',()=>{if(!d.isConnected)return;if(d.open)this._opened.add(key);else this._opened.delete(key);});root.append(d);return d;},
   posFields(parent,item,g,commit=fn=>this.change(fn),resize=null){
     const p=rect(item.position,g),row=node('div','fb-fields');parent.append(row);
     this.field(row,'position_mode',item.position?.mode||'fixed',v=>commit(()=>{item.position={...p,...(v==='auto'?{mode:'auto'}:{})};}),{options:['fixed','auto']});

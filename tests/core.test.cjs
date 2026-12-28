@@ -1,5 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const c=vm.createContext({structuredClone});vm.runInContext(JSON.parse(fs.readFileSync('src/manifest.json','utf8')).core.map(p=>fs.readFileSync(p,'utf8')).join('\n')+'\nObject.assign(globalThis,{grid,rect,layout,resizeRect,lightAppearance,resizeItems,stableId,ensureIds,cellOutside,conditionActive,summaryValue,entitiesFor,activeAlarms,alarmText,resolveButton,starter,outerLayout,matchingStyle,exportObject,importObject,migrateRoomPilot,dialogEntries,alarmPlan,duplicateButton,resolveAction,shapeContains,hexPoints,resizeAlarmPositions,linkTemplate,restoreTemplateBackup,buttonLightIds,powerPlan,compatibleLight,lightTemperatureRange,dialogTree,dialogTreeKey,ownCondition,displayVisible,mainLightIds,centerRect,alarmDependencies,normalizeEditorConfig,vacuumSupports,vacuumStyle,confirmationMode,submenuEntries,submenuState,lightHS,averageHS,lightDialogTypes,newButtonPlacement,newElementPlacement,honeycombSlots,honeycombGeometry,honeycombMove,honeycombShape,outerPreset,standardSlots,freeStandardSlot,areaProposal,ROOM_AREA_ORDER,placeImportedButton,portableTemplate,layoutDraft,layoutPresetName,reorderList,effectiveButtonShape,valueGradient,viewportVisible,honeycombSize,scaledHoneycombBox,defaultButtonSize,inheritsButtonSize,sizeLayout,compactEnabled,sizeValue,compactDimensions,compactGeometry,compactColumnCount,manualPositionKey,centerHoneycomb,snapPosition,honeycombSnapSlots,nearestSnapSlot,resetManualPosition});',c);
+const c=vm.createContext({structuredClone});vm.runInContext(JSON.parse(fs.readFileSync('src/manifest.json','utf8')).core.map(p=>fs.readFileSync(p,'utf8')).join('\n')+'\nObject.assign(globalThis,{grid,rect,layout,resizeRect,lightAppearance,resizeItems,stableId,ensureIds,cellOutside,conditionActive,summaryValue,entitiesFor,activeAlarms,alarmText,resolveButton,starter,outerLayout,matchingStyle,exportObject,importObject,migrateRoomPilot,dialogEntries,alarmPlan,duplicateButton,resolveAction,shapeContains,hexPoints,resizeAlarmPositions,linkTemplate,restoreTemplateBackup,buttonLightIds,powerPlan,compatibleLight,lightTemperatureRange,dialogTree,dialogTreeKey,ownCondition,displayVisible,mainLightIds,centerRect,alarmDependencies,normalizeEditorConfig,vacuumSupports,vacuumStyle,confirmationMode,submenuEntries,submenuState,lightHS,averageHS,lightDialogTypes,newButtonPlacement,newElementPlacement,honeycombSlots,honeycombGeometry,honeycombMove,honeycombShape,outerPreset,standardSlots,freeStandardSlot,areaProposal,ROOM_AREA_ORDER,placeImportedButton,portableTemplate,layoutDraft,layoutPresetName,reorderList,effectiveButtonShape,valueGradient,viewportVisible,honeycombSize,scaledHoneycombBox,defaultButtonSize,inheritsButtonSize,sizeLayout,compactEnabled,sizeValue,compactDimensions,compactGeometry,compactColumnCount,manualPositionKey,centerHoneycomb,snapPosition,honeycombSnapSlots,nearestSnapSlot,resetManualPosition,resetStandardLayout,hexOverlap,honeySlotDestination,sameSlot});',c);
 const g=c.grid({cols:3,rows:2});const l=c.layout([{id:'fixed',position:{x:2,y:1,w:2,h:1}},{id:'overlap',position:{x:2,y:1}},{id:'auto',position:{mode:'auto'}}],g);assert.equal(l.collisions.length,1);assert.equal(l.positions.get('auto').x,1);assert.equal(l.positions.get('auto').y,1);
 const p=c.resizeRect({x:3,y:3,w:2,h:2},{cols:10,rows:10},{cols:20,rows:20});assert.equal(p.x,5);assert.equal(p.w,4);
 const s=[{state:'on',attributes:{brightness:128,rgb_color:[255,0,0]}},{state:'off',attributes:{}}];assert.equal(c.lightAppearance(s).color,'rgb(255,0,0)');assert.ok(c.lightAppearance(s).opacity<.4);assert.equal(c.lightAppearance(s,{follow_brightness:false}).opacity,1);assert.equal(c.lightAppearance(s,{follow_color:false,color:'blue'}).color,'blue');assert.equal(c.lightAppearance([{state:'unavailable'}]).opacity,1);assert.equal(c.lightAppearance([{state:'off'}]).opacity,.15);
@@ -420,3 +420,25 @@ console.log('Big center rings, mosaic, fractional manual placement, overlap and 
   assert.equal(honey.buttons[1].honeycomb_free_position,undefined);
 }
 console.log('Exact center-ring contact, edge/center snap, empty slots and individual reset passed');
+
+{
+  const c0={outer_layout:'honeycomb',layout_preset:'honeycomb',compact_honeycomb_columns:4,button_size:{width:'80px'},honeycomb_gap:2,buttons:Array.from({length:11},(_,i)=>({id:'reset'+i,area:'room'+i,elements:[{id:'e',type:'text',text:'Keep me'}],tap_action:{action:'more-info'},...(i===2?{button_size:{width:'35px'},honeycomb_size:60,honeycomb_free_position:{x:.5,y:.08}}:{})}))};
+  const data=c0.buttons.map(b=>JSON.stringify([b.area,b.elements,b.tap_action]));
+  assert.ok(c.resetStandardLayout(c0));
+  assert.equal(c0.compact_honeycomb_columns,4);assert.deepEqual(c0.button_size,{width:'80px'});assert.equal(c0.honeycomb_gap,2);
+  assert.deepEqual(c0.buttons.map(b=>JSON.stringify([b.area,b.elements,b.tap_action])),data);
+  assert.ok(c0.buttons.every(b=>!b.button_size&&!b.honeycomb_free_position&&!b.honeycomb_size));
+  for(const width of [180,320,900]){
+    const geo=c.compactGeometry(c0,c0.buttons,width),boxes=[...geo.boxes.values()];assert.ok(boxes.every(b=>b.width===boxes[0].width&&b.height===boxes[0].height));
+    for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++)assert.ok(!c.hexOverlap(boxes[i],boxes[j],geo.gap));
+    assert.ok(Math.abs(boxes[1].top-(boxes[0].height+geo.gap)/2)<1e-6);
+    const slots=c.honeycombSnapSlots(c0,c0.buttons,width),a=boxes[0],slot=slots[slots.length-1];
+    assert.ok(c.honeySlotDestination(a,slot,geo.boxes,'reset0',width,geo.gap));
+    const obstruct={...boxes[1],left:boxes[1].left+3};
+    const occupied=new Map([['reset0',a],['obstruct',obstruct]]);
+    assert.equal(c.honeySlotDestination(a,boxes[1],occupied,'reset0',width,geo.gap),null);
+  }
+  const legacy={outer_layout:'honeycomb',honeycomb_columns:3,honeycomb_size:80,buttons:[{id:'a',honeycomb_size:50,honeycomb_position:{x:2,y:4}}]};
+  c.resetStandardLayout(legacy);assert.equal(legacy.buttons[0].honeycomb_size,undefined);assert.deepEqual(legacy.buttons[0].honeycomb_position,{mode:'auto'});assert.equal(legacy.honeycomb_size,80);
+}
+console.log('Uniform standard reset, preserved device config and safe snap destinations passed');

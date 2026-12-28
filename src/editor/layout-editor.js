@@ -67,7 +67,7 @@ installMethods(FlexButtonEditor, {
     const moveTo=(item,p,destination,swap=false)=>{
       const w=width(),all=live._packedGeometry?.boxes;if(!all)return;
       if(swap){const target=destination.slot||destination,cx=target.left+target.width/2,cy=target.top+target.height/2;
-        const occupied=items.find(b=>b!==item&&all.has(b.id)&&Math.hypot(all.get(b.id).left+all.get(b.id).width/2-cx,all.get(b.id).top+all.get(b.id).height/2-cy)<2);
+        const occupied=items.find(b=>b!==item&&all.has(b.id)&&Math.hypot(all.get(b.id).left+all.get(b.id).width/2-cx,all.get(b.id).top+all.get(b.id).height/2-cy)<.5);
         if(occupied){const q=all.get(occupied.id);occupied[manualKey]={x:clamp(p.left+(p.width-q.width)/2,0,Math.max(0,w-q.width))/w,y:Math.max(0,p.top+(p.height-q.height)/2)/w};}
       }
       item[manualKey]={x:clamp(destination.left,0,Math.max(0,w-p.width))/w,y:Math.max(0,destination.top)/w};
@@ -75,7 +75,7 @@ installMethods(FlexButtonEditor, {
     const align=(item,p,dx,dy)=>{
       const raw={...p,left:clamp(p.left+dx,0,Math.max(0,width()-p.width)),top:Math.max(0,p.top+dy)};
       if(!snap)return raw;
-      if(regularHoney){const slot=nearestSnapSlot(raw,slots,width());if(slot)return slot;}
+      if(regularHoney){const boxes=live._packedGeometry.boxes,gap=live._packedGeometry.gap;const allowed=slots.filter(slot=>honeySlotDestination(p,slot,boxes,item.id,width(),gap));const slot=nearestSnapSlot(raw,allowed,width());if(slot)return slot;return {...p,guideX:null,guideY:null};}
       const others=[...live._packedGeometry.boxes].filter(([id])=>id!==item.id).map(([,p])=>p);
       return snapPosition(raw,others,width(),regularHoney?0:step,8);
     };
@@ -93,7 +93,7 @@ installMethods(FlexButtonEditor, {
       box.addEventListener('pointercancel',()=>{clean();this.render();});box.addEventListener('lostpointercapture',()=>{if(gesture){clean();this.render();}});
       box.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();this.selectedButton=item.id;this.render();}else if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();const from=items.indexOf(item),to=from+(['ArrowUp','ArrowLeft'].includes(e.key)?-1:1);this.layoutEdit(()=>{if(manualKey){const p=live._packedGeometry?.boxes.get(item.id),w=stage.clientWidth||320,step=e.shiftKey?10:1;if(p)item[manualKey]={x:clamp(p.left+(e.key==='ArrowLeft'?-step:e.key==='ArrowRight'?step:0),0,Math.max(0,w-p.width))/w,y:Math.max(0,p.top+(e.key==='ArrowUp'?-step:e.key==='ArrowDown'?step:0))/w};}else reorderList(items,from,to);this.selectedButton=item.id;});}});
     }
-    const sync=()=>{if(!stage.isConnected)return;const width=stage.clientWidth;if(!width)return;if(live._width!==width){live._width=width;live.reflow();}const geo=live._packedGeometry;if(!geo)return;slots=snap&&regularHoney?honeycombSnapSlots(cfg,items,width):[];ghosts.replaceChildren();let extent=geo.height;for(const p of slots){const occupied=[...geo.boxes.values()].some(q=>Math.hypot(q.left+q.width/2-p.left-p.width/2,q.top+q.height/2-p.top-p.height/2)<2);if(occupied)continue;const ghost=node('button','fb-snap-slot');ghost.type='button';ghost.setAttribute('aria-label',this.t('snap_empty_slot'));ghost.disabled=!selected;Object.assign(ghost.style,{left:p.left+'px',top:p.top+'px',width:p.width+'px',height:p.height+'px'});ghost.addEventListener('click',()=>{const q=geo.boxes.get(selected?.id);if(!q)return;this.layoutEdit(()=>moveTo(selected,q,{left:p.left+(p.width-q.width)/2,top:p.top+(p.height-q.height)/2,slot:p},true));});ghosts.append(ghost);extent=Math.max(extent,p.top+p.height);}stage.style.height=extent+'px';for(const [id,p] of geo.boxes){const n=nodes.get(id);if(n)Object.assign(n.style,{left:p.left+'px',top:p.top+'px',width:p.width+'px',height:p.height+'px'});}};
+    const sync=()=>{if(!stage.isConnected)return;const width=stage.clientWidth;if(!width)return;if(live._width!==width){live._width=width;live.reflow();}const geo=live._packedGeometry;if(!geo)return;slots=snap&&regularHoney?honeycombSnapSlots(cfg,items.map(b=>resolveButton(b,cfg.templates)),width):[];ghosts.replaceChildren();let extent=geo.height;for(const p of slots){const occupied=[...geo.boxes.values()].some(q=>sameSlot(q,p)||hexOverlap(p,q,0));if(occupied)continue;const q=geo.boxes.get(selected?.id);if(!q||!honeySlotDestination(q,p,geo.boxes,selected.id,width,geo.gap))continue;const ghost=node('button','fb-snap-slot');ghost.type='button';ghost.setAttribute('aria-label',this.t('snap_empty_slot'));ghost.disabled=!selected;Object.assign(ghost.style,{left:p.left+'px',top:p.top+'px',width:p.width+'px',height:p.height+'px'});ghost.addEventListener('click',()=>{const q=geo.boxes.get(selected?.id);if(!q)return;const destination=honeySlotDestination(q,p,geo.boxes,selected.id,width,geo.gap);if(destination)this.layoutEdit(()=>moveTo(selected,q,destination,true));});ghosts.append(ghost);extent=Math.max(extent,p.top+p.height);}stage.style.height=extent+'px';for(const [id,p] of geo.boxes){const n=nodes.get(id);if(n)Object.assign(n.style,{left:p.left+'px',top:p.top+'px',width:p.width+'px',height:p.height+'px'});}};
     sync();if(typeof ResizeObserver==='function'){this._layoutObserver=new ResizeObserver(()=>requestAnimationFrame(sync));this._layoutObserver.observe(stage);}
   },
   compactSizeFields(panel,cfg,selected){
@@ -123,6 +123,7 @@ installMethods(FlexButtonEditor, {
     // Keep the interactive preview above all geometry controls. In particular,
     // a sticky footer must not cover the pointer target on a narrow phone.
     if(compactEnabled(cfg))this.compactEditor(panel,cfg,selected);else if(honey)this.honeycombEditor(panel,items,selected);else this.raster(panel,items,g,'rectangle',selected?.id,id=>{this.selectedButton=id;this.render();});
+    const resetRow=node('div','fb-row');panel.append(resetRow);this.action(resetRow,'reset_standard_layout',()=>this.layoutEdit(()=>{resetStandardLayout(cfg);}));
     this.field(panel,'default_button_shape',honey?effectiveButtonShape(cfg,{}):cfg.shape||'rounded_rectangle',v=>this.layoutEdit(()=>{cfg[shapeKey]=v;}),{options:forms});
     const shapeNote=node('small');shapeNote.textContent=this.t('default_shape_scope_hint');panel.append(shapeNote);
     this.action(panel,'reset_button_shapes',()=>this.layoutEdit(()=>{for(const b of items)b[shapeKey]='inherit';}));
