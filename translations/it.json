@@ -373,5 +373,14 @@
   "main_size_layout_hint": "Ridimensiona il pulsante nel layout principale con la maniglia o i campi.",
   "default_button_width": "Larghezza predefinita (celle)",
   "default_button_height": "Altezza predefinita (celle)",
-  "selected_button_size": "Dimensione pulsante selezionato"
+  "selected_button_size": "Dimensione pulsante selezionato",
+  "standard_button_size": "Dimensione predefinita",
+  "compact_width": "Larghezza (px o %)",
+  "compact_height": "Altezza (px o %)",
+  "compact_local_width": "Larghezza individuale (px o %)",
+  "compact_local_height": "Altezza individuale (px o %)",
+  "compact_size_hint": "Vuoto = automatico. Le percentuali di larghezza e altezza si riferiscono alla larghezza disponibile. Cerchi, quadrati e celle mantengono le proporzioni. Il layout si compatta automaticamente.",
+  "invalid_size": "Inserisci una dimensione positiva in px o %, oppure lascia vuoto.",
+  "enable_compact_layout": "Usa layout compatto automatico",
+  "legacy_grid_settings": "Griglia precedente (opzionale)"
 }

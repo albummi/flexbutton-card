@@ -249,6 +249,7 @@ def main():
             assert ed.locator(".fb-layout-preview .tile.circle").count()==1
             assert ed.locator(".fb-layout-preview .tile.square").count()==1
             assert page.evaluate("window.editor.config.shape")=="rounded_rectangle"
+            ed.locator('details[data-section="legacy_grid_settings"]>summary').click()
             height=ed.get_by_label("Standardhöhe (Rasterzellen)",exact=True)
             height.fill("2");height.press("Tab")
             assert page.evaluate("window.editor._layoutDraft.buttons[0].position.h")==2
@@ -269,6 +270,8 @@ def main():
             ed.get_by_label("Standardform der Hauptbuttons",exact=True).select_option("rounded_hexagon")
             assert ed.locator(".fb-layout-preview .tile.rounded_hexagon").count()==2
             assert page.evaluate("window.editor.config.honeycomb_shape??null")==None
+            legacy=ed.locator('details[data-section="legacy_grid_settings"]')
+            if not legacy.evaluate("(n)=>n.open"): legacy.locator("summary").click()
             size=ed.get_by_label("Standardgröße der Waben (%)",exact=True)
             size.fill("75");size.press("Tab")
             assert page.evaluate("window.editor._layoutDraft.honeycomb_size")==75
@@ -315,6 +318,24 @@ def main():
             a=card.locator(".tile.rounded_hexagon").bounding_box();b=card.locator(".tile.hexagon").bounding_box()
             assert abs(a["width"]/b["width"]-.75)<.02,(a,b)
             card.screenshot(path=str(ROOT/"docs/screenshots"/("mixed-honeycomb-size-"+engine+".png")))
+            # Compact layout uses actual sizes, not reserved legacy cells.
+            card.evaluate("""n=>n.setConfig({button_size:{width:'80px',height:'60px'},gap:8,grid:{cols:4,rows:2},buttons:[{id:'a',elements:[]},{id:'b',button_size:{width:'40px'},elements:[]},{id:'c',elements:[]}]})""")
+            a,b,c=[card.locator(".tile").nth(i).bounding_box() for i in range(3)]
+            assert abs(b["x"]-a["x"]-a["width"]-8)<2,(a,b)
+            assert abs(c["x"]-b["x"]-b["width"]-8)<2,(b,c)
+            page.evaluate("""() => {const e=window.editor;e.scope='outer';e.selectedButton='a';e.setConfig({button_size:{width:'80px',height:'60px'},gap:8,grid:{cols:4,rows:2},buttons:[{id:'a',name:'A',elements:[]},{id:'b',name:'B',elements:[]},{id:'c',name:'C',elements:[]}]});e._opened.add('layout');e.render();window.calls=[];}""")
+            assert ed.locator(".fb-compact-box").count()==3
+            assert not ed.locator('details[data-section="legacy_grid_settings"]').count()
+            width=ed.get_by_label("Individuelle Breite (px oder %)",exact=True)
+            width.fill("40px");width.press("Tab")
+            assert page.evaluate("window.editor.config.buttons[0].button_size??null")==None
+            assert page.evaluate("window.editor._layoutDraft.buttons[0].button_size.width")=="40px"
+            a,b=[ed.locator(".fb-layout-preview .tile").nth(i).bounding_box() for i in range(2)]
+            assert abs(b["x"]-a["x"]-a["width"]-8)<2,(a,b)
+            ed.locator(".fb-layout-commit button").last.click()
+            assert page.evaluate("window.editor.config.buttons[0].button_size.width")=="40px"
+            assert len(page.evaluate("window.calls"))==0
+            ed.locator(".fb-compact-editor").screenshot(path=str(ROOT/"docs/screenshots"/("compact-layout-"+engine+".png")))
             # Transparent host and grid must not paint the clipped corner areas.
             for shape in ("hexagon","rounded_hexagon","circle","oval","honeycomb_cell"):
                 result=card.evaluate("""(n,shape)=>{
