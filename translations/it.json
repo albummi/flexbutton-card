@@ -413,5 +413,7 @@
   "time_since": "Tempo dal timestamp (minuti)",
   "icon_from_entity": "Usa icona entità",
   "entity_text_hint": "Il testo supporta {sensor.name|attribute} e {sensor.name|elapsed:last_changed}.",
-  "additional_conditions": "Condizioni aggiuntive (E)"
+  "additional_conditions": "Condizioni aggiuntive (E)",
+  "reset_selected_layout": "Ripristina pulsante selezionato",
+  "reset_layout_hint": "Ripristina forma, dimensione, posizione, raggio e scala. Mantiene contenuti, entità, azioni, allarmi e mezze celle."
 }

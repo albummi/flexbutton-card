@@ -306,19 +306,36 @@ function resetManualPosition(config,id,width){
 
 // Clear only outer layout overrides. Never touch entity assignments or inner
 // elements. The global size, column count, shape and gap remain authoritative.
+// Standard refers to the outer layout, not the contents or actions.
+// Inherited template styles must not silently restore a local shape or scale.
+function resetOuterOverrides(b){
+  for(const key of ['button_size','honeycomb_size','size_mode','free_position','honeycomb_free_position','center_free_position','honeycomb_position','shape','honeycomb_shape','scaling','radius'])delete b[key];
+  if(b.template_id){b.shape='inherit';b.honeycomb_shape='inherit';b.scaling='inherit';b.radius=null;}
+}
+function hasOuterOverrides(b){
+  return ['button_size','honeycomb_size','free_position','honeycomb_free_position','center_free_position'].some(k=>b[k]!=null)||b.honeycomb_position&&b.honeycomb_position.mode!=='auto'||b.size_mode==='custom'||['shape','honeycomb_shape','scaling'].some(k=>b[k]&&b[k]!=='inherit')||b.radius!=null;
+}
+function resetStandardButton(c,id,width=320){
+  const b=c.buttons.find(x=>x.id===id);if(!b)return false;
+  if(c.outer_layout==='honeycomb'&&compactEnabled(c))resetManualPosition(c,id,width);
+  resetOuterOverrides(b);
+  if(c.outer_layout==='honeycomb'){if(!compactEnabled(c))b.honeycomb_position={mode:'auto'};}
+  else if(!compactEnabled(c)){const fitted=sizeLayout(c,defaultButtonSize(c),id);if(fitted)Object.assign(c,fitted);}
+  return true;
+}
 function resetStandardLayout(c){
-  const key=manualPositionKey(c),honey=c.outer_layout==='honeycomb';
-  if(honey){
-    for(const b of c.buttons){delete b.button_size;delete b.honeycomb_size;delete b.honeycomb_position;if(key)delete b[key];}
-    if(!compactEnabled(c))for(const b of c.buttons)b.honeycomb_position={mode:'auto'};
+  // Snapshot legacy span before removing its overrides.
+  const legacySize=defaultButtonSize(c);
+  if(c.outer_layout==='honeycomb'){
+    for(const b of c.buttons){resetOuterOverrides(b);if(!compactEnabled(c))b.honeycomb_position={mode:'auto'};}
   }else if(compactEnabled(c)){
-    for(const b of c.buttons){delete b.button_size;if(key)delete b[key];}
+    for(const b of c.buttons)resetOuterOverrides(b);
   }else{
     const preset=layoutPresetName(c),result=outerPreset(c.buttons,preset==='free'?'rectangular':preset,grid(c.grid));
     if(!result)return false;
     Object.assign(c,result);
-    const d=defaultButtonSize(c);for(const b of c.buttons)delete b.button_size;
-    if(preset!=='mosaic'){const fitted=sizeLayout(c,d);if(fitted)Object.assign(c,fitted);}
+    for(const b of c.buttons)resetOuterOverrides(b);
+    if(preset!=='mosaic'){const fitted=sizeLayout(c,legacySize);if(fitted)Object.assign(c,fitted);}
   }
   return true;
 }
@@ -365,15 +382,15 @@ function halfHoneycombSlots(c,geo,width){
   // Only edge cutouts with a full-width horizontal boundary.
   for(let col=0;col<cols;col++){
     const left=col*dx;if(left+w>width+1e-5)continue;
-    const add=(side,top)=>{const box={left,top,width:w,height:h/2,half:side,key:side+':'+col};if(top>=0&&full.every(q=>!polygonsOverlap(halfVertices(box,side),halfVertices(q))))out.push(box);};
-    if(col%2===1&&col<full.length)add('top',0);
+    const add=(side,top)=>{const box={left,top,width:w,height:h/2,half:side,key:side+':'+col};if(full.every(q=>!polygonsOverlap(halfVertices(box,side),halfVertices(q))))out.push(box);};
+    if(col%2===1&&col<full.length)add('top',-gap/2);
     if(col%2===0&&full.some(q=>Math.abs(q.left-left)<1e-5&&Math.abs(q.top-(rows-1)*dy)<1e-5)&&geo.height>=rows*dy-gap+h/2)add('bottom',rows*dy);
   }
   return out;
 }
 function compactGeometry(c,items,width,hidden=new Set()){
   const full=items.filter(b=>!b.half_slot),geo=compactFullGeometry({...c,buttons:full},full,width,hidden);
-  const slots=halfHoneycombSlots(c,geo,width),used=new Set();
+  const slots=halfHoneycombSlots(c,geo,width),used=new Set();const shift=Math.max(0,...slots.map(p=>-p.top));if(shift){for(const p of geo.boxes.values())p.top+=shift;for(const p of slots)p.top+=shift;geo.height+=shift;}
   for(const b of items){if(!b.half_slot||used.has(b.half_slot)||(c.hide_mode==='reflow'&&hidden.has(b.id)))continue;const p=slots.find(q=>q.key===b.half_slot);if(p){used.add(p.key);geo.boxes.set(b.id,p);geo.height=Math.max(geo.height,p.top+p.height);}}
   geo.halfSlots=slots.filter(p=>!used.has(p.key));return geo;
 }

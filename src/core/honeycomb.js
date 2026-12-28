@@ -14,11 +14,11 @@ function honeycombSlots(items,configuredCols,cols=configuredCols,hideMode='prese
   for(const b of pending){let found=false;for(let y=1;y<=20&&!found;y++)for(let x=1;x<=cols&&!found;x++)if(!used.has(x+':'+y)){reserve(b.id,x,y);found=true;}}
   return positions;
 }
-function honeycombGeometry(width,cols,gap,positions){
+function honeycombGeometry(width,cols,gap,positions,scale=100){
   cols=int(cols,3,1,20);width=Math.max(1,Number(width)||1);
   // Limit spacing on extremely narrow containers so a tile cannot become negative.
   const separation=Math.min(int(gap,2,0,40),width/Math.max(1,cols*4));
-  const w=(width-(cols-1)*Math.sqrt(3)/2*separation)/(1+.75*(cols-1));
+  const w=(width-(cols-1)*Math.sqrt(3)/2*separation)/(1+.75*(cols-1))*int(scale,100,50,100)/100;
   const h=w*Math.sqrt(3)/2,dx=.75*w+Math.sqrt(3)/2*separation,dy=h+separation;
   const boxes=new Map();let height=0;
   for(const [id,p] of positions){const left=(p.x-1)*dx,top=(p.y-1)*dy+((p.x-1)%2)*dy/2;boxes.set(id,{left,top,width:w,height:h});height=Math.max(height,top+h);}
@@ -54,3 +54,5 @@ function scaledHoneycombBox(box,percent){
   const scale=int(percent,100,50,100)/100,w=box.width*scale,h=box.height*scale;
   return {left:box.left+(box.width-w)/2,top:box.top+(box.height-h)/2,width:w,height:h};
 }
+
+function effectiveScaling(c,b){return b.scaling&&b.scaling!=='inherit'?b.scaling:c.scaling||'proportional';}

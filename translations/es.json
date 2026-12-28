@@ -413,5 +413,7 @@
   "time_since": "Tiempo desde la marca temporal (minutos)",
   "icon_from_entity": "Usar icono de entidad",
   "entity_text_hint": "El texto admite {sensor.name|attribute} y {sensor.name|elapsed:last_changed}.",
-  "additional_conditions": "Condiciones adicionales (Y)"
+  "additional_conditions": "Condiciones adicionales (Y)",
+  "reset_selected_layout": "Restablecer botón seleccionado",
+  "reset_layout_hint": "Restablece forma, tamaño, posición, radio y escala. Conserva contenido, entidades, acciones, alarmas y medias celdas."
 }
