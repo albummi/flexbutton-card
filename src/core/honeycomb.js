@@ -38,6 +38,19 @@ function honeycombMove(items,cols,id,target){
 /* Explicit layout templates create editable geometry, not restrictive runtime modes.
    The original configuration is retained in editor undo history. */
 function effectiveButtonShape(config,button){
-  if(config.outer_layout==='honeycomb')return honeycombShape(button.shape,config.honeycomb_shape||config.shape);
-  return button.shape||config.shape||'rounded_rectangle';
+  if(config.outer_layout==='honeycomb'){
+    const forms=['hexagon','rounded_hexagon','honeycomb_cell'];
+    if(forms.includes(button.honeycomb_shape))return button.honeycomb_shape;
+    if(forms.includes(config.honeycomb_shape))return config.honeycomb_shape;
+    return honeycombShape(button.honeycomb_shape==='inherit'?undefined:button.shape,config.shape);
+  }
+  return button.shape&&button.shape!=='inherit'?button.shape:config.shape||'rounded_rectangle';
+}
+
+function honeycombSize(config,button={}){
+  return int(button.honeycomb_size,int(config.honeycomb_size,100,50,100),50,100);
+}
+function scaledHoneycombBox(box,percent){
+  const scale=int(percent,100,50,100)/100,w=box.width*scale,h=box.height*scale;
+  return {left:box.left+(box.width-w)/2,top:box.top+(box.height-h)/2,width:w,height:h};
 }

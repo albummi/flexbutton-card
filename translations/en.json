@@ -344,8 +344,8 @@
   "honeycomb_cell": "Regular honeycomb cell",
   "default_button_shape": "Default main-button shape",
   "button_shape": "This main-button shape",
-  "button_shape_hint": "Without an override, inherit the linked template or the card's default shape.",
-  "honeycomb_shape_hint": "Honeycomb supports hexagonal forms only. Other saved shapes are retained for the rectangular grid.",
+  "button_shape_hint": "Default inherits the card shape. An override applies to this button only.",
+  "honeycomb_shape_hint": "Honeycomb shape is independent of the rectangular grid. Default inherits the card's honeycomb shape.",
   "auto_other_area": "Automatic (different area)",
   "no_area": "No area",
   "layout_preview_pending": "Draft – placement, size and layout are saved only with Apply.",
@@ -363,5 +363,11 @@
   "icon_size": "Icon size (px)",
   "row_aspect_ratio": "Row aspect ratio (width / height, 0 = fixed height)",
   "custom_event_data": "Custom event data (JSON)",
-  "layout_discard_confirm": "Discard unapplied layout changes?"
+  "layout_discard_confirm": "Discard unapplied layout changes?",
+  "default_shape_scope_hint": "The default applies to buttons without an override. Set individual shapes in each button's Design.",
+  "reset_button_shapes": "Reset all buttons to default shape",
+  "inherit_button_size": "Use default size",
+  "default_honeycomb_size": "Default honeycomb size (%)",
+  "button_honeycomb_size": "Selected honeycomb size (%)",
+  "honeycomb_size_hint": "Cells scale from 50 to 100% within their slot. Reduce columns for larger slots. Drag the handle to resize one cell."
 }

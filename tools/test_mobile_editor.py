@@ -271,6 +271,16 @@ def main():
             regular=card.locator(".tile.honeycomb_cell").bounding_box()
             assert abs(regular["width"]/regular["height"]-2/(3**.5))<.035,regular
             assert card.locator(".tile").evaluate("(n)=>getComputedStyle(n).clipPath")!="none"
+            # A global rectangular default and explicit local override must coexist.
+            card.evaluate("""n=>n.setConfig({shape:'circle',grid:{cols:4,rows:2},buttons:[{id:'a',position:{x:1,y:1,w:2,h:2},elements:[]},{id:'b',shape:'square',position:{x:3,y:1,w:2,h:2},elements:[]}]})""")
+            assert card.locator(".tile.circle").count()==1 and card.locator(".tile.square").count()==1
+            r=card.locator(".tile.circle").bounding_box()
+            assert abs(r["width"]-r["height"])<2,r
+            card.evaluate("""n=>n.setConfig({outer_layout:'honeycomb',honeycomb_columns:2,honeycomb_shape:'rounded_hexagon',honeycomb_size:75,grid:{cols:4,rows:2},buttons:[{id:'a',shape:'hexagon',elements:[]},{id:'b',honeycomb_shape:'hexagon',honeycomb_size:100,elements:[]}]})""")
+            assert card.locator(".tile.rounded_hexagon").count()==1 and card.locator(".tile.hexagon").count()==1
+            a=card.locator(".tile.rounded_hexagon").bounding_box();b=card.locator(".tile.hexagon").bounding_box()
+            assert abs(a["width"]/b["width"]-.75)<.02,(a,b)
+            card.screenshot(path=str(ROOT/"docs/screenshots"/("mixed-honeycomb-size-"+engine+".png")))
             # Transparent host and grid must not paint the clipped corner areas.
             for shape in ("hexagon","rounded_hexagon","circle","oval","honeycomb_cell"):
                 result=card.evaluate("""(n,shape)=>{
