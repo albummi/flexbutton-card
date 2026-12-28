@@ -357,5 +357,10 @@
   "button_scaling": "Skalierung dieses Buttons",
   "override_dialog_timeout": "Eigenen Dialog-Timeout verwenden",
   "button_light_override_hint": "Ein/Aus verwendet die Lichtzuordnung des Hauptbuttons. Für eine andere Auswahl verwende Manuell.",
-  "main_entity_section": "Hauptentität"
+  "main_entity_section": "Hauptentität",
+  "min_viewport_width": "Mindest-Bildschirmbreite (px, 0 = immer)",
+  "element_radius": "Element-Rundung (%)",
+  "icon_size": "Icon-Größe (px)",
+  "row_aspect_ratio": "Zeilen-Seitenverhältnis (Breite / Höhe, 0 = feste Höhe)",
+  "custom_event_data": "Custom-Event-Daten (JSON)"
 }

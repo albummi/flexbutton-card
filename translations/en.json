@@ -357,5 +357,10 @@
   "button_scaling": "This button's scaling",
   "override_dialog_timeout": "Override dialog timeout",
   "button_light_override_hint": "Power uses the main button's light selection. Choose Manual for another selection.",
-  "main_entity_section": "Main entity"
+  "main_entity_section": "Main entity",
+  "min_viewport_width": "Minimum screen width (px, 0 = always)",
+  "element_radius": "Element corner radius (%)",
+  "icon_size": "Icon size (px)",
+  "row_aspect_ratio": "Row aspect ratio (width / height, 0 = fixed height)",
+  "custom_event_data": "Custom event data (JSON)"
 }

@@ -2,6 +2,8 @@
 
 ## 0.0.4-dev
 
+- Add optional minimum viewport width, declarative numeric color gradient, element styling and aspect-ratio rows for button-card migration; expose custom event JSON editing.
+
 - Merge main-layout preview and positioning into one editable draft, with Apply/Cancel. Main entity settings now include the main button actions; alarms remain separate.
 
 - Separate geometry, entities, state rules, presets, runtime controls, dialogs, editor panels, styles and registration into focused source modules; retain a deterministic standalone HACS bundle.

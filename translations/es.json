@@ -357,5 +357,10 @@
   "button_scaling": "Escalado de este botón",
   "override_dialog_timeout": "Personalizar tiempo de diálogo",
   "button_light_override_hint": "Encendido/apagado usa las luces del botón principal. Usa Manual para otra selección.",
-  "main_entity_section": "Entidad principal"
+  "main_entity_section": "Entidad principal",
+  "min_viewport_width": "Ancho mínimo de pantalla (px, 0 = siempre)",
+  "element_radius": "Redondeo del elemento (%)",
+  "icon_size": "Tamaño del icono (px)",
+  "row_aspect_ratio": "Relación de aspecto de fila (0 = altura fija)",
+  "custom_event_data": "Datos de evento personalizado (JSON)"
 }

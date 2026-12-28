@@ -25,7 +25,7 @@ installMethods(FlexButtonEditor, {
             if(item.text_mode==='other_entity')field(general,'text_entity');
           }
         }
-        if(!spacer)this.visibilityFields(general,item);
+        if(!spacer){this.visibilityFields(general,item);field(general,'min_viewport_width',0,{type:'number',min:0,max:10000});}
         if(type==='power'){field(general,'confirm_mode',item.confirm?'dialog':'none',{options:['none','dialog','code','hold','slide']});if(item.confirm_mode==='code')field(general,'confirm_code');if(item.confirm_mode==='hold')field(general,'confirm_seconds',3,{type:'number',min:1,max:30});}
         if(type==='battery')field(general,'battery_limit',10,{type:'number',min:0,max:100},'limit');
         if(graph){for(const k of ['min','max'])field(general,k,k==='min'?0:100,{type:'number'});field(general,'show_value',true,{type:'checkbox'});}
@@ -34,7 +34,7 @@ installMethods(FlexButtonEditor, {
           if(textual&&!graph&&type!=='power'&&item.display!=='text'&&item.display!=='text_plain')field(design,'icon');
           if(!image)field(design,'color');
           if(textual){field(design,'align','center',{options:['flex-start','center','flex-end']});field(design,'font_weight',500,{type:'number',min:100,max:900});field(design,'font_size',12,{type:'number',min:8,max:90});}
-          field(design,'background');field(design,'animation','none',{options:['none','pulse','blink','spin','transition']});
+          field(design,'background');field(design,'element_radius',0,{type:'number',min:0,max:100},'radius');if(textual)field(design,'icon_size',20,{type:'number',min:8,max:90});field(design,'animation','none',{options:['none','pulse','blink','spin','transition']});
           if(line||type==='progress')field(design,'direction',line?'horizontal':'forward',{options:line?['horizontal','vertical']:['forward','reverse']});
           if(line||type==='ring')field(design,'thickness',line?1:12,{type:'number',min:1,max:line?20:45});
           if(graph)field(design,'graph_color');

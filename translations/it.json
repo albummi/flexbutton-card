@@ -357,5 +357,10 @@
   "button_scaling": "Scala di questo pulsante",
   "override_dialog_timeout": "Tempo dialogo personalizzato",
   "button_light_override_hint": "Accensione usa le luci del pulsante principale. Scegli Manuale per altre entità.",
-  "main_entity_section": "Entità principale"
+  "main_entity_section": "Entità principale",
+  "min_viewport_width": "Larghezza minima schermo (px, 0 = sempre)",
+  "element_radius": "Arrotondamento elemento (%)",
+  "icon_size": "Dimensione icona (px)",
+  "row_aspect_ratio": "Proporzione riga (0 = altezza fissa)",
+  "custom_event_data": "Dati evento personalizzato (JSON)"
 }
