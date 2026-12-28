@@ -417,5 +417,7 @@
   "reset_selected_layout": "Restablecer botón seleccionado",
   "reset_layout_hint": "Restablece forma, tamaño, posición, radio, borde y escala. Conserva contenidos, entidades, acciones, alarmas y medias celdas.",
   "honeycomb_cell_kind": "Tipo de celda – completa o media",
-  "full": "Celda completa"
+  "full": "Celda completa",
+  "use_standard_layout": "Usar diseño predeterminado",
+  "inherit_shape_only": "Heredar solo la forma"
 }

@@ -417,5 +417,7 @@
   "reset_selected_layout": "Ausgewählten Button auf Standard zurücksetzen",
   "reset_layout_hint": "Setzt individuelle Form, Größe, Position, Rundung, Rahmen und Skalierung zurück. Inhalte, Entitäten, Aktionen, Alarme und halbe Waben bleiben erhalten.",
   "honeycomb_cell_kind": "Wabenart – voll oder halbe Randwabe",
-  "full": "Volle Wabe"
+  "full": "Volle Wabe",
+  "use_standard_layout": "Standard verwenden",
+  "inherit_shape_only": "Nur Standardform übernehmen"
 }

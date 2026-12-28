@@ -523,3 +523,20 @@ console.log('Full layout reset, template inheritance and exact regular/half hone
   assert.equal(c0.buttons[4].elements[0].text,'Keep');
 }
 console.log('Complete outer reset and full/half bottom cell conversion passed');
+
+{
+  const c0={outer_layout:'honeycomb',layout_preset:'honeycomb',compact_honeycomb_columns:3,button_size:{width:'80px'},honeycomb_shape:'rounded_hexagon',radius:8,border:'1px solid red',scaling:'fixed',gap:2,templates:[{id:'room',shape:'circle',honeycomb_shape:'hexagon',radius:30,border:'8px solid blue',scaling:'proportional',button_size:{width:'25px'},honeycomb_free_position:{x:.5,y:.5}}],buttons:[
+    {id:'lydia',template_id:'room',shape:'rounded_rectangle',radius:16,scaling:'proportional',honeycomb_shape:'hexagon',border:'5px solid red',button_size:{width:'40px'},position:{x:4,y:4,w:2,h:2},honeycomb_position:{x:2,y:4},honeycomb_free_position:{x:.5,y:.1},free_position:{x:.2,y:.2},center_free_position:{x:.1,y:.3},honeycomb_size:60,size_mode:'custom',entity:'person.lydia',grid:{cols:16,rows:16},main:{opacity:0},elements:[{id:'picture',type:'image',rules:[{image:'/local/sleep.png'}]}],alarms:[{id:'warning'}],tap_action:{action:'navigate',navigation_path:'#lydia'},template_backup:{shape:'circle',position:{x:2,y:2,w:1,h:1},elements:[]}},
+    {id:'b',button_size:{width:'55px'},shape:'circle',honeycomb_shape:'honeycomb_cell'},{id:'c'}]};
+  const content=JSON.stringify(c0.buttons[0],['entity','grid','cols','rows','main','opacity','elements','id','type','rules','image','alarms','tap_action','action','navigation_path']);
+  c.resetStandardLayout(c0);
+  assert.equal(JSON.stringify(c0.buttons[0],['entity','grid','cols','rows','main','opacity','elements','id','type','rules','image','alarms','tap_action','action','navigation_path']),content);
+  const normalized=c.normalizeEditorConfig(JSON.parse(JSON.stringify(c0))),items=normalized.buttons.map(b=>c.resolveButton(b,normalized.templates));
+  assert.ok(items.every(b=>c.effectiveButtonShape(normalized,b)==='rounded_hexagon'&&c.effectiveScaling(normalized,b)==='fixed'&&!c.hasOuterOverrides(b)));
+  assert.equal(items[0].radius,null);assert.equal(items[0].border,null);
+  assert.equal(c.restoreTemplateBackup(normalized.buttons[0]).position,undefined);
+  for(const width of [180,320,900]){const p=[...c.compactGeometry(normalized,items,width).boxes.values()];assert.ok(p.every(b=>b.width===p[0].width&&b.height===p[0].height));assert.ok(Math.abs(p[1].left-.75*p[0].width-Math.sqrt(3)/2*2)<1e-5);}
+  const rectCfg={grid:{cols:4,rows:4},layout_preset:'rectangular',buttons:[{id:'a',position:{x:1,y:1,w:3,h:3}},{id:'b',position:{x:4,y:1,w:1,h:1}}]};
+  c.resetStandardLayout(rectCfg);assert.ok(rectCfg.buttons.every(b=>b.position.w===2&&b.position.h===2));
+}
+console.log('Standard reset defeats conflicting YAML and template values after serialization');

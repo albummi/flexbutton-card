@@ -308,25 +308,33 @@ function resetManualPosition(config,id,width){
 // elements. The global size, column count, shape and gap remain authoritative.
 // Standard refers to the outer layout, not the contents or actions.
 // Inherited template styles must not silently restore a local shape or scale.
+const OUTER_PLACEMENT_KEYS=['position','button_size','honeycomb_size','size_mode','free_position','honeycomb_free_position','center_free_position','honeycomb_position'];
+const OUTER_APPEARANCE_KEYS=['shape','honeycomb_shape','scaling','radius','border'];
 function resetOuterOverrides(b){
-  for(const key of ['position','button_size','honeycomb_size','size_mode','free_position','honeycomb_free_position','center_free_position','honeycomb_position','shape','honeycomb_shape','scaling','radius','border'])delete b[key];
+  for(const key of [...OUTER_PLACEMENT_KEYS,...OUTER_APPEARANCE_KEYS])delete b[key];
   if(b.template_id){b.shape='inherit';b.honeycomb_shape='inherit';b.scaling='inherit';b.radius=null;b.border=null;}
   if(b.template_backup)resetOuterOverrides(b.template_backup);
 }
 function hasOuterOverrides(b){
-  return ['button_size','honeycomb_size','free_position','honeycomb_free_position','center_free_position'].some(k=>b[k]!=null)||b.honeycomb_position&&b.honeycomb_position.mode!=='auto'||b.size_mode==='custom'||['shape','honeycomb_shape','scaling'].some(k=>b[k]&&b[k]!=='inherit')||b.radius!=null||!!b.border;
+  return (b.position!=null&&b.position.mode!=='auto')||['button_size','honeycomb_size','free_position','honeycomb_free_position','center_free_position'].some(k=>b[k]!=null)||b.honeycomb_position&&b.honeycomb_position.mode!=='auto'||b.size_mode==='custom'||['shape','honeycomb_shape','scaling'].some(k=>b[k]&&b[k]!=='inherit')||b.radius!=null||!!b.border;
 }
 function resetStandardButton(c,id,width=320){
-  const b=c.buttons.find(x=>x.id===id);if(!b)return false;const d=defaultButtonSize(c);
+  const b=c.buttons.find(x=>x.id===id);if(!b)return false;const d=standardOuterSpan(c);
   if(c.outer_layout==='honeycomb'&&compactEnabled(c))resetManualPosition(c,id,width);
   resetOuterOverrides(b);
   if(c.outer_layout==='honeycomb'){if(!compactEnabled(c))b.honeycomb_position={mode:'auto'};}
   else if(!compactEnabled(c)){b.position={mode:'auto',...d};const fitted=sizeLayout(c,d,id);if(fitted)Object.assign(c,fitted);}
   return true;
 }
+// A reset must never infer its standard size from individual YAML spans.
+function standardOuterSpan(c){
+  if(c.default_button_size)return defaultButtonSize(c);
+  const g=grid(c.grid),preset=layoutPresetName(c);
+  if(['mosaic','two_columns','three_columns','horizontal','vertical'].includes(preset))return {w:1,h:1};
+  return {w:Math.max(1,Math.floor(g.cols/2)),h:Math.min(2,g.rows)};
+}
 function resetStandardLayout(c){
-  // Snapshot legacy span before removing its overrides.
-  const legacySize=defaultButtonSize(c);
+  const legacySize=standardOuterSpan(c);
   if(c.outer_layout==='honeycomb'){
     for(const b of c.buttons){resetOuterOverrides(b);if(!compactEnabled(c))b.honeycomb_position={mode:'auto'};}
   }else if(compactEnabled(c)){
@@ -336,7 +344,7 @@ function resetStandardLayout(c){
     if(!result)return false;
     Object.assign(c,result);
     for(const b of c.buttons){const p=b.position,mode=b.size_mode;resetOuterOverrides(b);b.position=p;b.size_mode=mode;}
-    if(preset!=='mosaic'){for(const b of c.buttons){b.position={mode:'auto',...legacySize};b.size_mode='inherit';}const fitted=sizeLayout(c,legacySize);if(fitted)Object.assign(c,fitted);}
+    if(preset!=='mosaic'){const normalized={...legacySize,w:Math.min(legacySize.w,grid(c.grid).cols)};for(const b of c.buttons){b.position={mode:'auto',...normalized};b.size_mode='inherit';}const fitted=sizeLayout(c,normalized);if(fitted)Object.assign(c,fitted);else{const fallback=outerPreset(c.buttons,'rectangular',grid(c.grid));if(fallback){c.buttons=fallback.buttons;c.grid=fallback.grid;c.default_button_size=fallback.default_button_size;}}}if(preset==='free')c.layout_preset='free';
   }
   return true;
 }

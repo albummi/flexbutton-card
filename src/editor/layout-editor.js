@@ -19,7 +19,7 @@ installMethods(FlexButtonEditor, {
       const cancel=()=>{gesture=null;button.style.transform='';button.style.zIndex='';const tile=this.layoutPreview?.views.find(v=>v.b.id===item?.id)?.tile;if(tile){tile.style.transform='';tile.style.zIndex='';}};button.addEventListener('pointercancel',cancel);button.addEventListener('lostpointercapture',cancel);
       button.addEventListener('click',()=>{if(button._suppressClick){button._suppressClick=false;return;}if(item){this.selectedButton=item.id;this.render();}else if(selected)move(selected.id,p);});
     }
-    const sync=()=>{if(!stage.isConnected)return;const geo=honeycombGeometry(stage.clientWidth||300,cols,c.honeycomb_gap??2,cellsMap);stage.style.height=geo.height+'px';for(const [k,box] of geo.boxes){const n=nodes.get(k);Object.assign(n.style,{left:box.left+'px',top:box.top+'px',width:box.width+'px',height:box.height+'px'});}};
+    const sync=()=>{if(!stage.isConnected)return;const width=stage.clientWidth||300,sizes=list.map(b=>honeycombSize(c,b)),uniform=sizes.every(n=>n===sizes[0]),geo=honeycombGeometry(width,cols,c.honeycomb_gap??c.gap??2,cellsMap,uniform?(sizes[0]??100):100);stage.style.height=geo.height+'px';for(const [k,cell] of geo.boxes){const n=nodes.get(k),item=list.find(b=>b.id===n.dataset.buttonId),box=!uniform&&item?scaledHoneycombBox(cell,honeycombSize(c,item)):cell;Object.assign(n.style,{left:box.left+'px',top:box.top+'px',width:box.width+'px',height:box.height+'px'});}};
     sync();if(typeof ResizeObserver==='function'){this._honeyObserver=new ResizeObserver(()=>requestAnimationFrame(sync));this._honeyObserver.observe(stage);}
     if(selected&&slots.has(selected.id)){const p=slots.get(selected.id),fields=node('div','fb-fields');panel.append(fields);this.field(fields,'position_mode',selected.honeycomb_position?.mode==='auto'||!selected.honeycomb_position?'auto':'fixed',v=>this.layoutEdit(()=>{selected.honeycomb_position={...p,...(v==='auto'?{mode:'auto'}:{})};}),{options:['auto','fixed']});for(const k of ['x','y'])this.field(fields,k,p[k],v=>move(selected.id,{...p,[k]:v}),{type:'number',min:1,max:k==='x'?cols:20});}
   },
@@ -124,7 +124,7 @@ installMethods(FlexButtonEditor, {
     // Keep the interactive preview above all geometry controls. In particular,
     // a sticky footer must not cover the pointer target on a narrow phone.
     if(compactEnabled(cfg))this.compactEditor(panel,cfg,selected);else if(honey)this.honeycombEditor(panel,items,selected);else this.raster(panel,items,g,'rectangle',selected?.id,id=>{this.selectedButton=id;this.render();});
-    const resetRow=node('div','fb-row');panel.append(resetRow);this.action(resetRow,'reset_standard_layout',()=>this.layoutEdit(()=>{resetStandardLayout(cfg);}));
+    const resetRow=node('div','fb-row');panel.append(resetRow);this.action(resetRow,'reset_standard_layout',()=>this.layoutEdit(()=>{resetStandardLayout(cfg);this._outerPreviewMode='all';}));
     this.field(panel,'default_button_shape',honey?effectiveButtonShape(cfg,{}):cfg.shape||'rounded_rectangle',v=>this.layoutEdit(()=>{cfg[shapeKey]=v;}),{options:forms});
     const shapeNote=node('small');shapeNote.textContent=this.t('default_shape_scope_hint');panel.append(shapeNote);
     if(selected)this.action(resetRow,'reset_selected_layout',()=>this.layoutEdit(()=>{resetStandardButton(cfg,selected.id,this.layoutPreview?._width||320);}) );const resetHint=node('small');resetHint.textContent=this.t('reset_layout_hint');panel.append(resetHint);

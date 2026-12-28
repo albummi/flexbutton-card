@@ -417,5 +417,7 @@
   "reset_selected_layout": "Ripristina pulsante selezionato",
   "reset_layout_hint": "Ripristina forma, dimensione, posizione, raggio, bordo e scala. Mantiene contenuti, entità, azioni, allarmi e mezze celle.",
   "honeycomb_cell_kind": "Tipo di cella – intera o metà",
-  "full": "Cella intera"
+  "full": "Cella intera",
+  "use_standard_layout": "Usa layout predefinito",
+  "inherit_shape_only": "Eredita solo la forma"
 }
