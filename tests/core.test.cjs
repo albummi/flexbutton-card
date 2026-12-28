@@ -540,3 +540,24 @@ console.log('Complete outer reset and full/half bottom cell conversion passed');
   c.resetStandardLayout(rectCfg);assert.ok(rectCfg.buttons.every(b=>b.position.w===2&&b.position.h===2));
 }
 console.log('Standard reset defeats conflicting YAML and template values after serialization');
+
+{
+  const cfg={outer_layout:'honeycomb',layout_preset:'honeycomb',compact_honeycomb_columns:5,button_size:{width:'100%'},gap:2,buttons:Array.from({length:12},(_,i)=>({id:'stable'+i}))};
+  cfg.buttons[10].honeycomb_position={x:4,y:3,mode:'fixed'};
+  cfg.buttons[11].honeycomb_position={x:3,y:3,mode:'fixed'};
+  for(const width of [180,320,480,900]){
+    const geo=c.compactGeometry(cfg,cfg.buttons,width),p=geo.boxes.get('stable0'),dx=.75*p.width+Math.sqrt(3)/2*geo.gap,dy=p.height+geo.gap;
+    for(const box of geo.boxes.values()){
+      const x=Math.round(box.left/dx);assert.ok(Math.abs(box.left-x*dx)<1e-5);
+      const y=(box.top-(x%2)*dy/2)/dy;assert.ok(Math.abs(y-Math.round(y))<1e-5);
+    }
+    assert.equal(geo.boxes.get('stable10').lattice.x,4);
+    assert.equal(geo.boxes.get('stable11').lattice.x,3);
+  }
+  c.resetStandardLayout(cfg);
+  for(const width of [180,320,900]){
+    const geo=c.compactGeometry(cfg,cfg.buttons,width);
+    for(const [i,b] of cfg.buttons.entries()){const p=geo.boxes.get(b.id);assert.equal(p.lattice.x,i%5+1);assert.equal(p.lattice.y,Math.floor(i/5)+1);}
+  }
+}
+console.log('Snapped honeycomb positions remain on exact lattice across viewport widths');

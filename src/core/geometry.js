@@ -170,7 +170,7 @@ function compactFullGeometry(c,items,width,hidden=new Set()){
     const sizes=visible.map(b=>compactDimensions(c,b,width,gap)),first=sizes[0];
     if(sizes.every(p=>Math.abs(p.width-first.width)<1e-6&&Math.abs(p.height-first.height)<1e-6)){
       const w=Math.min(first.width,(width-(columns-1)*Math.sqrt(3)/2*gap)/(1+.75*(columns-1))),h=w*Math.sqrt(3)/2,dx=.75*w+Math.sqrt(3)/2*gap,dy=h+gap,boxes=new Map();let height=0;
-      for(const [i,b] of visible.entries()){const x=i%columns,y=Math.floor(i/columns),p={left:x*dx,top:(y+(x%2)*.5)*dy,width:w,height:h};boxes.set(b.id,p);height=Math.max(height,p.top+h);}
+      const positions=honeycombSlots(visible,columns,columns,c.hide_mode||'preserve',hidden);for(const b of visible){const slot=positions.get(b.id);if(!slot)continue;const x=slot.x-1,y=slot.y-1,p={left:x*dx,top:(y+(x%2)*.5)*dy,width:w,height:h,lattice:{x:slot.x,y:slot.y}};boxes.set(b.id,p);height=Math.max(height,p.top+h);}
       return manualGeometry(c,visible,width,{boxes,height,gap,columns});
     }
   }
@@ -201,7 +201,7 @@ function manualGeometry(c,items,width,geo){
   const key=manualPositionKey(c);if(!key)return geo;
   for(const b of items){
     const p=b[key],box=geo.boxes.get(b.id);if(!box||!p||numeric(p.x)===null||numeric(p.y)===null)continue;
-    box.left=clamp(p.x*width,0,Math.max(0,width-box.width));box.top=clamp(p.y*width,0,Math.max(2000,width*20));
+    box.left=clamp(p.x*width,0,Math.max(0,width-box.width));box.top=clamp(p.y*width,0,Math.max(2000,width*20));delete box.lattice;
   }
   geo.height=Math.max(0,...[...geo.boxes.values()].map(b=>b.top+b.height));return geo;
 }
@@ -263,7 +263,7 @@ function snapPosition(p,others,width,step=0,threshold=8){
 function honeycombSnapSlots(c,items,width){
   const gap=int(c.honeycomb_gap??c.gap,2,0,40),cols=compactColumnCount(c,width,gap);
   if(c.layout_preset==='honeycomb_big_center'||!cols)return [];
-  const key=manualPositionKey(c),clean=items.filter(b=>!b.half_slot).map(b=>{const copy={...b};delete copy[key];return copy;});
+  const key=manualPositionKey(c),clean=items.filter(b=>!b.half_slot).map(b=>{const copy={...b};delete copy[key];delete copy.honeycomb_position;return copy;});
   const base=compactGeometry({...c,buttons:clean},clean,width),out=[...base.boxes.values()].map(p=>({...p}));
   // For partially occupied rows derive the next positions from the actual
   // automatic row pitch. Use the first row as the standard stagger template.
@@ -273,7 +273,7 @@ function honeycombSnapSlots(c,items,width){
   for(let y=0;y<count;y++)for(let x=0;x<cols;x++){
     if(y*cols+x<clean.length)continue;
     const r=row[x]||{left:x*dx,top:row[0].top+x%2*dy/2,width:w,height:h};
-    if(r.left+r.width<=width+1e-5)out.push({...r,top:r.top+y*dy});
+    if(r.left+r.width<=width+1e-5)out.push({...r,top:r.top+y*dy,lattice:row[0].lattice?{x:x+1,y:y+1}:undefined});
   }
   return out;
 }
@@ -289,7 +289,8 @@ function nearestSnapSlot(p,slots,width){
 
 function resetManualPosition(config,id,width){
   const key=manualPositionKey(config),selected=config.buttons.find(b=>b.id===id);
-  if(!key||!selected||!selected[key])return;
+  if(!key||!selected||(!selected[key]&&!(config.outer_layout==='honeycomb'&&selected.honeycomb_position?.mode==='fixed')))return;
+  if(config.outer_layout==='honeycomb'&&selected.honeycomb_position?.mode==='fixed'&&!selected[key]){const slots=honeycombSlots(config.buttons.filter(b=>!b.half_slot),compactColumnCount(config,width,int(config.honeycomb_gap??config.gap,2,0,40)));const auto=honeycombSlots(config.buttons.filter(b=>!b.half_slot).map(b=>({...b,honeycomb_position:{mode:'auto'}})),compactColumnCount(config,width,int(config.honeycomb_gap??config.gap,2,0,40)));const from=slots.get(id),to=auto.get(id);const neighbor=config.buttons.find(b=>b.id!==id&&slots.get(b.id)?.x===to?.x&&slots.get(b.id)?.y===to?.y);if(neighbor&&from){const p=auto.get(neighbor.id);if(p?.x===from.x&&p?.y===from.y)delete neighbor.honeycomb_position;else neighbor.honeycomb_position={...from,mode:'fixed'};}delete selected.honeycomb_position;return;}
   if(config.outer_layout==='honeycomb'){
     const items=config.buttons.map(b=>resolveButton(b,config.templates)),auto=items.map(b=>{const copy={...b};delete copy[key];return copy;});
     const current=compactGeometry(config,items,width).boxes,standard=compactGeometry(config,auto,width).boxes,old=current.get(id),target=standard.get(id);
