@@ -365,7 +365,7 @@ function resetStandardLayout(c){
     if(!result)return false;
     Object.assign(c,result);
     for(const b of c.buttons){const p=b.position,mode=b.size_mode;resetOuterOverrides(b);b.position=p;b.size_mode=mode;}
-    if(preset!=='mosaic'){const normalized={...legacySize,w:Math.min(legacySize.w,grid(c.grid).cols)};for(const b of c.buttons){b.position={mode:'auto',...normalized};b.size_mode='inherit';}const fitted=sizeLayout(c,normalized);if(fitted)Object.assign(c,fitted);else{const fallback=outerPreset(c.buttons,'rectangular',grid(c.grid));if(fallback){c.buttons=fallback.buttons;c.grid=fallback.grid;c.default_button_size=fallback.default_button_size;}}}if(preset==='free')c.layout_preset='free';
+    if(preset!=='mosaic'){const normalized={...legacySize,w:Math.min(legacySize.w,grid(c.grid).cols)};for(const b of c.buttons){b.position={mode:'auto',...normalized};b.size_mode='inherit';}const fitted=sizeLayout(c,normalized);if(fitted)Object.assign(c,fitted);else{c.default_button_size=normalized;c.grid={...c.grid,rows:Math.max(c.grid.rows,normalized.h)};}}if(preset==='free')c.layout_preset='free';
   }
   return true;
 }

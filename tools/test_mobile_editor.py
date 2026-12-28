@@ -402,6 +402,22 @@ def main():
             for key in ("general","elements","design","alarms"):
                 assert not ed.locator('details[data-section="'+key+'"]').evaluate("(n)=>n.open"),key
             assert len(page.evaluate("window.calls"))==0
+            # The same Standard action in a button must override even a linked
+            # template, survive serialization, and keep the person's content.
+            page.evaluate("""() => {const e=window.editor;e.scope='inner';e.selectedButton='lydia';e.selectedElement=null;e.setConfig({outer_layout:'honeycomb',layout_preset:'honeycomb',honeycomb_shape:'hexagon',compact_honeycomb_columns:3,button_size:{width:'80px'},scaling:'fixed',radius:8,border:'1px solid red',gap:2,templates:[{id:'room',honeycomb_shape:'rounded_hexagon',scaling:'proportional',radius:30,border:'8px solid blue'}],buttons:[{id:'lydia',name:'Lydia',template_id:'room',entity:'person.lydia',shape:'rounded_rectangle',honeycomb_shape:'rounded_hexagon',radius:16,scaling:'proportional',button_size:{width:'35px'},honeycomb_free_position:{x:.5,y:.1},grid:{cols:16,rows:16},main:{opacity:0},elements:[{id:'picture',type:'image',image:'/local/wave.png',rules:[{entity:'person.lydia',trigger:'equals',value:'home',image:'/local/home.png'}]}],tap_action:{action:'navigate',navigation_path:'#lydia'}},{id:'other',elements:[]}]});window.calls=[];}""")
+            appearance=ed.locator('details[data-section="design"]')
+            if not appearance.evaluate("(n)=>n.open"): appearance.locator(":scope > summary").click()
+            ed.get_by_role("button",name="Standard verwenden",exact=True).click()
+            assert ed.locator(".fb-preview .tile.hexagon").count()==1
+            assert ed.locator(".fb-preview .tile.fixed-scale").count()==1
+            assert page.evaluate("window.editor.config.buttons[0].button_size==null&&window.editor.config.buttons[0].honeycomb_free_position==null")
+            assert page.evaluate("window.editor.config.buttons[0].entity==='person.lydia'&&window.editor.config.buttons[0].elements[0].rules[0].image==='/local/home.png'&&window.editor.config.buttons[0].tap_action.navigation_path==='#lydia'")
+            page.evaluate("""() => {const e=window.editor;e.scope='outer';e.setConfig(JSON.parse(JSON.stringify(e.config)));e._opened.add('layout');e.render();}""")
+            tiles=ed.locator(".fb-layout-preview .tile")
+            assert tiles.count()==2 and ed.locator(".fb-layout-preview .tile.hexagon").count()==2
+            a,b=[tiles.nth(i).bounding_box() for i in range(2)]
+            assert abs(a["width"]-b["width"])<1 and abs(a["height"]-b["height"])<1,(a,b)
+            assert len(page.evaluate("window.calls"))==0
             # The shared preview displays both real elements and forced alarm messages.
             page.evaluate("""() => {const e=window.editor;e.scope='inner';e.selectedButton='alarm-test';e.selectedElement=null;e._previewAlarms=false;e._previewElements=true;e._previewSolo=false;e.previewGrid=true;e.setConfig({buttons:[{id:'alarm-test',name:'Alarm test',grid:{cols:10,rows:10},elements:[{id:'normal',type:'text',text:'Normal',position:{x:1,y:1,w:4,h:2}}],alarms:[{id:'alert',entity:'sensor.humidity',trigger:'above',value:999,show:'text_icon',text:'Preview alarm',position:{x:1,y:1,w:4,h:2}}]}]});e.render();window.calls=[];}""")
             before=page.evaluate("JSON.stringify(window.editor.config)")
