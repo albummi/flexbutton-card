@@ -94,6 +94,70 @@ function centerRect(p,g,axis){
   const current=rect(p,g);return rect({...current,...(axis==='x'||axis==='both'?{x:Math.floor((g.cols-current.w)/2)+1}:{}),...(axis==='y'||axis==='both'?{y:Math.floor((g.rows-current.h)/2)+1}:{})},g);
 }
 
+
+// Optional compact outer layout. Old explicit grid YAML stays on the old
+// renderer until the user deliberately chooses the new size controls.
+function compactEnabled(c){return !!c.button_size&&typeof c.button_size==='object'&&c.layout_preset!=='free';}
+function sizeValue(v){
+  if(v==null||String(v).trim()===''||v==='auto')return '';
+  const m=String(v).trim().match(/^(\d+(?:\.\d+)?)\s*(px|%)?$/i);
+  if(!m)return null;
+  const n=Number(m[1]),unit=(m[2]||'px').toLowerCase();
+  if(!Number.isFinite(n)||n<=0||n>(unit==='%'?100:2000))return null;
+  return n+unit;
+}
+function sizePixels(v,width,fallback){const s=sizeValue(v);return s?parseFloat(s)*(s.endsWith('%')?width/100:1):fallback;}
+function compactDimensions(c,b,width,gap){
+  const preset=c.layout_preset||'rectangular',honey=c.outer_layout==='honeycomb';
+  const columns=preset==='vertical'?1:preset==='horizontal'?Math.max(1,c.buttons.length):preset==='three_columns'?3:preset==='two_columns'?2:Math.max(1,Math.min(4,Math.floor((width+gap)/(110+gap))));
+  const autoW=honey?Math.max(1,Math.min(140,width)):Math.max(1,(width-(columns-1)*gap)/columns);
+  const own=b.button_size||{},base=c.button_size||{},wSpec=own.width??base.width,hSpec=own.height??base.height;
+  const shape=effectiveButtonShape(c,b),ratio=honey||shape==='honeycomb_cell'?2/Math.sqrt(3):['circle','square','rounded_square'].includes(shape)?1:0;
+  let w=sizePixels(wSpec,width,autoW),h=sizePixels(hSpec,width,ratio?w/ratio:Math.max(48,w*.65));
+  // A true circle/square/regular hexagon uses the requested bounding size.
+  if(ratio){if(!sizeValue(wSpec)&&sizeValue(hSpec))w=h*ratio;else if(sizeValue(hSpec))w=Math.min(w,h*ratio);h=w/ratio;}
+  if(preset==='mosaic'&&!b.button_size&&!sizeValue(base.width)&&!sizeValue(base.height)&&b.size_mode==='custom'){w*=2;h*=2;}
+  if(ratio&&w>width){w=width;h=w/ratio;}else w=Math.min(w,width);
+  return {width:Math.max(1,w),height:Math.max(1,h)};
+}
+function compactGeometry(c,items,width,hidden=new Set()){
+  width=Math.max(1,Number(width)||1);
+  const honey=c.outer_layout==='honeycomb',gap=int(honey?c.honeycomb_gap??c.gap:c.gap,honey?2:8,0,40);
+  const boxes=new Map(),placed=[];let height=0;
+  const normals=[[0,1],[Math.sqrt(3)/2,.5],[Math.sqrt(3)/2,-.5]];
+  const put=(id,p)=>{boxes.set(id,p);placed.push(p);height=Math.max(height,p.top+p.height);};
+  for(const b of items){
+    if(c.hide_mode==='reflow'&&hidden.has(b.id))continue;
+    const d=compactDimensions(c,b,width,gap),w=d.width,h=d.height;
+    if(honey){
+      // A regular hexagon has the same apothem on all three side normals.
+      // Candidate centers are intersections of contact lines and the bounds.
+      const r=h/2,lines=[[1,0,w/2],[1,0,width-w/2],[0,1,r]];
+      for(const q of placed)for(const [nx,ny] of normals){
+        const center=nx*(q.left+q.width/2)+ny*(q.top+q.height/2),dist=r+q.height/2+gap;
+        lines.push([nx,ny,center+dist],[nx,ny,center-dist]);
+      }
+      let best=null;
+      for(let i=0;i<lines.length;i++)for(let j=i+1;j<lines.length;j++){
+        const [a,b0,k]=lines[i],[d0,e,l]=lines[j],det=a*e-b0*d0;if(Math.abs(det)<1e-8)continue;
+        const x=(k*e-b0*l)/det,y=(a*l-k*d0)/det;
+        if(x<w/2-1e-5||x>width-w/2+1e-5||y<r-1e-5||best&&(y>best.y+1e-5||Math.abs(y-best.y)<1e-5&&x>=best.x))continue;
+        if(placed.some(q=>normals.every(([nx,ny])=>Math.abs(nx*(x-q.left-q.width/2)+ny*(y-q.top-q.height/2))<r+q.height/2+gap-1e-5)))continue;
+        best={x,y};
+      }
+      put(b.id,{left:best?Math.max(0,best.x-w/2):0,top:best?Math.max(0,best.y-r):height+gap,width:w,height:h});
+    }else{
+      const xs=[0,...placed.map(q=>q.left+q.width+gap)].sort((a,b)=>a-b),ys=[0,...placed.map(q=>q.top+q.height+gap)].sort((a,b)=>a-b);
+      let best=null;
+      for(const y of ys){for(const x of xs){if(x+w>width+1e-5||(c.layout_preset==='vertical'&&x!==0))continue;
+        if(placed.some(q=>x<q.left+q.width+gap-1e-5&&x+w+gap>q.left+1e-5&&y<q.top+q.height+gap-1e-5&&y+h+gap>q.top+1e-5))continue;
+        best={left:x,top:y,width:w,height:h};break;}if(best)break;}
+      put(b.id,best||{left:0,top:height+gap,width:w,height:h});
+    }
+  }
+  return {boxes,height,gap};
+}
+
 /* FlexButton core: entities. */
 const kindMatch=(id,s,type)=>{
   const d=id.split('.')[0],c=s?.attributes?.device_class;
@@ -330,7 +394,7 @@ function resolveButton(b,templates=[]){
   if(!t)return b;
   const out={...t,...b,id:b.id};
   // Card placement belongs to each instance, never to the shared template.
-  for(const key of ['position','honeycomb_position','size_mode','honeycomb_size'])if(b[key]===undefined)delete out[key];
+  for(const key of ['position','honeycomb_position','size_mode','honeycomb_size','button_size'])if(b[key]===undefined)delete out[key];
   for(const key of ['main','background','grid'])if(t[key]||b[key])out[key]={...t[key],...b[key]};
   return out;
 }
@@ -407,12 +471,12 @@ function migrateRoomPilot(c){
 function linkTemplate(button,template,templates){
   const original=structuredClone(resolveButton(button,templates));delete original.template_id;delete original.template_backup;
   const linked={id:button.id,template_id:template.id,template_backup:original};
-  for(const key of ['name','area','entity','light_entity','light_entities','position','honeycomb_position','size_mode','honeycomb_size'])if(button[key]!==undefined)linked[key]=structuredClone(button[key]);
+  for(const key of ['name','area','entity','light_entity','light_entities','position','honeycomb_position','size_mode','honeycomb_size','button_size'])if(button[key]!==undefined)linked[key]=structuredClone(button[key]);
   return linked;
 }
 function restoreTemplateBackup(button){
   if(!button.template_backup)return null;
-  const result=structuredClone(button.template_backup);result.id=button.id;result.position=structuredClone(button.position||result.position);if(button.honeycomb_position!==undefined)result.honeycomb_position=structuredClone(button.honeycomb_position);else delete result.honeycomb_position;for(const key of ['size_mode','honeycomb_size'])if(button[key]!==undefined)result[key]=button[key];else delete result[key];delete result.template_id;delete result.template_backup;return result;
+  const result=structuredClone(button.template_backup);result.id=button.id;result.position=structuredClone(button.position||result.position);if(button.honeycomb_position!==undefined)result.honeycomb_position=structuredClone(button.honeycomb_position);else delete result.honeycomb_position;for(const key of ['size_mode','honeycomb_size','button_size'])if(button[key]!==undefined)result[key]=button[key];else delete result[key];delete result.template_id;delete result.template_backup;return result;
 }
 
 /* Group members are separate dialog rows, never implicit service targets. */
@@ -426,6 +490,7 @@ function placeImportedButton(config,value){
   item.position={mode:'auto',w:p.w,h:p.h};
   delete item.honeycomb_position;
   const proposed=[...list,item];
+  if(compactEnabled(config))return {item,grid:{...g}};
   if(config.outer_layout==='honeycomb'){
     if(!honeycombSlots(proposed,honeycombColumns(config)).has(item.id))return null;
     // Honeycomb placement must not resize the independent rectangular grid.
@@ -439,7 +504,7 @@ function placeImportedButton(config,value){
 }
 function portableTemplate(button,templates=[]){
   const copy=structuredClone(resolveButton(button,templates));
-  for(const key of ['position','honeycomb_position','size_mode','honeycomb_size','template_id','template_backup'])delete copy[key];
+  for(const key of ['position','honeycomb_position','size_mode','honeycomb_size','button_size','template_id','template_backup'])delete copy[key];
   return copy;
 }
 
@@ -765,7 +830,7 @@ class FlexButtonCard extends HTMLElement{
   get hass(){return this._hass;}
   t(k){return tr(this._hass,k);}
   ids(b,e){return entitiesFor(this._hass,b,e);}
-  static getStubConfig(){return {grid:{cols:4,rows:2},buttons:[{id:'room',name:'Room',icon:'mdi:sofa',position:{x:1,y:1,w:2,h:2},elements:[]}]};}
+  static getStubConfig(){return {button_size:{},grid:{cols:4,rows:2},buttons:[{id:'room',name:'Room',icon:'mdi:sofa',position:{x:1,y:1,w:2,h:2},elements:[]}]};}
   static getConfigElement(){return document.createElement('flexbutton-card-editor');}
   getGridOptions(){return {columns:12,rows:'auto',min_columns:3};}
   getLayoutOptions(){return {grid_columns:4,grid_rows:'auto'};}
@@ -774,7 +839,16 @@ class FlexButtonCard extends HTMLElement{
 
 /* FlexButtonCard – layout. */
 installMethods(FlexButtonCard, {
-  reflow(){if(!this.config||!this.wrap)return;if(this.config.outer_layout==='honeycomb'){this.reflowHoneycomb();return;}const g=grid(this.config.grid),minimum=int(this.config.min_column_width,110,40,400),gap=int(this.config.gap,8,0,40);const cols=this.config.responsive&&this._width?Math.max(1,Math.min(g.cols,Math.floor((this._width+gap)/(minimum+gap)))):g.cols;const ratio=numeric(this.config.row_aspect_ratio),width=ratio!==null&&ratio>0?(this._width||this.wrap.clientWidth):0;if(ratio!==null&&ratio>0&&width>0)this.wrap.style.setProperty('--fb-row',Math.max(1,(width-(cols-1)*gap)/cols/ratio)+'px');const hidden=new Set(this.views.filter(v=>v.tile.dataset.invisible==='true').map(v=>v.b.id));const key=cols+'|'+[...hidden].join(',')+'|'+this.config.hide_mode;if(this._layoutKey!==key){this._layoutKey=key;const l=outerLayout(this.views.map(v=>v.b),g,cols,this.config.hide_mode||'preserve',hidden);const rows=Math.max(1,...[...l.values()].map(p=>p.y+p.h-1));this._runtimeGrid={cols,rows};this.wrap.style.gridTemplateColumns='repeat('+cols+',minmax(0,1fr))';this.wrap.style.gridTemplateRows='repeat('+rows+',var(--fb-row))';for(const v of this.views){const p=l.get(v.b.id);v.tile.hidden=!p;if(p)placeNode(v.tile,p);}}for(const overlay of this.wrap.querySelectorAll('.fb-global-alarm')){if(overlay._configuredPosition&&this._runtimeGrid)placeNode(overlay,resizeRect(overlay._configuredPosition,g,this._runtimeGrid));}},
+  reflow(){if(!this.config||!this.wrap)return;if(compactEnabled(this.config)){this.reflowCompact();return;}if(this.config.outer_layout==='honeycomb'){this.reflowHoneycomb();return;}const g=grid(this.config.grid),minimum=int(this.config.min_column_width,110,40,400),gap=int(this.config.gap,8,0,40);const cols=this.config.responsive&&this._width?Math.max(1,Math.min(g.cols,Math.floor((this._width+gap)/(minimum+gap)))):g.cols;const ratio=numeric(this.config.row_aspect_ratio),width=ratio!==null&&ratio>0?(this._width||this.wrap.clientWidth):0;if(ratio!==null&&ratio>0&&width>0)this.wrap.style.setProperty('--fb-row',Math.max(1,(width-(cols-1)*gap)/cols/ratio)+'px');const hidden=new Set(this.views.filter(v=>v.tile.dataset.invisible==='true').map(v=>v.b.id));const key=cols+'|'+[...hidden].join(',')+'|'+this.config.hide_mode;if(this._layoutKey!==key){this._layoutKey=key;const l=outerLayout(this.views.map(v=>v.b),g,cols,this.config.hide_mode||'preserve',hidden);const rows=Math.max(1,...[...l.values()].map(p=>p.y+p.h-1));this._runtimeGrid={cols,rows};this.wrap.style.gridTemplateColumns='repeat('+cols+',minmax(0,1fr))';this.wrap.style.gridTemplateRows='repeat('+rows+',var(--fb-row))';for(const v of this.views){const p=l.get(v.b.id);v.tile.hidden=!p;if(p)placeNode(v.tile,p);}}for(const overlay of this.wrap.querySelectorAll('.fb-global-alarm')){if(overlay._configuredPosition&&this._runtimeGrid)placeNode(overlay,resizeRect(overlay._configuredPosition,g,this._runtimeGrid));}},
+  reflowCompact(){
+    const c=this.config,width=this._width||this.wrap.clientWidth||320,hidden=new Set(this.views.filter(v=>v.tile.dataset.invisible==='true').map(v=>v.b.id)),key='compact|'+width+'|'+[...hidden].join(',');
+    if(this._layoutKey!==key){
+      this._layoutKey=key;const geo=compactGeometry(c,this.views.map(v=>v.b),width,hidden);this._packedGeometry=geo;
+      this.wrap.classList.add('fb-honeycomb','fb-compact');this.wrap.style.height=geo.height+'px';this.wrap.style.gap='0';this.wrap.style.gridTemplateColumns='';this.wrap.style.gridTemplateRows='';
+      for(const v of this.views){const box=geo.boxes.get(v.b.id);v.tile.hidden=!box;if(!box)continue;Object.assign(v.tile.style,{gridArea:'',left:box.left+'px',top:box.top+'px',width:box.width+'px',height:box.height+'px',maxWidth:'none',maxHeight:'none',alignSelf:'auto',justifySelf:'auto',aspectRatio:'auto'});}
+    }
+    const g=grid(c.grid);for(const n of this.wrap.querySelectorAll('.fb-global-alarm'))if(n._configuredPosition){const p=rect(n._configuredPosition,g);Object.assign(n.style,{gridArea:'',left:(p.x-1)/g.cols*100+'%',top:(p.y-1)/g.rows*100+'%',width:p.w/g.cols*100+'%',height:p.h/g.rows*100+'%'});}
+  },
   reflowHoneycomb(){const c=this.config,configured=honeycombColumns(c),width=this._width||this.wrap.clientWidth||320,gap=int(c.honeycomb_gap,2,0,40),minimum=int(c.min_column_width,110,40,400);const cols=c.responsive?Math.max(1,Math.min(configured,Math.floor((width+gap)/(minimum*.75+gap)))):configured;const hidden=new Set(this.views.filter(v=>v.tile.dataset.invisible==='true').map(v=>v.b.id));const key=['honeycomb',width,cols,gap,c.hide_mode,[...hidden].join(',')].join('|');if(this._layoutKey!==key){this._layoutKey=key;const slots=honeycombSlots(this.views.map(v=>v.b),configured,cols,c.hide_mode||'preserve',hidden),geo=honeycombGeometry(width,cols,gap,slots);this.wrap.classList.add('fb-honeycomb');this.wrap.style.height=geo.height+'px';this.wrap.style.gap='0';this.wrap.style.gridTemplateColumns='';this.wrap.style.gridTemplateRows='';for(const v of this.views){const cell=geo.boxes.get(v.b.id);v.tile.hidden=!cell;if(cell){const box=scaledHoneycombBox(cell,honeycombSize(c,v.b));v.tile.style.gridArea='';Object.assign(v.tile.style,{left:box.left+'px',top:box.top+'px',width:box.width+'px',height:box.height+'px'});}}}const g=grid(c.grid);for(const n of this.wrap.querySelectorAll('.fb-global-alarm'))if(n._configuredPosition){const p=rect(n._configuredPosition,g);Object.assign(n.style,{gridArea:'',left:(p.x-1)/g.cols*100+'%',top:(p.y-1)/g.rows*100+'%',width:p.w/g.cols*100+'%',height:p.h/g.rows*100+'%'});}}
 });
 
@@ -898,8 +972,8 @@ installMethods(FlexButtonCard, {
 
 /* FlexButtonCard – render. */
 installMethods(FlexButtonCard, {
-  build(){if(this.dialog?.open)this.dialog.close();this.shadowRoot.replaceChildren();const st=node('style');st.textContent=css+RUNTIME_CSS;const wrap=node('div','grid');this.wrap=wrap;this._layoutKey=null;this._hadGlobalAlarms=false;this.shadowRoot.append(st,wrap);const g=grid(this.config.grid);wrap.style.gridTemplateColumns='repeat('+g.cols+',minmax(0,1fr))';wrap.style.gap=int(this.config.gap,8,0,40)+'px';wrap.style.setProperty('--fb-gap',int(this.config.gap,8,0,40)+'px');wrap.style.setProperty('--fb-row',int(this.config.row_height,64,24,240)+'px');wrap.style.gridAutoRows='var(--fb-row)';const honeycomb=this.config.outer_layout==='honeycomb';const buttons=this.config.buttons.map(b=>{const resolved=resolveButton(b,this.config.templates);return {scaling:this.config.scaling||'proportional',...resolved,shape:effectiveButtonShape(this.config,resolved)};});const l=outerLayout(buttons,g,g.cols);this.views=[];this.watch=[];
-    for(const b of buttons){const p=l.get(b.id);if(!p&&!honeycomb)continue;const tile=node('div','tile');tile.classList.add(SHAPES.includes(b.shape)?b.shape:'rounded_rectangle');if(p)placeNode(tile,p);if(['hexagon','rounded_hexagon','honeycomb_cell'].includes(b.shape))tile.style.clipPath='polygon('+hexPoints(b.shape==='rounded_hexagon').map(([x,y])=>(x*100).toFixed(3)+'% '+(y*100).toFixed(3)+'%').join(',')+')';if(b.radius!==undefined)tile.style.borderRadius=int(b.radius,16,0,100)+'px';if(b.border)tile.style.border=b.border;if(b.background?.color||b.background?.follow_color)tile.style.background='transparent';if(b.scaling==='fixed')tile.classList.add('fixed-scale');const bg=node('div','fb-background');tile.append(bg);const main=node('div','main'),icon=node('ha-icon');icon.setAttribute('icon',b.icon||'mdi:home');main.append(icon);const inner=node('div','inner');const ig=grid(b.grid||this.config.inner_grid);inner.style.gridTemplateRows='repeat('+ig.rows+',minmax(0,1fr))';inner.style.gridTemplateColumns='repeat('+ig.cols+',minmax(0,1fr))';tile.append(main,inner);if(b.main?.position){main.classList.add('positioned-main');placeNode(main,rect(b.main.position,ig));main.style.zIndex=String(int(b.main.z,0,-100,100));inner.append(main);}wrap.append(tile);this.bind(tile,b);const els=(b.elements||[]).slice(0,50);const ll=layout(els,ig);const iv=[];
+  build(){if(this.dialog?.open)this.dialog.close();this.shadowRoot.replaceChildren();const st=node('style');st.textContent=css+RUNTIME_CSS;const wrap=node('div','grid');this.wrap=wrap;this._layoutKey=null;this._packedGeometry=null;this._hadGlobalAlarms=false;this.shadowRoot.append(st,wrap);const g=grid(this.config.grid);wrap.style.gridTemplateColumns='repeat('+g.cols+',minmax(0,1fr))';wrap.style.gap=int(this.config.gap,8,0,40)+'px';wrap.style.setProperty('--fb-gap',int(this.config.gap,8,0,40)+'px');wrap.style.setProperty('--fb-row',int(this.config.row_height,64,24,240)+'px');wrap.style.gridAutoRows='var(--fb-row)';const honeycomb=this.config.outer_layout==='honeycomb';const buttons=this.config.buttons.map(b=>{const resolved=resolveButton(b,this.config.templates);return {scaling:this.config.scaling||'proportional',...resolved,shape:effectiveButtonShape(this.config,resolved)};});const l=outerLayout(buttons,g,g.cols);this.views=[];this.watch=[];
+    for(const b of buttons){const p=l.get(b.id);if(!p&&!honeycomb&&!compactEnabled(this.config))continue;const tile=node('div','tile');tile.classList.add(SHAPES.includes(b.shape)?b.shape:'rounded_rectangle');if(p)placeNode(tile,p);if(['hexagon','rounded_hexagon','honeycomb_cell'].includes(b.shape))tile.style.clipPath='polygon('+hexPoints(b.shape==='rounded_hexagon').map(([x,y])=>(x*100).toFixed(3)+'% '+(y*100).toFixed(3)+'%').join(',')+')';if(b.radius!==undefined)tile.style.borderRadius=int(b.radius,16,0,100)+'px';if(b.border)tile.style.border=b.border;if(b.background?.color||b.background?.follow_color)tile.style.background='transparent';if(b.scaling==='fixed')tile.classList.add('fixed-scale');const bg=node('div','fb-background');tile.append(bg);const main=node('div','main'),icon=node('ha-icon');icon.setAttribute('icon',b.icon||'mdi:home');main.append(icon);const inner=node('div','inner');const ig=grid(b.grid||this.config.inner_grid);inner.style.gridTemplateRows='repeat('+ig.rows+',minmax(0,1fr))';inner.style.gridTemplateColumns='repeat('+ig.cols+',minmax(0,1fr))';tile.append(main,inner);if(b.main?.position){main.classList.add('positioned-main');placeNode(main,rect(b.main.position,ig));main.style.zIndex=String(int(b.main.z,0,-100,100));inner.append(main);}wrap.append(tile);this.bind(tile,b);const els=(b.elements||[]).slice(0,50);const ll=layout(els,ig);const iv=[];
       for(const e of els){const ep=ll.positions.get(e.id);if(!ep||e.type==='spacer')continue;const n=node('div','item');placeNode(n,ep);n.style.zIndex=String(int(e.z,1,-100,100));inner.append(n);const v={e,n};
         if(LIGHT_CONTROL_TYPES.includes(e.type)){n.classList.add('interactive');v.input=this.lightControl(n,b,e,e.type);}
         else if(e.type==='power'){n.classList.add('interactive');const p=node('button'),ic=node('ha-icon');ic.setAttribute('icon','mdi:power');p.append(ic);p.setAttribute('aria-label',this.t('power'));const txt=node('button');n.append(p,txt);for(const c of [p,txt])for(const ev of ['pointerdown','pointerup'])c.addEventListener(ev,a=>a.stopPropagation());if(confirmationMode(e)==='hold')this.bindPowerHold(p,b,e);else p.addEventListener('click',()=>this.groupPower(b,e));txt.addEventListener('click',()=>this.openDialog(b,e));v.text=txt;v.power=p;v.powerIcon=ic;}
