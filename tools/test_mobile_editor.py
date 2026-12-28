@@ -126,13 +126,14 @@ def main():
             page.screenshot(path=str(ROOT/"docs/screenshots"/("honeycomb-editor-"+engine+".png")))
             page.evaluate("""() => {const e=window.editor;e.setConfig({grid:{cols:4,rows:2},buttons:Array.from({length:5},(_,i)=>({id:'layout'+i,name:'Layout '+i,shape:'oval',position:{x:1,y:1,w:1,h:1},elements:[]}))});e.scope='outer';e._opened.add('layout');e.render();}""")
             before=page.evaluate("JSON.stringify(window.editor.config)")
-            ed.get_by_label("Layout-Vorlage").select_option("two_columns")
+            ed.get_by_label("Layout-Vorlage").select_option("mosaic")
+            ed.get_by_label("Layout-Vorlage").select_option("rectangular")
+            ed.get_by_label("Buttons nebeneinander",exact=True).select_option("2")
             assert page.evaluate("JSON.stringify(window.editor.config)")==before
-            assert ed.locator(".fb-layout-preview").evaluate("(n)=>n.config.grid.cols")==2
+            assert ed.locator(".fb-layout-preview").evaluate("(n)=>n.config.compact_columns")==2
             assert not ed.get_by_label("Kartenlayout",exact=True).count()
             ed.get_by_role("button",name="Layout anwenden",exact=True).click()
-            assert page.evaluate("window.editor.config.grid.cols")==2
-            assert page.evaluate("window.editor.config.buttons[2].position")=={"x":1,"y":2,"w":1,"h":1}
+            assert page.evaluate("window.editor.config.compact_columns")==2
             before=page.evaluate("JSON.stringify(window.editor.config)")
             ed.get_by_label("Layout-Vorlage").select_option("mosaic")
             assert page.evaluate("JSON.stringify(window.editor.config)")==before
@@ -141,12 +142,13 @@ def main():
             assert ed.get_by_label("Layout-Vorlage").input_value()=="mosaic"
             page.evaluate("window.editor.render()")
             assert ed.get_by_label("Layout-Vorlage").input_value()=="mosaic"
-            ed.get_by_label("Layout-Vorlage").select_option("vertical")
-            assert ed.locator(".fb-layout-preview").evaluate("(n)=>n.config.grid.cols")==1
+            ed.get_by_label("Layout-Vorlage").select_option("rectangular")
+            ed.get_by_label("Buttons nebeneinander",exact=True).select_option("1")
+            assert ed.locator(".fb-layout-preview").evaluate("(n)=>n.config.compact_columns")==1
             ed.locator(".fb-layout-commit").get_by_role("button",name="Abbrechen",exact=True).click()
             assert ed.get_by_label("Layout-Vorlage").input_value()=="mosaic"
             assert page.evaluate("window.editor.config.buttons[0].position.w")==2
-            assert ed.locator(".fb-outer-box[data-shape=oval]").count()==5
+            assert ed.locator(".fb-layout-preview .tile.oval").count()==5
             # Resize an oval main button with the visual outer-grid handle.
             page.evaluate("""() => {const e=window.editor;e.setConfig({grid:{cols:4,rows:4},buttons:[{id:'resize',name:'Resize',shape:'oval',position:{x:1,y:1,w:1,h:2},elements:[]}]});e.scope='outer';e.selectedButton='resize';e._opened.add('layout');e.render();}""")
             mainbox=ed.locator(".fb-outer-box")
@@ -392,6 +394,29 @@ def main():
             assert ed.locator('details[data-section="preview"]').evaluate("(n)=>n.open")
             for key in ("general","elements","design","alarms"):
                 assert not ed.locator('details[data-section="'+key+'"]').evaluate("(n)=>n.open"),key
+            assert len(page.evaluate("window.calls"))==0
+            # The shared preview displays both real elements and forced alarm messages.
+            page.evaluate("""() => {const e=window.editor;e.scope='inner';e.selectedButton='alarm-test';e.selectedElement=null;e._previewAlarms=false;e._previewElements=true;e._previewSolo=false;e.previewGrid=true;e.setConfig({buttons:[{id:'alarm-test',name:'Alarm test',grid:{cols:10,rows:10},elements:[{id:'normal',type:'text',text:'Normal',position:{x:1,y:1,w:4,h:2}}],alarms:[{id:'alert',entity:'sensor.humidity',trigger:'above',value:999,show:'text_icon',text:'Preview alarm',position:{x:1,y:1,w:4,h:2}}]}]});e.render();window.calls=[];}""")
+            before=page.evaluate("JSON.stringify(window.editor.config)")
+            ed.get_by_label("Alarme anzeigen",exact=True).check()
+            assert ed.locator(".fb-preview .alarm-message").filter(has_text="Preview alarm").is_visible()
+            assert ed.locator(".fb-preview .item").first.is_visible()
+            assert ed.locator(".fb-alarm-box").count()==1
+            assert ed.locator(".fb-preview .alarm-message").filter(has_text="Preview alarm").evaluate("(n)=>Number(n.style.zIndex)")==101
+            ed.get_by_label("Normale Icons und Elemente anzeigen",exact=True).uncheck()
+            assert not ed.locator(".fb-preview .item").first.is_visible()
+            assert ed.locator(".fb-preview .alarm-message").filter(has_text="Preview alarm").is_visible()
+            assert page.evaluate("JSON.stringify(window.editor.config)")==before
+            alarm=ed.locator(".fb-alarm-box")
+            alarm.scroll_into_view_if_needed()
+            p0=alarm.bounding_box()
+            page.mouse.move(p0["x"]+p0["width"]/2,p0["y"]+p0["height"]/2);page.mouse.down()
+            page.mouse.move(p0["x"]+p0["width"]/2,p0["y"]+p0["height"]*1.5,steps=6);page.mouse.up()
+            assert page.evaluate("window.editor.config.buttons[0].alarms[0].position.y")>1
+            ed.get_by_label("Alarme anzeigen",exact=True).uncheck()
+            ed.get_by_label("Normale Icons und Elemente anzeigen",exact=True).check()
+            assert ed.locator(".fb-preview .item").first.is_visible()
+            assert not ed.locator(".fb-alarm-box").count()
             assert len(page.evaluate("window.calls"))==0
             # Verify real CSS geometry, not only configured grid-area strings.
             page.goto(url+"?theme=dark");page.wait_for_function("window.ready")

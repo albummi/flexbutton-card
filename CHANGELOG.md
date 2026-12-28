@@ -94,3 +94,5 @@
 - Initial standalone layout and light appearance prototype.
 - First build, translations, test harness and documentation.
 - All remaining features tracked in STATUS.md and AGENTS.md.
+
+- Shared visual alarm and element preview, independent toggles, layer override, compact overlapping-button selection, half honeycomb boundary cells, and simplified layout choices.
