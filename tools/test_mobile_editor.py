@@ -20,6 +20,10 @@ def main():
             preset.select_option("room")
             ed.get_by_role("button",name="Button hinzufügen",exact=True).click()
             assert ed.locator(".fb-tabs button").count()==0
+            assert ed.locator('details[data-section="preview"]').evaluate("(n)=>n.open")
+            for key in ("general","elements","design","alarms"):
+                assert not ed.locator('details[data-section="'+key+'"]').evaluate("(n)=>n.open"),key
+            ed.locator('details[data-section="elements"] > summary').click()
             assert ed.get_by_role("button",name="← Alle Buttons",exact=True).is_visible()
             assert not ed.locator(".fb-button-manager").count()
             before=page.evaluate("window.editor.config.buttons.length")
@@ -166,6 +170,7 @@ def main():
             assert page.evaluate("window.editor.config.buttons[0].position")=={"x":1,"y":1,"w":2,"h":2}
             page.evaluate("""() => {const e=window.editor;const states={...window.mockHass.states,'climate.test_area':{state:'heat',attributes:{current_temperature:22}},'media_player.test_area':{state:'idle',attributes:{}},'light.test_area':{state:'off',attributes:{}}};const entities={...window.mockHass.entities};for(const id of ['climate.test_area','media_player.test_area','light.test_area'])entities[id]={area_id:'test_area'};window.mockHass={...window.mockHass,states,entities};e.hass=window.mockHass;e.setConfig({grid:{cols:4,rows:2},buttons:[{id:'empty',area:'test_area',shape:'oval',position:{x:1,y:1,w:2,h:2},elements:[]}]});e.scope='inner';e.editorTab='elements';e.selectedButton='empty';e.selectedElement=null;e.render();window.calls=[];}""")
             assert page.evaluate("window.editor.selected().elements.length")==0
+            ed.locator('details[data-section="elements"] > summary').click()
             assert ed.get_by_label("Elementtyp").locator("option[value=climate]").count()==1
             ed.get_by_role("button",name="Vorschlag aus Bereich",exact=True).click()
             types=page.evaluate("window.editor.selected().elements.map(e=>e.type)")
@@ -198,6 +203,7 @@ def main():
             templates.get_by_role("button",name="Vorlage bearbeiten",exact=True).click()
             transfer=ed.locator('details[data-section="transfer"]')
             assert transfer.is_visible()
+            if not transfer.evaluate("(n)=>n.open"): transfer.locator(":scope > summary").click()
             transfer.get_by_role("button",name="Vorlage exportieren",exact=True).click()
             exported=transfer.locator("textarea").input_value()
             assert '"kind": "template"' in exported
@@ -210,20 +216,24 @@ def main():
             ed.get_by_role("button",name="← Alle Buttons",exact=True).click()
             page.evaluate("""() => {const e=window.editor;e.selectedButton='one';e.scope='inner';e.editorTab='design';e.render();}""")
             assert templates.is_visible()
+            if not templates.evaluate("(n)=>n.open"): templates.locator(":scope > summary").click()
             templates.get_by_role("button",name="Vorlage ablösen",exact=True).click()
             assert page.evaluate("window.editor.config.buttons[0].elements[0].text")=="Updated"
             assert page.evaluate("window.editor.config.buttons[0].honeycomb_position")=={"x":2,"y":3}
             ed.get_by_role("button",name="← Alle Buttons",exact=True).click()
+            if not transfer.evaluate("(n)=>n.open"): transfer.locator(":scope > summary").click()
             transfer.locator("textarea").fill(exported)
             transfer.get_by_role("button",name="Vorlage importieren",exact=True).click()
             assert page.evaluate("window.editor.config.templates.length")==2
             assert transfer.is_visible()
+            if not transfer.evaluate("(n)=>n.open"): transfer.locator(":scope > summary").click()
             transfer.get_by_role("button",name="Vorlage exportieren",exact=True).click()
             assert '"kind": "template"' in transfer.locator("textarea").input_value()
             ed.get_by_role("button",name="← Alle Buttons",exact=True).click()
             assert len(page.evaluate("window.calls"))==0
             # Element list has a drag handle, inline expansion, and delete action.
             page.evaluate("""() => {const e=window.editor;e.setConfig({grid:{cols:4,rows:2},buttons:[{id:'sort',area:'test_area',position:{x:1,y:1,w:2,h:2},elements:[{id:'fixed',name:'Fixed',type:'light',position:{x:2,y:3,w:2,h:1}},{id:'auto',name:'Auto',type:'humidity',position:{mode:'auto',w:2,h:1}}]}]});e.scope='inner';e.editorTab='elements';e.selectedButton='sort';e.selectedElement=null;e.render();window.calls=[];}""")
+            ed.locator('details[data-section="elements"] > summary').click()
             rows=ed.locator(".fb-element-list-row")
             assert rows.count()==2
             rows.first.locator(".fb-element-edit").click()
@@ -258,7 +268,7 @@ def main():
             assert page.evaluate("window.editor.config.default_button_size.h")==2
             ed.locator(".fb-button-edit").first.click()
             appearance=ed.locator("details[data-section=design]")
-            if not appearance.evaluate("(n)=>n.open"): appearance.locator("summary").click()
+            if not appearance.evaluate("(n)=>n.open"): appearance.locator(":scope > summary").click()
             assert ed.locator("details[data-section=elements]").is_visible()
             ed.get_by_label("Form dieses Hauptbuttons",exact=True).select_option("honeycomb_cell")
             assert ed.locator(".fb-preview .tile.honeycomb_cell").count()==1
@@ -365,6 +375,23 @@ def main():
             assert page.evaluate("window.editor._layoutDraft.buttons[1].free_position==null")
             ed.get_by_label("Fangfunktion und Hilfslinien",exact=True).uncheck()
             assert not ed.get_by_label("Fangraster (px, 0 = nur Nachbarn)",exact=True).count()
+            assert len(page.evaluate("window.calls"))==0
+            # Screenshot regression: mixed sizes, stale positions and ghost overlays.
+            page.evaluate("""() => {const e=window.editor;e.scope='outer';e.selectedButton='b2';e.setConfig({layout_preset:'honeycomb',outer_layout:'honeycomb',compact_honeycomb_columns:4,button_size:{width:'90px'},gap:2,grid:{cols:4,rows:4},buttons:Array.from({length:11},(_,i)=>({id:'b'+i,name:'B'+i,area:'room'+i,elements:[{id:'label',type:'text',text:'Keep'}],...(i===2?{button_size:{width:'40px'},honeycomb_free_position:{x:.5,y:.02}}:{})}))});e._snapEnabled=true;e._opened.add('layout');e.render();window.calls=[];}""")
+            assert ed.locator(".fb-layout-preview .tile").nth(2).bounding_box()["width"]<ed.locator(".fb-layout-preview .tile").first.bounding_box()["width"]
+            ed.get_by_role("button",name="Alle Buttons auf Standard zurücksetzen",exact=True).click()
+            sizes=ed.locator(".fb-layout-preview .tile").evaluate_all("nodes=>nodes.map(n=>[n.getBoundingClientRect().width,n.getBoundingClientRect().height])")
+            assert all(abs(w-sizes[0][0])<1 and abs(h-sizes[0][1])<1 for w,h in sizes),sizes
+            assert page.evaluate("window.editor.config.buttons[2].button_size.width")=="40px"
+            assert page.evaluate("window.editor._layoutDraft.buttons.every(b=>!b.button_size&&!b.honeycomb_free_position&&b.elements[0].text==='Keep')")
+            assert ed.locator(".fb-snap-slot").count()>0
+            ed.locator(".fb-compact-editor").screenshot(path=str(ROOT/"docs/screenshots"/("uniform-honeycomb-reset-"+engine+".png")))
+            ed.locator(".fb-layout-commit button").last.click()
+            assert page.evaluate("window.editor.config.buttons.every(b=>!b.button_size&&!b.honeycomb_free_position)")
+            ed.locator(".fb-button-edit").first.click()
+            assert ed.locator('details[data-section="preview"]').evaluate("(n)=>n.open")
+            for key in ("general","elements","design","alarms"):
+                assert not ed.locator('details[data-section="'+key+'"]').evaluate("(n)=>n.open"),key
             assert len(page.evaluate("window.calls"))==0
             # Verify real CSS geometry, not only configured grid-area strings.
             page.goto(url+"?theme=dark");page.wait_for_function("window.ready")

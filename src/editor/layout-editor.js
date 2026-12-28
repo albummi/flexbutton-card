@@ -67,7 +67,7 @@ installMethods(FlexButtonEditor, {
     const moveTo=(item,p,destination,swap=false)=>{
       const w=width(),all=live._packedGeometry?.boxes;if(!all)return;
       if(swap){const target=destination.slot||destination,cx=target.left+target.width/2,cy=target.top+target.height/2;
-        const occupied=items.find(b=>b!==item&&all.has(b.id)&&Math.hypot(all.get(b.id).left+all.get(b.id).width/2-cx,all.get(b.id).top+all.get(b.id).height/2-cy)<2);
+        const occupied=items.find(b=>b!==item&&all.has(b.id)&&Math.hypot(all.get(b.id).left+all.get(b.id).width/2-cx,all.get(b.id).top+all.get(b.id).height/2-cy)<.5);
         if(occupied){const q=all.get(occupied.id);occupied[manualKey]={x:clamp(p.left+(p.width-q.width)/2,0,Math.max(0,w-q.width))/w,y:Math.max(0,p.top+(p.height-q.height)/2)/w};}
       }
       item[manualKey]={x:clamp(destination.left,0,Math.max(0,w-p.width))/w,y:Math.max(0,destination.top)/w};
