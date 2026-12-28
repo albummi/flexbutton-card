@@ -415,5 +415,7 @@
   "entity_text_hint": "Text supports {sensor.name|attribute} and {sensor.name|elapsed:last_changed}.",
   "additional_conditions": "Additional conditions (AND)",
   "reset_selected_layout": "Reset selected button to defaults",
-  "reset_layout_hint": "Reset individual shape, size, position, radius and scaling. Content, entities, actions, alarms and half cells are preserved."
+  "reset_layout_hint": "Reset individual shape, size, position, radius, border and scaling. Content, entities, actions, alarms and half cells are preserved.",
+  "honeycomb_cell_kind": "Cell type – full or half edge cell",
+  "full": "Full cell"
 }

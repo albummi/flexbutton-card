@@ -309,18 +309,19 @@ function resetManualPosition(config,id,width){
 // Standard refers to the outer layout, not the contents or actions.
 // Inherited template styles must not silently restore a local shape or scale.
 function resetOuterOverrides(b){
-  for(const key of ['button_size','honeycomb_size','size_mode','free_position','honeycomb_free_position','center_free_position','honeycomb_position','shape','honeycomb_shape','scaling','radius'])delete b[key];
-  if(b.template_id){b.shape='inherit';b.honeycomb_shape='inherit';b.scaling='inherit';b.radius=null;}
+  for(const key of ['position','button_size','honeycomb_size','size_mode','free_position','honeycomb_free_position','center_free_position','honeycomb_position','shape','honeycomb_shape','scaling','radius','border'])delete b[key];
+  if(b.template_id){b.shape='inherit';b.honeycomb_shape='inherit';b.scaling='inherit';b.radius=null;b.border=null;}
+  if(b.template_backup)resetOuterOverrides(b.template_backup);
 }
 function hasOuterOverrides(b){
-  return ['button_size','honeycomb_size','free_position','honeycomb_free_position','center_free_position'].some(k=>b[k]!=null)||b.honeycomb_position&&b.honeycomb_position.mode!=='auto'||b.size_mode==='custom'||['shape','honeycomb_shape','scaling'].some(k=>b[k]&&b[k]!=='inherit')||b.radius!=null;
+  return ['button_size','honeycomb_size','free_position','honeycomb_free_position','center_free_position'].some(k=>b[k]!=null)||b.honeycomb_position&&b.honeycomb_position.mode!=='auto'||b.size_mode==='custom'||['shape','honeycomb_shape','scaling'].some(k=>b[k]&&b[k]!=='inherit')||b.radius!=null||!!b.border;
 }
 function resetStandardButton(c,id,width=320){
-  const b=c.buttons.find(x=>x.id===id);if(!b)return false;
+  const b=c.buttons.find(x=>x.id===id);if(!b)return false;const d=defaultButtonSize(c);
   if(c.outer_layout==='honeycomb'&&compactEnabled(c))resetManualPosition(c,id,width);
   resetOuterOverrides(b);
   if(c.outer_layout==='honeycomb'){if(!compactEnabled(c))b.honeycomb_position={mode:'auto'};}
-  else if(!compactEnabled(c)){const d=defaultButtonSize(c);b.position={mode:'auto',...d};const fitted=sizeLayout(c,d,id);if(fitted)Object.assign(c,fitted);}
+  else if(!compactEnabled(c)){b.position={mode:'auto',...d};const fitted=sizeLayout(c,d,id);if(fitted)Object.assign(c,fitted);}
   return true;
 }
 function resetStandardLayout(c){
@@ -334,8 +335,8 @@ function resetStandardLayout(c){
     const preset=layoutPresetName(c),result=outerPreset(c.buttons,preset==='free'?'rectangular':preset,grid(c.grid));
     if(!result)return false;
     Object.assign(c,result);
-    for(const b of c.buttons)resetOuterOverrides(b);
-    if(preset!=='mosaic'){const fitted=sizeLayout(c,legacySize);if(fitted)Object.assign(c,fitted);}
+    for(const b of c.buttons){const p=b.position,mode=b.size_mode;resetOuterOverrides(b);b.position=p;b.size_mode=mode;}
+    if(preset!=='mosaic'){for(const b of c.buttons){b.position={mode:'auto',...legacySize};b.size_mode='inherit';}const fitted=sizeLayout(c,legacySize);if(fitted)Object.assign(c,fitted);}
   }
   return true;
 }
@@ -378,13 +379,17 @@ function halfHoneycombSlots(c,geo,width){
   if(c.outer_layout!=='honeycomb'||c.layout_preset==='honeycomb_big_center'||!c.half_honeycomb_enabled)return [];
   const full=[...geo.boxes.values()].filter(p=>!p.half),first=full[0],cols=geo.columns;
   if(!first||!cols||full.some(p=>Math.abs(p.width-first.width)>1e-5||Math.abs(p.height-first.height)>1e-5))return [];
-  const w=first.width,h=first.height,gap=geo.gap,dx=.75*w+Math.sqrt(3)/2*gap,dy=h+gap,rows=Math.ceil(full.length/cols),out=[];
+  const w=first.width,h=first.height,gap=geo.gap,dx=.75*w+Math.sqrt(3)/2*gap,out=[],bottom=Math.max(...full.map(p=>p.top+p.height));
   // Only edge cutouts with a full-width horizontal boundary.
   for(let col=0;col<cols;col++){
     const left=col*dx;if(left+w>width+1e-5)continue;
     const add=(side,top)=>{const box={left,top,width:w,height:h/2,half:side,key:side+':'+col};if(full.every(q=>!polygonsOverlap(halfVertices(box,side),halfVertices(q))))out.push(box);};
-    if(col%2===1&&col<full.length)add('top',-gap/2);
-    if(col%2===0&&full.some(q=>Math.abs(q.left-left)<1e-5&&Math.abs(q.top-(rows-1)*dy)<1e-5)&&geo.height>=rows*dy-gap+h/2)add('bottom',rows*dy);
+    const column=full.filter(q=>Math.abs(q.left-left)<1e-5);if(!column.length)continue;
+    const firstTop=Math.min(...column.map(p=>p.top)),lastBottom=Math.max(...column.map(p=>p.top+p.height));
+    if(col%2===1&&Math.abs(firstTop-(h+gap)/2)<1e-5)add('top',-gap/2);
+    // The short column can be even OR odd, depending on the last row count.
+    // Offer a half at the next cell's upper half wherever it fits the bottom edge.
+    if(lastBottom+gap+h/2<=bottom+gap/2+1e-5)add('bottom',lastBottom+gap);
   }
   return out;
 }
@@ -393,4 +398,17 @@ function compactGeometry(c,items,width,hidden=new Set()){
   const slots=halfHoneycombSlots(c,geo,width),used=new Set();const shift=Math.max(0,...slots.map(p=>-p.top));if(shift){for(const p of geo.boxes.values())p.top+=shift;for(const p of slots)p.top+=shift;geo.height+=shift;}
   for(const b of items){if(!b.half_slot||used.has(b.half_slot)||(c.hide_mode==='reflow'&&hidden.has(b.id)))continue;const p=slots.find(q=>q.key===b.half_slot);if(p){used.add(p.key);geo.boxes.set(b.id,p);geo.height=Math.max(geo.height,p.top+p.height);}}
   geo.halfSlots=slots.filter(p=>!used.has(p.key));return geo;
+}
+
+function availableHalfSlots(c,id,width){
+  if(c.outer_layout!=='honeycomb'||!c.half_honeycomb_enabled||c.layout_preset==='honeycomb_big_center')return [];
+  const others=c.buttons.filter(b=>b.id!==id).map(b=>resolveButton(b,c.templates));
+  const geo=compactGeometry({...c,buttons:others},others,width);
+  return geo.halfSlots||[];
+}
+function setHalfSlot(c,id,key,width){
+  const b=c.buttons.find(x=>x.id===id);if(!b)return false;
+  if(!key){delete b.half_slot;return true;}
+  if(!availableHalfSlots(c,id,width).some(p=>p.key===key))return false;
+  resetOuterOverrides(b);b.half_slot=key;return true;
 }

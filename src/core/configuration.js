@@ -105,7 +105,7 @@ function linkTemplate(button,template,templates){
 }
 function restoreTemplateBackup(button){
   if(!button.template_backup)return null;
-  const result=structuredClone(button.template_backup);result.id=button.id;result.position=structuredClone(button.position||result.position);if(button.honeycomb_position!==undefined)result.honeycomb_position=structuredClone(button.honeycomb_position);else delete result.honeycomb_position;for(const key of ['size_mode','honeycomb_size','button_size','free_position','honeycomb_free_position','center_free_position'])if(button[key]!==undefined)result[key]=button[key];else delete result[key];delete result.template_id;delete result.template_backup;return result;
+  const result=structuredClone(button.template_backup);result.id=button.id;result.position=structuredClone(button.position||result.position);if(button.honeycomb_position!==undefined)result.honeycomb_position=structuredClone(button.honeycomb_position);else delete result.honeycomb_position;for(const key of ['size_mode','honeycomb_size','button_size','free_position','honeycomb_free_position','center_free_position'])if(button[key]!==undefined)result[key]=button[key];else delete result[key];for(const key of ['shape','honeycomb_shape','scaling','radius','border'])if(button[key]!==undefined)result[key]=button[key];delete result.template_id;delete result.template_backup;return result;
 }
 
 /* Group members are separate dialog rows, never implicit service targets. */
