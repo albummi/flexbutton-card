@@ -323,7 +323,7 @@
   "element_advanced_hint": "Attributes, entity filters and values",
   "auto_room_hint": "Entities are discovered automatically from the selected room.",
   "outer_layout": "Card layout",
-  "rectangular": "Rectangular grid",
+  "rectangular": "Grid",
   "honeycomb": "Honeycomb",
   "honeycomb_columns": "Honeycomb columns",
   "honeycomb_gap": "Honeycomb gap (px)",
@@ -402,5 +402,8 @@
   "reset_alarm_layer": "Restore top alarm layer",
   "edit_alarm_position": "Edit position in visual editor",
   "alarm_position_preview_hint": "Set alarm position and layer directly in the preview.",
-  "select_overlapping_button": "Select button (including overlapping)"
+  "select_overlapping_button": "Select button (including overlapping)",
+  "enable_half_honeycomb": "Enable half honeycomb cells",
+  "add_half_honeycomb": "Add half honeycomb cell",
+  "half_honeycomb": "Half honeycomb cell"
 }

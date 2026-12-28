@@ -23,6 +23,8 @@ function outerPreset(items,kind,oldGrid){
    Every band is split into contiguous, contour-safe slots; side slots can
    have a different width where the shape narrows. */
 const OUTER_PRESETS=['rectangular','honeycomb','honeycomb_big_center','horizontal','vertical','two_columns','three_columns','mosaic','free'];
+const EDITOR_PRESETS=['rectangular','honeycomb','honeycomb_big_center','mosaic','free'];
+function legacyRasterCount(c){const k=layoutPresetName(c);return k==='two_columns'?2:k==='three_columns'?3:k==='vertical'?1:k==='horizontal'?Math.max(1,c.buttons.filter(b=>!b.half_slot).length):null;}
 function layoutPresetName(config){
   if(config.outer_layout==='honeycomb')return config.layout_preset==='honeycomb_big_center'?'honeycomb_big_center':'honeycomb';
   if(OUTER_PRESETS.includes(config.layout_preset)&&config.layout_preset!=='honeycomb')return config.layout_preset;

@@ -323,7 +323,7 @@
   "element_advanced_hint": "Attribute, Entitätsfilter und Werte",
   "auto_room_hint": "Entitäten werden automatisch aus dem gewählten Raum ermittelt.",
   "outer_layout": "Kartenlayout",
-  "rectangular": "Rechteckiges Raster",
+  "rectangular": "Raster",
   "honeycomb": "Wabenlayout (Honeycomb)",
   "honeycomb_columns": "Wabenspalten",
   "honeycomb_gap": "Wabenabstand (px)",
@@ -402,5 +402,8 @@
   "reset_alarm_layer": "Alarm auf oberste Ebene zurücksetzen",
   "edit_alarm_position": "Position im visuellen Editor bearbeiten",
   "alarm_position_preview_hint": "Alarmposition und Ebene werden direkt in der Vorschau eingestellt.",
-  "select_overlapping_button": "Button auswählen (auch überlagerte)"
+  "select_overlapping_button": "Button auswählen (auch überlagerte)",
+  "enable_half_honeycomb": "Halbe Waben aktivieren",
+  "add_half_honeycomb": "Halbe Wabe hinzufügen",
+  "half_honeycomb": "Halbe Wabe"
 }

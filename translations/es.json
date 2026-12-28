@@ -323,7 +323,7 @@
   "element_advanced_hint": "Atributos, filtros y valores",
   "auto_room_hint": "Las entidades se detectan automáticamente en la habitación seleccionada.",
   "outer_layout": "Diseño de tarjeta",
-  "rectangular": "Cuadrícula rectangular",
+  "rectangular": "Cuadrícula",
   "honeycomb": "Panal",
   "honeycomb_columns": "Columnas del panal",
   "honeycomb_gap": "Separación del panal (px)",
@@ -402,5 +402,8 @@
   "reset_alarm_layer": "Restaurar capa superior de alarma",
   "edit_alarm_position": "Editar posición visualmente",
   "alarm_position_preview_hint": "Ajusta posición y capa en la vista previa.",
-  "select_overlapping_button": "Seleccionar botón (también superpuesto)"
+  "select_overlapping_button": "Seleccionar botón (también superpuesto)",
+  "enable_half_honeycomb": "Activar medias celdas",
+  "add_half_honeycomb": "Añadir media celda",
+  "half_honeycomb": "Media celda"
 }
