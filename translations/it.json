@@ -379,8 +379,10 @@
   "compact_height": "Altezza (px o %)",
   "compact_local_width": "Larghezza individuale (px o %)",
   "compact_local_height": "Altezza individuale (px o %)",
-  "compact_size_hint": "Vuoto = automatico. Le percentuali di larghezza e altezza si riferiscono alla larghezza disponibile. Cerchi, quadrati e celle mantengono le proporzioni. Il layout si compatta automaticamente.",
+  "compact_size_hint": "Vuoto = automatico. Le percentuali usano la larghezza della scheda. Il numero fisso di colonne ha priorità. Le celle restano sfalsate.",
   "invalid_size": "Inserisci una dimensione positiva in px o %, oppure lascia vuoto.",
   "enable_compact_layout": "Usa layout compatto automatico",
-  "legacy_grid_settings": "Griglia precedente (opzionale)"
+  "legacy_grid_settings": "Griglia precedente (opzionale)",
+  "buttons_per_row": "Pulsanti per riga",
+  "columns_from_preset": "Definito dal modello"
 }

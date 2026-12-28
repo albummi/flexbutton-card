@@ -79,6 +79,13 @@ installMethods(FlexButtonEditor, {
     const enabled=compactEnabled(cfg),activate=()=>{if(!cfg.button_size)cfg.button_size={};if(cfg.layout_preset==='free')cfg.layout_preset='rectangular';};
     const setSize=(target,key,value,input)=>{const parsed=sizeValue(value);if(parsed===null){input.setCustomValidity(this.t('invalid_size'));input.reportValidity();return;}this.layoutEdit(()=>{activate();const owner=target||cfg;owner.button_size={...owner.button_size,[key]:parsed};if(target&&!parsed){delete owner.button_size[key];if(!Object.keys(owner.button_size).length)delete owner.button_size;}});};
     const pair=(owner,keys)=>{const row=node('div','fb-fields');sizePanel.append(row);for(const [i,key] of ['width','height'].entries()){const input=this.field(row,keys[i],owner?.button_size?.[key]||'',value=>setSize(owner===cfg?null:owner,key,value,input),{type:'text'});input.placeholder=this.t(owner===cfg?'auto':'inherit');input.addEventListener('input',()=>input.setCustomValidity(''));}};
+    const preset=layoutPresetName(cfg),honey=cfg.outer_layout==='honeycomb';
+    if(enabled&&['rectangular','honeycomb'].includes(preset)){
+      const key=honey?'compact_honeycomb_columns':'compact_columns',current=cfg[key]??(honey?cfg.honeycomb_columns??3:'auto');
+      this.field(sizePanel,'buttons_per_row',String(current),v=>this.layoutEdit(()=>{cfg[key]=v==='auto'?'auto':int(v,3,1,20);}),{options:['auto',...Array.from({length:20},(_,i)=>String(i+1))]});
+    }else if(enabled&&['two_columns','three_columns','horizontal','vertical'].includes(preset)){
+      const count=compactColumnCount(cfg,320,8),note=node('small');note.textContent=this.t('buttons_per_row')+': '+count+' · '+this.t('columns_from_preset');sizePanel.append(note);
+    }
     pair(cfg,['compact_width','compact_height']);const hint=node('small');hint.textContent=this.t('compact_size_hint');sizePanel.append(hint);
     if(!enabled)this.action(sizePanel,'enable_compact_layout',()=>this.layoutEdit(activate));
     if(selected&&enabled){const label=node('strong');label.textContent=this.t('selected_button_size')+': '+(selected.name||selected.id);sizePanel.append(label);pair(selected,['compact_local_width','compact_local_height']);this.action(sizePanel,'inherit_button_size',()=>this.layoutEdit(()=>{delete selected.button_size;}),!selected.button_size);}

@@ -379,8 +379,10 @@
   "compact_height": "Altura (px o %)",
   "compact_local_width": "Anchura individual (px o %)",
   "compact_local_height": "Altura individual (px o %)",
-  "compact_size_hint": "Vacío = automático. Ambos porcentajes se basan en la anchura disponible. Los círculos, cuadrados y panales mantienen proporciones. La disposición se compacta automáticamente.",
+  "compact_size_hint": "Vacío = automático. Los porcentajes usan el ancho de la tarjeta. El número fijo de columnas tiene prioridad. El panal permanece escalonado.",
   "invalid_size": "Introduce un tamaño positivo en px o %, o deja vacío.",
   "enable_compact_layout": "Usar disposición compacta automática",
-  "legacy_grid_settings": "Cuadrícula anterior (opcional)"
+  "legacy_grid_settings": "Cuadrícula anterior (opcional)",
+  "buttons_per_row": "Botones por fila",
+  "columns_from_preset": "Definido por la plantilla"
 }
