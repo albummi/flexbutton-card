@@ -97,7 +97,7 @@ function centerRect(p,g,axis){
 
 // Optional compact outer layout. Old explicit grid YAML stays on the old
 // renderer until the user deliberately chooses the new size controls.
-function compactEnabled(c){return !!c.button_size&&typeof c.button_size==='object'&&c.layout_preset!=='free';}
+function compactEnabled(c){return !!c.button_size&&typeof c.button_size==='object'&&(c.layout_preset!=='free'||c.free_canvas===true);}
 function sizeValue(v){
   if(v==null||String(v).trim()===''||v==='auto')return '';
   const m=String(v).trim().match(/^(\d+(?:\.\d+)?)\s*(px|%)?$/i);
@@ -116,19 +116,19 @@ function compactColumnCount(c,width,gap){
     const wanted=sizePixels(c.button_size?.width,width,140);
     return Math.max(1,Math.min(20,Math.floor((width-wanted)/Math.max(1,.75*wanted+Math.sqrt(3)/2*gap))+1));
   }
-  const value=c.compact_columns??'auto';
+  const value=preset==='mosaic'||preset==='free'?'auto':c.compact_columns??'auto';
   return value==='auto'?0:int(value,0,1,20);
 }
 function compactDimensions(c,b,width,gap){
   const preset=c.layout_preset||'rectangular',honey=c.outer_layout==='honeycomb';
-  const columns=compactColumnCount(c,width,gap)||Math.max(1,Math.min(4,Math.floor((width+gap)/(110+gap))));
+  const columns=preset==='mosaic'?4:compactColumnCount(c,width,gap)||Math.max(1,Math.min(4,Math.floor((width+gap)/(110+gap))));
   const autoW=honey?Math.max(1,(width-(columns-1)*Math.sqrt(3)/2*gap)/(1+.75*(columns-1))):Math.max(1,(width-(columns-1)*gap)/columns);
   const own=b.button_size||{},base=c.button_size||{},wSpec=own.width??base.width,hSpec=own.height??base.height;
   const shape=effectiveButtonShape(c,b),ratio=honey||shape==='honeycomb_cell'?2/Math.sqrt(3):['circle','square','rounded_square'].includes(shape)?1:0;
   let w=sizePixels(wSpec,width,autoW),h=sizePixels(hSpec,width,ratio?w/ratio:Math.max(48,w*.65));
   // A true circle/square/regular hexagon uses the requested bounding size.
   if(ratio){if(!sizeValue(wSpec)&&sizeValue(hSpec))w=h*ratio;else if(sizeValue(hSpec))w=Math.min(w,h*ratio);h=w/ratio;}
-  if(preset==='mosaic'&&!b.button_size&&!sizeValue(base.width)&&!sizeValue(base.height)&&b.size_mode==='custom'){w*=2;h*=2;}
+  if(preset==='mosaic'&&!b.button_size){const fit=Math.min(1,autoW/w);w*=fit;h*=fit;const index=c.buttons.findIndex(x=>x.id===b.id);if(index>=0&&index%5===0){w=w*2+gap;h=ratio?w/ratio:h*2+gap;}}
   if(ratio&&w>width){w=width;h=w/ratio;}else w=Math.min(w,width);
   return {width:Math.max(1,w),height:Math.max(1,h)};
 }
@@ -182,11 +182,12 @@ function compactRows(c,items,width,gap,columns,honey,fitScale=null){
 }
 function compactGeometry(c,items,width,hidden=new Set()){
   width=Math.max(1,Number(width)||1);
-  const honey=c.outer_layout==='honeycomb',configuredGap=int(honey?c.honeycomb_gap??c.gap:c.gap,honey?2:8,0,40);
+  const honey=c.outer_layout==='honeycomb',configuredGap=int(honey?c.honeycomb_gap??c.gap:c.gap,2,0,40);
   const columns=compactColumnCount(c,width,configuredGap);
   const gap=columns>1?Math.min(configuredGap,width/(2*(columns-1))):configuredGap;
   const visible=items.filter(b=>c.hide_mode!=='reflow'||!hidden.has(b.id));
-  if(columns)return compactRows(c,visible,width,gap,columns,honey);
+  if(c.layout_preset==='honeycomb_big_center')return manualGeometry(c,visible,width,centerHoneycomb(c,visible,width,gap));
+  if(columns)return manualGeometry(c,visible,width,compactRows(c,visible,width,gap,columns,honey));
   const boxes=new Map(),placed=[];let height=0;
   for(const b of visible){
     const {width:w,height:h}=compactDimensions(c,b,width,gap);
@@ -197,6 +198,48 @@ function compactGeometry(c,items,width,hidden=new Set()){
       best={left:x,top:y,width:w,height:h};break;}if(best)break;}
     const p=best||{left:0,top:height+gap,width:w,height:h};boxes.set(b.id,p);placed.push(p);height=Math.max(height,p.top+p.height);
   }
+  return manualGeometry(c,visible,width,{boxes,height,gap,columns:0});
+}
+
+
+// Manual coordinates are fractions of card width, including the vertical axis.
+// Keep the layout's automatic starting positions for all unmodified buttons.
+function manualPositionKey(c){
+  if(c.layout_preset==='free'&&c.free_canvas)return 'free_position';
+  if(c.layout_preset==='honeycomb_big_center')return 'center_free_position';
+  if(c.outer_layout==='honeycomb')return 'honeycomb_free_position';
+  return null;
+}
+function manualGeometry(c,items,width,geo){
+  const key=manualPositionKey(c);if(!key)return geo;
+  for(const b of items){
+    const p=b[key],box=geo.boxes.get(b.id);if(!box||!p||numeric(p.x)===null||numeric(p.y)===null)continue;
+    box.left=clamp(p.x*width,0,Math.max(0,width-box.width));box.top=clamp(p.y*width,0,Math.max(2000,width*20));
+  }
+  geo.height=Math.max(0,...[...geo.boxes.values()].map(b=>b.top+b.height));return geo;
+}
+// Concentric flat-top hexagon rings: a large center, then six and twelve
+// smaller neighbors. Conservative circumcircle separation between rings
+// ensures clearance even for explicit size overrides.
+function centerHoneycomb(c,items,width,gap){
+  if(!items.length)return {boxes:new Map(),height:0,gap,columns:0};
+  const base=compactDimensions(c,items[0],width,gap).width;
+  const requested=items.map((b,i)=>b.button_size?compactDimensions(c,b,width,gap).width:base*(i===0?1:i<=6?.65:i<=18?.42:.28));
+  const calculate=scale=>{
+    const out=[{cx:0,cy:0,w:requested[0]*scale}],normal=Math.sqrt(3)/2;
+    let previousRadius=0,previousMax=requested[0]*scale/2;
+    for(let start=1,ring=1;start<items.length;ring++){
+      const count=ring*6,end=Math.min(items.length,start+count),max=Math.max(...requested.slice(start,end))*scale/2;
+      const radius=Math.max(previousRadius+(ring===1?normal*(previousMax+max):previousMax+max)+gap,(max*2+gap)/(2*Math.sin(Math.PI/count)));
+      for(let i=start;i<end;i++){const angle=Math.PI/2+(i-start)*2*Math.PI/count;out.push({cx:radius*Math.cos(angle),cy:radius*Math.sin(angle),w:requested[i]*scale});}
+      previousRadius=radius;previousMax=max;start=end;
+    }
+    const half=Math.max(...out.map(p=>Math.abs(p.cx)+p.w/2));return {out,half};
+  };
+  let scale=1,geo=calculate(scale);
+  if(geo.half*2>width){let lo=0,hi=1;for(let i=0;i<30;i++){const mid=(lo+hi)/2;if(calculate(mid).half*2<=width)lo=mid;else hi=mid;}geo=calculate(lo);}
+  const minY=Math.min(...geo.out.map(p=>p.cy-p.w*Math.sqrt(3)/4)),boxes=new Map();let height=0;
+  for(const [i,p] of geo.out.entries()){const h=p.w*Math.sqrt(3)/2,box={left:width/2+p.cx-p.w/2,top:p.cy-h/2-minY,width:p.w,height:h};boxes.set(items[i].id,box);height=Math.max(height,box.top+h);}
   return {boxes,height,gap,columns:0};
 }
 
@@ -436,7 +479,7 @@ function resolveButton(b,templates=[]){
   if(!t)return b;
   const out={...t,...b,id:b.id};
   // Card placement belongs to each instance, never to the shared template.
-  for(const key of ['position','honeycomb_position','size_mode','honeycomb_size','button_size'])if(b[key]===undefined)delete out[key];
+  for(const key of ['position','honeycomb_position','size_mode','honeycomb_size','button_size','free_position','honeycomb_free_position','center_free_position'])if(b[key]===undefined)delete out[key];
   for(const key of ['main','background','grid'])if(t[key]||b[key])out[key]={...t[key],...b[key]};
   return out;
 }
@@ -513,12 +556,12 @@ function migrateRoomPilot(c){
 function linkTemplate(button,template,templates){
   const original=structuredClone(resolveButton(button,templates));delete original.template_id;delete original.template_backup;
   const linked={id:button.id,template_id:template.id,template_backup:original};
-  for(const key of ['name','area','entity','light_entity','light_entities','position','honeycomb_position','size_mode','honeycomb_size','button_size'])if(button[key]!==undefined)linked[key]=structuredClone(button[key]);
+  for(const key of ['name','area','entity','light_entity','light_entities','position','honeycomb_position','size_mode','honeycomb_size','button_size','free_position','honeycomb_free_position','center_free_position'])if(button[key]!==undefined)linked[key]=structuredClone(button[key]);
   return linked;
 }
 function restoreTemplateBackup(button){
   if(!button.template_backup)return null;
-  const result=structuredClone(button.template_backup);result.id=button.id;result.position=structuredClone(button.position||result.position);if(button.honeycomb_position!==undefined)result.honeycomb_position=structuredClone(button.honeycomb_position);else delete result.honeycomb_position;for(const key of ['size_mode','honeycomb_size','button_size'])if(button[key]!==undefined)result[key]=button[key];else delete result[key];delete result.template_id;delete result.template_backup;return result;
+  const result=structuredClone(button.template_backup);result.id=button.id;result.position=structuredClone(button.position||result.position);if(button.honeycomb_position!==undefined)result.honeycomb_position=structuredClone(button.honeycomb_position);else delete result.honeycomb_position;for(const key of ['size_mode','honeycomb_size','button_size','free_position','honeycomb_free_position','center_free_position'])if(button[key]!==undefined)result[key]=button[key];else delete result[key];delete result.template_id;delete result.template_backup;return result;
 }
 
 /* Group members are separate dialog rows, never implicit service targets. */
@@ -530,7 +573,7 @@ function placeImportedButton(config,value){
   const source=item.position||{w:Math.max(1,Math.floor(g.cols/2)),h:Math.min(2,g.rows)};
   const p=rect(source,item.size_mode==='inherit'&&config.default_button_size?{...g,rows:20}:g);
   item.position={mode:'auto',w:p.w,h:p.h};
-  delete item.honeycomb_position;
+  delete item.honeycomb_position;for(const key of ['free_position','honeycomb_free_position','center_free_position'])delete item[key];
   const proposed=[...list,item];
   if(compactEnabled(config))return {item,grid:{...g}};
   if(config.outer_layout==='honeycomb'){
@@ -546,7 +589,7 @@ function placeImportedButton(config,value){
 }
 function portableTemplate(button,templates=[]){
   const copy=structuredClone(resolveButton(button,templates));
-  for(const key of ['position','honeycomb_position','size_mode','honeycomb_size','button_size','template_id','template_backup'])delete copy[key];
+  for(const key of ['position','honeycomb_position','size_mode','honeycomb_size','button_size','free_position','honeycomb_free_position','center_free_position','template_id','template_backup'])delete copy[key];
   return copy;
 }
 
@@ -673,8 +716,8 @@ function newButtonPlacement(config,kind,name){
 
 function outerPreset(items,kind,oldGrid){
   const n=items.length;
-  if(kind==='honeycomb')return {outer_layout:'honeycomb',layout_preset:kind,buttons:items.map(b=>({...b,honeycomb_position:{mode:'auto'}}))};
-  if(kind==='free')return {outer_layout:'rectangular',layout_preset:kind};
+  if(kind==='honeycomb'||kind==='honeycomb_big_center')return {outer_layout:'honeycomb',layout_preset:kind,...(kind==='honeycomb_big_center'?{button_size:{}}:{}),buttons:items.map(b=>({...b,honeycomb_position:{mode:'auto'}}))};
+  if(kind==='free')return {outer_layout:'rectangular',layout_preset:kind,free_canvas:true};
   const cols=kind==='horizontal'?Math.max(1,n):kind==='vertical'?1:kind==='two_columns'?2:kind==='three_columns'?3:kind==='rectangular'?grid(oldGrid).cols:4;
   const used=new Set(),buttons=[];
   for(const [i,b] of items.entries()){
@@ -688,9 +731,9 @@ function outerPreset(items,kind,oldGrid){
 /* Default layout fills continuous horizontal bands, including the center.
    Every band is split into contiguous, contour-safe slots; side slots can
    have a different width where the shape narrows. */
-const OUTER_PRESETS=['rectangular','honeycomb','horizontal','vertical','two_columns','three_columns','mosaic','free'];
+const OUTER_PRESETS=['rectangular','honeycomb','honeycomb_big_center','horizontal','vertical','two_columns','three_columns','mosaic','free'];
 function layoutPresetName(config){
-  if(config.outer_layout==='honeycomb')return 'honeycomb';
+  if(config.outer_layout==='honeycomb')return config.layout_preset==='honeycomb_big_center'?'honeycomb_big_center':'honeycomb';
   if(OUTER_PRESETS.includes(config.layout_preset)&&config.layout_preset!=='honeycomb')return config.layout_preset;
   const g=grid(config.grid),items=config.buttons||[];
   for(const kind of ['mosaic','two_columns','three_columns','horizontal','vertical']){
@@ -704,6 +747,7 @@ function layoutDraft(config,kind){
   const draft=structuredClone(config),old=grid(draft.grid),result=outerPreset(draft.buttons,kind,old);
   if(!result)return null;
   Object.assign(draft,result);
+  if(['free','honeycomb_big_center'].includes(kind))draft.button_size=config.button_size||{};
   if(result.grid){
     const g=grid(result.grid);
     for(const b of [...draft.buttons,...(draft.templates||[])])if(b.alarms)b.alarms=resizeAlarmPositions(b.alarms,old,g,'card');
@@ -872,7 +916,7 @@ class FlexButtonCard extends HTMLElement{
   get hass(){return this._hass;}
   t(k){return tr(this._hass,k);}
   ids(b,e){return entitiesFor(this._hass,b,e);}
-  static getStubConfig(){return {button_size:{},grid:{cols:4,rows:2},buttons:[{id:'room',name:'Room',icon:'mdi:sofa',position:{x:1,y:1,w:2,h:2},elements:[]}]};}
+  static getStubConfig(){return {gap:2,button_size:{},grid:{cols:4,rows:2},buttons:[{id:'room',name:'Room',icon:'mdi:sofa',position:{x:1,y:1,w:2,h:2},elements:[]}]};}
   static getConfigElement(){return document.createElement('flexbutton-card-editor');}
   getGridOptions(){return {columns:12,rows:'auto',min_columns:3};}
   getLayoutOptions(){return {grid_columns:4,grid_rows:'auto'};}
@@ -881,7 +925,7 @@ class FlexButtonCard extends HTMLElement{
 
 /* FlexButtonCard – layout. */
 installMethods(FlexButtonCard, {
-  reflow(){if(!this.config||!this.wrap)return;if(compactEnabled(this.config)){this.reflowCompact();return;}if(this.config.outer_layout==='honeycomb'){this.reflowHoneycomb();return;}const g=grid(this.config.grid),minimum=int(this.config.min_column_width,110,40,400),gap=int(this.config.gap,8,0,40);const fixedColumns=['two_columns','three_columns','horizontal','vertical'].includes(this.config.layout_preset);const cols=!fixedColumns&&this.config.responsive&&this._width?Math.max(1,Math.min(g.cols,Math.floor((this._width+gap)/(minimum+gap)))):g.cols;const ratio=numeric(this.config.row_aspect_ratio),width=ratio!==null&&ratio>0?(this._width||this.wrap.clientWidth):0;if(ratio!==null&&ratio>0&&width>0)this.wrap.style.setProperty('--fb-row',Math.max(1,(width-(cols-1)*gap)/cols/ratio)+'px');const hidden=new Set(this.views.filter(v=>v.tile.dataset.invisible==='true').map(v=>v.b.id));const key=cols+'|'+[...hidden].join(',')+'|'+this.config.hide_mode;if(this._layoutKey!==key){this._layoutKey=key;const l=outerLayout(this.views.map(v=>v.b),g,cols,this.config.hide_mode||'preserve',hidden);const rows=Math.max(1,...[...l.values()].map(p=>p.y+p.h-1));this._runtimeGrid={cols,rows};this.wrap.style.gridTemplateColumns='repeat('+cols+',minmax(0,1fr))';this.wrap.style.gridTemplateRows='repeat('+rows+',var(--fb-row))';for(const v of this.views){const p=l.get(v.b.id);v.tile.hidden=!p;if(p)placeNode(v.tile,p);}}for(const overlay of this.wrap.querySelectorAll('.fb-global-alarm')){if(overlay._configuredPosition&&this._runtimeGrid)placeNode(overlay,resizeRect(overlay._configuredPosition,g,this._runtimeGrid));}},
+  reflow(){if(!this.config||!this.wrap)return;if(compactEnabled(this.config)){this.reflowCompact();return;}if(this.config.outer_layout==='honeycomb'){this.reflowHoneycomb();return;}const g=grid(this.config.grid),minimum=int(this.config.min_column_width,110,40,400),gap=int(this.config.gap,2,0,40);const fixedColumns=['two_columns','three_columns','horizontal','vertical'].includes(this.config.layout_preset);const cols=!fixedColumns&&this.config.responsive&&this._width?Math.max(1,Math.min(g.cols,Math.floor((this._width+gap)/(minimum+gap)))):g.cols;const ratio=numeric(this.config.row_aspect_ratio),width=ratio!==null&&ratio>0?(this._width||this.wrap.clientWidth):0;if(ratio!==null&&ratio>0&&width>0)this.wrap.style.setProperty('--fb-row',Math.max(1,(width-(cols-1)*gap)/cols/ratio)+'px');const hidden=new Set(this.views.filter(v=>v.tile.dataset.invisible==='true').map(v=>v.b.id));const key=cols+'|'+[...hidden].join(',')+'|'+this.config.hide_mode;if(this._layoutKey!==key){this._layoutKey=key;const l=outerLayout(this.views.map(v=>v.b),g,cols,this.config.hide_mode||'preserve',hidden);const rows=Math.max(1,...[...l.values()].map(p=>p.y+p.h-1));this._runtimeGrid={cols,rows};this.wrap.style.gridTemplateColumns='repeat('+cols+',minmax(0,1fr))';this.wrap.style.gridTemplateRows='repeat('+rows+',var(--fb-row))';for(const v of this.views){const p=l.get(v.b.id);v.tile.hidden=!p;if(p)placeNode(v.tile,p);}}for(const overlay of this.wrap.querySelectorAll('.fb-global-alarm')){if(overlay._configuredPosition&&this._runtimeGrid)placeNode(overlay,resizeRect(overlay._configuredPosition,g,this._runtimeGrid));}},
   reflowCompact(){
     const c=this.config,width=this._width||this.wrap.clientWidth||320,hidden=new Set(this.views.filter(v=>v.tile.dataset.invisible==='true').map(v=>v.b.id)),key='compact|'+width+'|'+[...hidden].join(',');
     if(this._layoutKey!==key){
@@ -1014,7 +1058,7 @@ installMethods(FlexButtonCard, {
 
 /* FlexButtonCard – render. */
 installMethods(FlexButtonCard, {
-  build(){if(this.dialog?.open)this.dialog.close();this.shadowRoot.replaceChildren();const st=node('style');st.textContent=css+RUNTIME_CSS;const wrap=node('div','grid');this.wrap=wrap;this._layoutKey=null;this._packedGeometry=null;this._hadGlobalAlarms=false;this.shadowRoot.append(st,wrap);const g=grid(this.config.grid);wrap.style.gridTemplateColumns='repeat('+g.cols+',minmax(0,1fr))';wrap.style.gap=int(this.config.gap,8,0,40)+'px';wrap.style.setProperty('--fb-gap',int(this.config.gap,8,0,40)+'px');wrap.style.setProperty('--fb-row',int(this.config.row_height,64,24,240)+'px');wrap.style.gridAutoRows='var(--fb-row)';const honeycomb=this.config.outer_layout==='honeycomb';const buttons=this.config.buttons.map(b=>{const resolved=resolveButton(b,this.config.templates);return {scaling:this.config.scaling||'proportional',...resolved,shape:effectiveButtonShape(this.config,resolved)};});const l=outerLayout(buttons,g,g.cols);this.views=[];this.watch=[];
+  build(){if(this.dialog?.open)this.dialog.close();this.shadowRoot.replaceChildren();const st=node('style');st.textContent=css+RUNTIME_CSS;const wrap=node('div','grid');this.wrap=wrap;this._layoutKey=null;this._packedGeometry=null;this._hadGlobalAlarms=false;this.shadowRoot.append(st,wrap);const g=grid(this.config.grid);wrap.style.gridTemplateColumns='repeat('+g.cols+',minmax(0,1fr))';wrap.style.gap=int(this.config.gap,2,0,40)+'px';wrap.style.setProperty('--fb-gap',int(this.config.gap,2,0,40)+'px');wrap.style.setProperty('--fb-row',int(this.config.row_height,64,24,240)+'px');wrap.style.gridAutoRows='var(--fb-row)';const honeycomb=this.config.outer_layout==='honeycomb';const buttons=this.config.buttons.map(b=>{const resolved=resolveButton(b,this.config.templates);return {scaling:this.config.scaling||'proportional',...resolved,shape:effectiveButtonShape(this.config,resolved)};});const l=outerLayout(buttons,g,g.cols);this.views=[];this.watch=[];
     for(const b of buttons){const p=l.get(b.id);if(!p&&!honeycomb&&!compactEnabled(this.config))continue;const tile=node('div','tile');tile.classList.add(SHAPES.includes(b.shape)?b.shape:'rounded_rectangle');if(p)placeNode(tile,p);if(['hexagon','rounded_hexagon','honeycomb_cell'].includes(b.shape))tile.style.clipPath='polygon('+hexPoints(b.shape==='rounded_hexagon').map(([x,y])=>(x*100).toFixed(3)+'% '+(y*100).toFixed(3)+'%').join(',')+')';if(b.radius!==undefined)tile.style.borderRadius=int(b.radius,16,0,100)+'px';if(b.border)tile.style.border=b.border;if(b.background?.color||b.background?.follow_color)tile.style.background='transparent';if(b.scaling==='fixed')tile.classList.add('fixed-scale');const bg=node('div','fb-background');tile.append(bg);const main=node('div','main'),icon=node('ha-icon');icon.setAttribute('icon',b.icon||'mdi:home');main.append(icon);const inner=node('div','inner');const ig=grid(b.grid||this.config.inner_grid);inner.style.gridTemplateRows='repeat('+ig.rows+',minmax(0,1fr))';inner.style.gridTemplateColumns='repeat('+ig.cols+',minmax(0,1fr))';tile.append(main,inner);if(b.main?.position){main.classList.add('positioned-main');placeNode(main,rect(b.main.position,ig));main.style.zIndex=String(int(b.main.z,0,-100,100));inner.append(main);}wrap.append(tile);this.bind(tile,b);const els=(b.elements||[]).slice(0,50);const ll=layout(els,ig);const iv=[];
       for(const e of els){const ep=ll.positions.get(e.id);if(!ep||e.type==='spacer')continue;const n=node('div','item');placeNode(n,ep);n.style.zIndex=String(int(e.z,1,-100,100));inner.append(n);const v={e,n};
         if(LIGHT_CONTROL_TYPES.includes(e.type)){n.classList.add('interactive');v.input=this.lightControl(n,b,e,e.type);}
@@ -1216,7 +1260,7 @@ installMethods(FlexButtonEditor, {
   },
   compactEditor(panel,cfg,selected){
     const stage=node('div','fb-unified-layout fb-compact-editor');panel.append(stage);this.mountLayoutPreview(stage,cfg);
-    const live=this.layoutPreview,items=cfg.buttons,nodes=new Map();
+    const live=this.layoutPreview,items=cfg.buttons,nodes=new Map(),manualKey=manualPositionKey(cfg);
     for(const item of items){
       const box=node('button','fb-compact-box');box.type='button';box.dataset.buttonId=item.id;box.setAttribute('aria-label',(item.name||item.id));box.classList.toggle('selected',item.id===selected?.id);
       if(cfg.outer_layout==='honeycomb')box.style.clipPath='polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)';
@@ -1225,16 +1269,16 @@ installMethods(FlexButtonEditor, {
       const clean=()=>{box.style.transform='';box.style.zIndex='';const tile=live.views.find(v=>v.b.id===item.id)?.tile;if(tile){tile.style.transform='';tile.style.zIndex='';}gesture=null;};
       box.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();const p=live._packedGeometry?.boxes.get(item.id);if(!p)return;gesture={pointer:e.pointerId,x:e.clientX,y:e.clientY,p,resize:e.target===handle,moved:false};try{box.setPointerCapture(e.pointerId);}catch(_){}});
       box.addEventListener('pointermove',e=>{if(!gesture||gesture.pointer!==e.pointerId)return;const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;if(Math.hypot(dx,dy)>6)gesture.moved=true;if(!gesture.moved)return;const tile=live.views.find(v=>v.b.id===item.id)?.tile;if(gesture.resize){const w=Math.max(16,Math.min(stage.clientWidth||320,gesture.p.width+dx)),h=Math.max(16,Math.min(2000,gesture.p.height+dy));gesture.size={width:Math.round(w)+'px',height:Math.round(h)+'px'};const d=compactDimensions(cfg,{...resolveButton(item,cfg.templates),button_size:gesture.size},stage.clientWidth||320,0);box.style.transformOrigin='top left';box.style.transform='scale('+d.width/gesture.p.width+','+d.height/gesture.p.height+')';if(tile){tile.style.transformOrigin='top left';tile.style.transform=box.style.transform;}}else{box.style.transform='translate('+dx+'px,'+dy+'px)';if(tile)tile.style.transform=box.style.transform;}box.style.zIndex='5';if(tile)tile.style.zIndex='5';});
-      box.addEventListener('pointerup',e=>{if(!gesture||gesture.pointer!==e.pointerId)return;const g=gesture;clean();if(!g.moved){this.selectedButton=item.id;this.render();return;}this.layoutEdit(()=>{if(g.resize&&g.size)item.button_size=g.size;else if(!g.resize){const x=g.p.left+g.p.width/2+e.clientX-g.x,y=g.p.top+g.p.height/2+e.clientY-g.y;let closest=item.id,dist=Infinity;for(const [id,p] of live._packedGeometry.boxes){const d=Math.hypot(x-p.left-p.width/2,y-p.top-p.height/2);if(d<dist){dist=d;closest=id;}}reorderList(items,items.indexOf(item),items.findIndex(b=>b.id===closest));}this.selectedButton=item.id;});});
+      box.addEventListener('pointerup',e=>{if(!gesture||gesture.pointer!==e.pointerId)return;const g=gesture;clean();if(!g.moved){this.selectedButton=item.id;this.render();return;}this.layoutEdit(()=>{if(g.resize&&g.size)item.button_size=g.size;else if(!g.resize&&manualKey){const width=stage.clientWidth||320;item[manualKey]={x:clamp(g.p.left+e.clientX-g.x,0,Math.max(0,width-g.p.width))/width,y:Math.max(0,g.p.top+e.clientY-g.y)/width};}else if(!g.resize){const x=g.p.left+g.p.width/2+e.clientX-g.x,y=g.p.top+g.p.height/2+e.clientY-g.y;let closest=item.id,dist=Infinity;for(const [id,p] of live._packedGeometry.boxes){const d=Math.hypot(x-p.left-p.width/2,y-p.top-p.height/2);if(d<dist){dist=d;closest=id;}}reorderList(items,items.indexOf(item),items.findIndex(b=>b.id===closest));}this.selectedButton=item.id;});});
       box.addEventListener('pointercancel',()=>{clean();this.render();});box.addEventListener('lostpointercapture',()=>{if(gesture){clean();this.render();}});
-      box.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();this.selectedButton=item.id;this.render();}else if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();const from=items.indexOf(item),to=from+(['ArrowUp','ArrowLeft'].includes(e.key)?-1:1);this.layoutEdit(()=>{reorderList(items,from,to);this.selectedButton=item.id;});}});
+      box.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();this.selectedButton=item.id;this.render();}else if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();const from=items.indexOf(item),to=from+(['ArrowUp','ArrowLeft'].includes(e.key)?-1:1);this.layoutEdit(()=>{if(manualKey){const p=live._packedGeometry?.boxes.get(item.id),w=stage.clientWidth||320,step=e.shiftKey?10:1;if(p)item[manualKey]={x:clamp(p.left+(e.key==='ArrowLeft'?-step:e.key==='ArrowRight'?step:0),0,Math.max(0,w-p.width))/w,y:Math.max(0,p.top+(e.key==='ArrowUp'?-step:e.key==='ArrowDown'?step:0))/w};}else reorderList(items,from,to);this.selectedButton=item.id;});}});
     }
     const sync=()=>{if(!stage.isConnected)return;const width=stage.clientWidth;if(!width)return;if(live._width!==width){live._width=width;live.reflow();}const geo=live._packedGeometry;if(!geo)return;stage.style.height=geo.height+'px';for(const [id,p] of geo.boxes){const n=nodes.get(id);if(n)Object.assign(n.style,{left:p.left+'px',top:p.top+'px',width:p.width+'px',height:p.height+'px'});}};
     sync();if(typeof ResizeObserver==='function'){this._layoutObserver=new ResizeObserver(()=>requestAnimationFrame(sync));this._layoutObserver.observe(stage);}
   },
   compactSizeFields(panel,cfg,selected){
     const sizePanel=node('div','fb-compact-size');panel.append(sizePanel);const heading=node('strong');heading.textContent=this.t('standard_button_size');sizePanel.append(heading);
-    const enabled=compactEnabled(cfg),activate=()=>{if(!cfg.button_size)cfg.button_size={};if(cfg.layout_preset==='free')cfg.layout_preset='rectangular';};
+    const enabled=compactEnabled(cfg),activate=()=>{if(!cfg.button_size)cfg.button_size={};if(cfg.layout_preset==='free')cfg.free_canvas=true;};
     const setSize=(target,key,value,input)=>{const parsed=sizeValue(value);if(parsed===null){input.setCustomValidity(this.t('invalid_size'));input.reportValidity();return;}this.layoutEdit(()=>{activate();const owner=target||cfg;owner.button_size={...owner.button_size,[key]:parsed};if(target&&!parsed){delete owner.button_size[key];if(!Object.keys(owner.button_size).length)delete owner.button_size;}});};
     const pair=(owner,keys)=>{const row=node('div','fb-fields');sizePanel.append(row);for(const [i,key] of ['width','height'].entries()){const input=this.field(row,keys[i],owner?.button_size?.[key]||'',value=>setSize(owner===cfg?null:owner,key,value,input),{type:'text'});input.placeholder=this.t(owner===cfg?'auto':'inherit');input.addEventListener('input',()=>input.setCustomValidity(''));}};
     const preset=layoutPresetName(cfg),honey=cfg.outer_layout==='honeycomb';
@@ -1244,10 +1288,11 @@ installMethods(FlexButtonEditor, {
     }else if(enabled&&['two_columns','three_columns','horizontal','vertical'].includes(preset)){
       const count=compactColumnCount(cfg,320,8),note=node('small');note.textContent=this.t('buttons_per_row')+': '+count+' · '+this.t('columns_from_preset');sizePanel.append(note);
     }
+    const manualKey=manualPositionKey(cfg);if(enabled&&manualKey){const note=node('small');note.textContent=this.t('manual_placement_hint');sizePanel.append(note);this.action(sizePanel,'reset_manual_positions',()=>this.layoutEdit(()=>{for(const b of cfg.buttons)delete b[manualKey];}),!cfg.buttons.some(b=>b[manualKey]));if(selected&&preset==='honeycomb_big_center')this.action(sizePanel,'set_big_center',()=>this.layoutEdit(()=>{reorderList(cfg.buttons,cfg.buttons.indexOf(selected),0);for(const b of cfg.buttons)delete b[manualKey];}),cfg.buttons[0]===selected);}
     pair(cfg,['compact_width','compact_height']);const hint=node('small');hint.textContent=this.t('compact_size_hint');sizePanel.append(hint);
     if(!enabled)this.action(sizePanel,'enable_compact_layout',()=>this.layoutEdit(activate));
     if(selected&&enabled){const label=node('strong');label.textContent=this.t('selected_button_size')+': '+(selected.name||selected.id);sizePanel.append(label);pair(selected,['compact_local_width','compact_local_height']);this.action(sizePanel,'inherit_button_size',()=>this.layoutEdit(()=>{delete selected.button_size;}),!selected.button_size);}
-    if(enabled)this.field(sizePanel,'gap',cfg.outer_layout==='honeycomb'?cfg.honeycomb_gap??cfg.gap??2:cfg.gap??8,v=>this.layoutEdit(()=>{cfg[cfg.outer_layout==='honeycomb'?'honeycomb_gap':'gap']=int(v,8,0,40);}),{type:'number',min:0,max:40});
+    if(enabled)this.field(sizePanel,'gap',cfg.outer_layout==='honeycomb'?cfg.honeycomb_gap??cfg.gap??2:cfg.gap??2,v=>this.layoutEdit(()=>{cfg[cfg.outer_layout==='honeycomb'?'honeycomb_gap':'gap']=int(v,2,0,40);}),{type:'number',min:0,max:40});
   },
   renderOuterLayout(root,panel,list,b,outerG){
     if(this.scope!=='outer')return;
@@ -1274,7 +1319,7 @@ installMethods(FlexButtonEditor, {
       this.field(sizeFields,'default_button_width',size.w,v=>editSize({...size,w:v}),{type:'number',min:1,max:g.cols});this.field(sizeFields,'default_button_height',size.h,v=>editSize({...size,h:v}),{type:'number',min:1,max:20});
       if(selected){const p=rect(selected.position,g);const desc=node('small');desc.textContent=this.t('selected_button_size')+': '+(selected.name||selected.id)+' · '+p.w+' × '+p.h+' ('+this.t(inheritsButtonSize(cfg,selected)?'inherit':'custom')+')';legacy.append(desc);this.action(legacy,'inherit_button_size',()=>editSize(size,selected.id),inheritsButtonSize(cfg,selected));}
       if(this._sizeError){const error=node('small','fb-error');error.textContent=this._sizeError;legacy.append(error);}
-      this.field(legacy,'row_aspect_ratio',cfg.row_aspect_ratio||0,v=>this.layoutEdit(()=>{if(v>0)cfg.row_aspect_ratio=v;else delete cfg.row_aspect_ratio;}),{type:'number',min:0,max:10});for(const [key,def,min,max] of (cfg.row_aspect_ratio>0?[['gap',8,0,40]]:[['gap',8,0,40],['row_height',64,24,240]]))this.field(legacy,key,cfg[key]??def,v=>this.layoutEdit(()=>{cfg[key]=int(v,def,min,max);}),{type:'number',min,max});
+      this.field(legacy,'row_aspect_ratio',cfg.row_aspect_ratio||0,v=>this.layoutEdit(()=>{if(v>0)cfg.row_aspect_ratio=v;else delete cfg.row_aspect_ratio;}),{type:'number',min:0,max:10});for(const [key,def,min,max] of (cfg.row_aspect_ratio>0?[['gap',2,0,40]]:[['gap',2,0,40],['row_height',64,24,240]]))this.field(legacy,key,cfg[key]??def,v=>this.layoutEdit(()=>{cfg[key]=int(v,def,min,max);}),{type:'number',min,max});
       this.resizeGrid(legacy,g,newG=>{if(cfg.default_button_size){const q=resizeRect({x:1,y:1,...defaultButtonSize(cfg)},g,newG);cfg.default_button_size={w:q.w,h:q.h};}cfg.buttons=resizeItems(items,g,newG);for(const q of [...cfg.buttons,...(cfg.templates||[])])if(q.alarms)q.alarms=resizeAlarmPositions(q.alarms,g,newG,'card');if(cfg.alarms)cfg.alarms=resizeAlarmPositions(cfg.alarms,g,newG,'card');cfg.grid=newG;},fn=>this.layoutEdit(fn));
       if(selected)this.posFields(legacy,selected,g,fn=>this.layoutEdit(fn),next=>editSize(next,selected.id,'custom'));
     }
@@ -1315,7 +1360,7 @@ const enter=id=>{this.editingTemplate=null;this.selectedButton=id;this.selectedE
       const add=node('div','fb-add-button');section.append(add);const label=node('label');label.textContent=this.t('button_preset');const preset=node('select');preset.setAttribute('aria-label',this.t('button_preset'));for(const kind of ['empty','room','light','heating','security','energy','media']){const opt=node('option');opt.value=kind;opt.textContent=this.t(kind);preset.append(opt);}label.append(preset);add.append(label);
       const create=this.action(add,'add_button',()=>{const result=newButtonPlacement(this.config,preset.value,this.t(preset.value==='empty'?'button':preset.value));if(!result){this._addError=this.t('grid_full');this.render();return;}this._addError='';this.change(()=>{list.push(result.item);this.config.grid={...this.config.grid,...result.grid};this.selectedButton=result.item.id;this.editingTemplate=null;this.selectedElement=null;this.scope='inner';this.editorTab='elements';this._opened.add('general');this._opened.add('elements');});},list.length>=20);create.classList.add('fb-primary');if(this._addError){const error=node('p','fb-error');error.textContent=this._addError;add.append(error);}
     }else{
-      const nav=node('div','fb-editor-nav');root.append(nav);const back=this.action(nav,'back_to_buttons',()=>{this.scope='outer';this.editingTemplate=null;this.selectedElement=null;this.render();});back.classList.add('fb-back');const heading=node('strong');heading.textContent=(this.editingTemplate?this.t('edit_template')+' · ':'')+(b?.name||this.t('button'));nav.append(heading);const tabs=node('div','fb-row fb-tabs');tabs.setAttribute('role','group');tabs.setAttribute('aria-label',this.t('button_settings'));for(const [tab,key] of [['elements','elements'],['position','position_tab'],['design','design']]){const btn=this.action(tabs,key,()=>{this.editorTab=tab;this.render();});btn.setAttribute('aria-pressed',String(this.editorTab===tab));}root.append(tabs);
+      const nav=node('div','fb-editor-nav');root.append(nav);const back=this.action(nav,'back_to_buttons',()=>{this.scope='outer';this.editingTemplate=null;this.selectedElement=null;this.render();});back.classList.add('fb-back');const heading=node('strong');heading.textContent=(this.editingTemplate?this.t('edit_template')+' · ':'')+(b?.name||this.t('button'));nav.append(heading);const tabs=node('div','fb-row fb-tabs');tabs.setAttribute('role','group');tabs.setAttribute('aria-label',this.t('button_settings'));for(const [tab,key] of [['elements','elements'],['design','design']]){const btn=this.action(tabs,key,()=>{this.editorTab=tab;this.render();});btn.setAttribute('aria-pressed',String(this.editorTab===tab));}root.append(tabs);
     }
   },
   renderElements(root,b,effective,ig,inheritedElements,els,activeShape){
@@ -1398,7 +1443,7 @@ const global=this.section(root,'card_settings');if(!compactEnabled(this.config))
   renderSelectedButton(root,b,panel,global){
 const effective=resolveButton(b,this.config.templates);const general=this.section(root,'general');general.querySelector('summary').textContent=this.t('main_entity_section');for(const k of ['name','icon','area','entity'])this.field(general,k,effective[k],v=>this.change(()=>{b[k]=v;}));this.multiField(general,'light_entities',effective.light_entity?asList(effective.light_entity):asList(effective.light_entities),v=>this.change(()=>{b.light_entities=v;b.light_entity='';}));for(const k of ['follow_brightness','follow_color'])this.field(general,k,effective.main?.[k]!==false,v=>this.change(()=>{b.main={...b.main,[k]:v};}),{type:'checkbox'});
       const design=this.section(root,'design');const honey=this.config.outer_layout==='honeycomb',shapeOptions=honey?['hexagon','rounded_hexagon','honeycomb_cell']:SHAPES;const shapeKey=honey?'honeycomb_shape':'shape';this.field(design,'button_shape',shapeOptions.includes(b[shapeKey])?b[shapeKey]:'inherit',v=>this.change(()=>{b[shapeKey]=v;}),{options:['inherit',...shapeOptions]});const shapeHelp=node('small');shapeHelp.textContent=this.t(honey?'honeycomb_shape_hint':'button_shape_hint');design.append(shapeHelp);if(!this.editingTemplate){const sizeNote=node('small');sizeNote.textContent=this.t('main_size_layout_hint');design.append(sizeNote);}this.field(design,'button_scaling',b.scaling||'inherit',v=>this.change(()=>{if(v==='inherit')delete b.scaling;else b.scaling=v;}),{options:['inherit','proportional','fixed']});this.field(design,'border',effective.border||'',v=>this.change(()=>{b.border=v;}));if(['rounded_rectangle','rounded_square'].includes(effectiveButtonShape(this.config,effective))&&!honey)this.field(design,'radius',effective.radius??16,v=>this.change(()=>{b.radius=v;}),{type:'number',min:0,max:100});this.multiField(design,'main_entities',effective.main?.entity?asList(effective.main.entity):asList(effective.main?.entities),v=>this.change(()=>{b.main={...b.main,entity:'',entities:v};}));for(const k of ['color','opacity'])this.field(design,'main_'+k,effective.main?.[k]??(k==='opacity'?1:''),v=>this.change(()=>{b.main={...b.main,[k]:v};}),k==='opacity'?{type:'number',min:0,max:1}:{});for(const k of ['color','opacity'])this.field(design,'background_'+k,effective.background?.[k]??(k==='opacity'?1:''),v=>this.change(()=>{b.background={...b.background,[k]:v};}),k==='opacity'?{type:'number',min:0,max:1}:{});this.multiField(design,'background_entities',asList(effective.background?.entities).length?asList(effective.background.entities):asList(effective.background?.entity),v=>this.change(()=>{b.background={...b.background,entity:'',entities:v};}));for(const k of ['follow_color','follow_brightness'])this.field(design,'background_'+k,!!effective.background?.[k],v=>this.change(()=>{b.background={...b.background,[k]:v};}),{type:'checkbox'});this.visibilityFields(general,b);this.ruleFields(design,b);const ig=grid(effective.grid||this.config.inner_grid),inheritedElements=!!b.template_id&&!b.elements,els=inheritedElements?effective.elements||[]:b.elements||[];this.field(design,'animation',effective.main?.animation||'none',v=>this.change(()=>{b.main={...b.main,animation:v};}),{options:['none','pulse','blink','spin','transition']});
-      if(this.scope==='inner'){this.resizeGrid(panel,ig,newG=>{b.elements=resizeItems(els.length?els:effective.elements||[],ig,newG);if(effective.alarms)b.alarms=resizeAlarmPositions(effective.alarms,ig,newG,'button');if(effective.main?.position)b.main={...b.main,position:resizeRect(rect(effective.main.position,ig),ig,newG)};b.grid=newG;});}
+
 
       const activeShape=effectiveButtonShape(this.config,effective);this.renderElements(root,b,effective,ig,inheritedElements,els,activeShape);
       const actions=node('details');const actionTitle=node('summary');actionTitle.textContent=this.t('actions');actions.append(actionTitle);general.append(actions);this.actionFields(actions,b);const alarms=this.section(root,'alarms');if(b.template_id&&!b.alarms){const msg=node('p');msg.textContent=this.t('inherited_alarms_notice')+' ('+(effective.alarms||[]).length+')';alarms.append(msg);this.action(alarms,'override_alarms',()=>this.change(()=>{b.alarms=structuredClone(effective.alarms||[]);}));}else this.alarmFields(alarms,b,ig);this.renderButtonPreview(root,b,effective,ig,inheritedElements,els,activeShape,global);
@@ -1410,6 +1455,8 @@ installMethods(FlexButtonEditor, {
   renderButtonPreview(root,b,effective,ig,inheritedElements,els,activeShape,global){
 const preview=this.section(root,'preview');if(this.scope==='inner')root.insertBefore(preview,global);this.field(preview,'preview_grid',this.previewGrid,v=>{this.previewGrid=v;this.render();},{type:'checkbox'});const stage=node('div','fb-preview-stage');preview.append(stage);this.preview=node('flexbutton-card','fb-preview');this.preview.inert=true;stage.append(this.preview);this.preview.setConfig({editor_preview:true,editor_grid_overlay:this.previewGrid,grid:{cols:1,rows:2},row_height:110,...(this.config.outer_layout==='honeycomb'?{outer_layout:'honeycomb',honeycomb_columns:1,honeycomb_gap:0,honeycomb_shape:activeShape}:{}),buttons:[{...effective,honeycomb_position:{x:1,y:1},honeycomb_size:100,honeycomb_shape:activeShape,visibility:'always',shape:activeShape,grid:ig,position:{x:1,y:1,w:1,h:2}}]});if(this._hass)this.preview.hass=this._hass;
       if(this.scope==='inner'){
+        const gridSettings=node('details','fb-position-options');const gridSummary=node('summary');gridSummary.textContent=this.t('inner_grid_settings');gridSettings.append(gridSummary);preview.append(gridSettings);
+      if(this.scope==='inner'){this.resizeGrid(gridSettings,ig,newG=>{b.elements=resizeItems(els.length?els:effective.elements||[],ig,newG);if(effective.alarms)b.alarms=resizeAlarmPositions(effective.alarms,ig,newG,'button');if(effective.main?.position)b.main={...b.main,position:resizeRect(rect(effective.main.position,ig),ig,newG)};b.grid=newG;});}
         this.field(preview,'main_position',!!effective.main?.position,v=>this.change(()=>{b.main={...b.main,position:v?rect({x:3,y:3,w:6,h:6},ig):null};if(v)this.selectedElement=stableId(els,'main-icon-');else if(this.selectedElement===stableId(els,'main-icon-'))this.selectedElement=null;}),{type:'checkbox'});const mainId=stableId(els,'main-icon-'),mainEntry=effective.main?.position?{id:mainId,name:this.t('main_icon'),_main:true,position:effective.main.position,apply:p=>{b.main={...b.main,position:p};}}:null;
         this.field(preview,'show_standard_slots',!!this.showStandardSlots,v=>{this.showStandardSlots=v;this.render();},{type:'checkbox'});const hint=node('small','fb-position-hint');hint.textContent=this.t('direct_position_hint');preview.append(hint);
         if(this.previewGrid){
@@ -1436,7 +1483,7 @@ installMethods(FlexButtonEditor, {
     this.renderNavigation(root,b,list,inner);
     const global=this.renderCardSettings(root);this.templatePanel(root,b);this.transferPanel(root,b);const panel=this.section(root,'layout');const outerG=grid(this.config.grid);this.renderOuterLayout(root,panel,list,b,outerG);if(!inner)root.insertBefore(panel,root.querySelector('details[data-section=buttons]'));
     if(b&&inner)this.renderSelectedButton(root,b,panel,global);
-    const selectedSections=this.scope==='outer'?new Set(['buttons','card_settings','templates','transfer','layout','global_alarms']):new Set(['preview',...(this.editorTab==='position'?['layout']:this.editorTab==='design'?['general','design']:['general','elements','element_settings','alarms']),...(this.editingTemplate?['transfer']:b?.template_id&&this.editorTab==='design'?['templates']:[])]);for(const section of root.querySelectorAll(':scope > details[data-section]'))section.hidden=!selectedSections.has(section.dataset.section);if(this.scope==='inner'){const focused=root.querySelector('details[data-section="'+(this.editorTab==='position'?'layout':this.editorTab==='design'?'design':'elements')+'"]');if(focused)focused.open=true;}const a=node('a');a.href='https://www.paypal.com/donate/?hosted_button_id=QBFETK4U74HK4';a.target='_blank';a.rel='noopener noreferrer';a.textContent=this.t('donate');root.append(a);
+    const selectedSections=this.scope==='outer'?new Set(['buttons','card_settings','templates','transfer','layout','global_alarms']):new Set(['preview',...(this.editorTab==='design'?['general','design']:['general','elements','element_settings','alarms']),...(this.editingTemplate?['transfer']:b?.template_id&&this.editorTab==='design'?['templates']:[])]);for(const section of root.querySelectorAll(':scope > details[data-section]'))section.hidden=!selectedSections.has(section.dataset.section);if(this.scope==='inner'){const focused=root.querySelector('details[data-section="'+(this.editorTab==='design'?'design':'elements')+'"]');if(focused)focused.open=true;}const a=node('a');a.href='https://www.paypal.com/donate/?hosted_button_id=QBFETK4U74HK4';a.target='_blank';a.rel='noopener noreferrer';a.textContent=this.t('donate');root.append(a);
   }
 });
 

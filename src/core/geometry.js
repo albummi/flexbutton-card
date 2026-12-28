@@ -76,7 +76,7 @@ function centerRect(p,g,axis){
 
 // Optional compact outer layout. Old explicit grid YAML stays on the old
 // renderer until the user deliberately chooses the new size controls.
-function compactEnabled(c){return !!c.button_size&&typeof c.button_size==='object'&&c.layout_preset!=='free';}
+function compactEnabled(c){return !!c.button_size&&typeof c.button_size==='object'&&(c.layout_preset!=='free'||c.free_canvas===true);}
 function sizeValue(v){
   if(v==null||String(v).trim()===''||v==='auto')return '';
   const m=String(v).trim().match(/^(\d+(?:\.\d+)?)\s*(px|%)?$/i);
@@ -95,19 +95,19 @@ function compactColumnCount(c,width,gap){
     const wanted=sizePixels(c.button_size?.width,width,140);
     return Math.max(1,Math.min(20,Math.floor((width-wanted)/Math.max(1,.75*wanted+Math.sqrt(3)/2*gap))+1));
   }
-  const value=c.compact_columns??'auto';
+  const value=preset==='mosaic'||preset==='free'?'auto':c.compact_columns??'auto';
   return value==='auto'?0:int(value,0,1,20);
 }
 function compactDimensions(c,b,width,gap){
   const preset=c.layout_preset||'rectangular',honey=c.outer_layout==='honeycomb';
-  const columns=compactColumnCount(c,width,gap)||Math.max(1,Math.min(4,Math.floor((width+gap)/(110+gap))));
+  const columns=preset==='mosaic'?4:compactColumnCount(c,width,gap)||Math.max(1,Math.min(4,Math.floor((width+gap)/(110+gap))));
   const autoW=honey?Math.max(1,(width-(columns-1)*Math.sqrt(3)/2*gap)/(1+.75*(columns-1))):Math.max(1,(width-(columns-1)*gap)/columns);
   const own=b.button_size||{},base=c.button_size||{},wSpec=own.width??base.width,hSpec=own.height??base.height;
   const shape=effectiveButtonShape(c,b),ratio=honey||shape==='honeycomb_cell'?2/Math.sqrt(3):['circle','square','rounded_square'].includes(shape)?1:0;
   let w=sizePixels(wSpec,width,autoW),h=sizePixels(hSpec,width,ratio?w/ratio:Math.max(48,w*.65));
   // A true circle/square/regular hexagon uses the requested bounding size.
   if(ratio){if(!sizeValue(wSpec)&&sizeValue(hSpec))w=h*ratio;else if(sizeValue(hSpec))w=Math.min(w,h*ratio);h=w/ratio;}
-  if(preset==='mosaic'&&!b.button_size&&!sizeValue(base.width)&&!sizeValue(base.height)&&b.size_mode==='custom'){w*=2;h*=2;}
+  if(preset==='mosaic'&&!b.button_size){const fit=Math.min(1,autoW/w);w*=fit;h*=fit;const index=c.buttons.findIndex(x=>x.id===b.id);if(index>=0&&index%5===0){w=w*2+gap;h=ratio?w/ratio:h*2+gap;}}
   if(ratio&&w>width){w=width;h=w/ratio;}else w=Math.min(w,width);
   return {width:Math.max(1,w),height:Math.max(1,h)};
 }
@@ -161,11 +161,12 @@ function compactRows(c,items,width,gap,columns,honey,fitScale=null){
 }
 function compactGeometry(c,items,width,hidden=new Set()){
   width=Math.max(1,Number(width)||1);
-  const honey=c.outer_layout==='honeycomb',configuredGap=int(honey?c.honeycomb_gap??c.gap:c.gap,honey?2:8,0,40);
+  const honey=c.outer_layout==='honeycomb',configuredGap=int(honey?c.honeycomb_gap??c.gap:c.gap,2,0,40);
   const columns=compactColumnCount(c,width,configuredGap);
   const gap=columns>1?Math.min(configuredGap,width/(2*(columns-1))):configuredGap;
   const visible=items.filter(b=>c.hide_mode!=='reflow'||!hidden.has(b.id));
-  if(columns)return compactRows(c,visible,width,gap,columns,honey);
+  if(c.layout_preset==='honeycomb_big_center')return manualGeometry(c,visible,width,centerHoneycomb(c,visible,width,gap));
+  if(columns)return manualGeometry(c,visible,width,compactRows(c,visible,width,gap,columns,honey));
   const boxes=new Map(),placed=[];let height=0;
   for(const b of visible){
     const {width:w,height:h}=compactDimensions(c,b,width,gap);
@@ -176,5 +177,47 @@ function compactGeometry(c,items,width,hidden=new Set()){
       best={left:x,top:y,width:w,height:h};break;}if(best)break;}
     const p=best||{left:0,top:height+gap,width:w,height:h};boxes.set(b.id,p);placed.push(p);height=Math.max(height,p.top+p.height);
   }
+  return manualGeometry(c,visible,width,{boxes,height,gap,columns:0});
+}
+
+
+// Manual coordinates are fractions of card width, including the vertical axis.
+// Keep the layout's automatic starting positions for all unmodified buttons.
+function manualPositionKey(c){
+  if(c.layout_preset==='free'&&c.free_canvas)return 'free_position';
+  if(c.layout_preset==='honeycomb_big_center')return 'center_free_position';
+  if(c.outer_layout==='honeycomb')return 'honeycomb_free_position';
+  return null;
+}
+function manualGeometry(c,items,width,geo){
+  const key=manualPositionKey(c);if(!key)return geo;
+  for(const b of items){
+    const p=b[key],box=geo.boxes.get(b.id);if(!box||!p||numeric(p.x)===null||numeric(p.y)===null)continue;
+    box.left=clamp(p.x*width,0,Math.max(0,width-box.width));box.top=clamp(p.y*width,0,Math.max(2000,width*20));
+  }
+  geo.height=Math.max(0,...[...geo.boxes.values()].map(b=>b.top+b.height));return geo;
+}
+// Concentric flat-top hexagon rings: a large center, then six and twelve
+// smaller neighbors. Conservative circumcircle separation between rings
+// ensures clearance even for explicit size overrides.
+function centerHoneycomb(c,items,width,gap){
+  if(!items.length)return {boxes:new Map(),height:0,gap,columns:0};
+  const base=compactDimensions(c,items[0],width,gap).width;
+  const requested=items.map((b,i)=>b.button_size?compactDimensions(c,b,width,gap).width:base*(i===0?1:i<=6?.65:i<=18?.42:.28));
+  const calculate=scale=>{
+    const out=[{cx:0,cy:0,w:requested[0]*scale}],normal=Math.sqrt(3)/2;
+    let previousRadius=0,previousMax=requested[0]*scale/2;
+    for(let start=1,ring=1;start<items.length;ring++){
+      const count=ring*6,end=Math.min(items.length,start+count),max=Math.max(...requested.slice(start,end))*scale/2;
+      const radius=Math.max(previousRadius+(ring===1?normal*(previousMax+max):previousMax+max)+gap,(max*2+gap)/(2*Math.sin(Math.PI/count)));
+      for(let i=start;i<end;i++){const angle=Math.PI/2+(i-start)*2*Math.PI/count;out.push({cx:radius*Math.cos(angle),cy:radius*Math.sin(angle),w:requested[i]*scale});}
+      previousRadius=radius;previousMax=max;start=end;
+    }
+    const half=Math.max(...out.map(p=>Math.abs(p.cx)+p.w/2));return {out,half};
+  };
+  let scale=1,geo=calculate(scale);
+  if(geo.half*2>width){let lo=0,hi=1;for(let i=0;i<30;i++){const mid=(lo+hi)/2;if(calculate(mid).half*2<=width)lo=mid;else hi=mid;}geo=calculate(lo);}
+  const minY=Math.min(...geo.out.map(p=>p.cy-p.w*Math.sqrt(3)/4)),boxes=new Map();let height=0;
+  for(const [i,p] of geo.out.entries()){const h=p.w*Math.sqrt(3)/2,box={left:width/2+p.cx-p.w/2,top:p.cy-h/2-minY,width:p.w,height:h};boxes.set(items[i].id,box);height=Math.max(height,box.top+h);}
   return {boxes,height,gap,columns:0};
 }

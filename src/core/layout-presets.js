@@ -7,8 +7,8 @@ function newButtonPlacement(config,kind,name){
 
 function outerPreset(items,kind,oldGrid){
   const n=items.length;
-  if(kind==='honeycomb')return {outer_layout:'honeycomb',layout_preset:kind,buttons:items.map(b=>({...b,honeycomb_position:{mode:'auto'}}))};
-  if(kind==='free')return {outer_layout:'rectangular',layout_preset:kind};
+  if(kind==='honeycomb'||kind==='honeycomb_big_center')return {outer_layout:'honeycomb',layout_preset:kind,...(kind==='honeycomb_big_center'?{button_size:{}}:{}),buttons:items.map(b=>({...b,honeycomb_position:{mode:'auto'}}))};
+  if(kind==='free')return {outer_layout:'rectangular',layout_preset:kind,free_canvas:true};
   const cols=kind==='horizontal'?Math.max(1,n):kind==='vertical'?1:kind==='two_columns'?2:kind==='three_columns'?3:kind==='rectangular'?grid(oldGrid).cols:4;
   const used=new Set(),buttons=[];
   for(const [i,b] of items.entries()){
@@ -22,9 +22,9 @@ function outerPreset(items,kind,oldGrid){
 /* Default layout fills continuous horizontal bands, including the center.
    Every band is split into contiguous, contour-safe slots; side slots can
    have a different width where the shape narrows. */
-const OUTER_PRESETS=['rectangular','honeycomb','horizontal','vertical','two_columns','three_columns','mosaic','free'];
+const OUTER_PRESETS=['rectangular','honeycomb','honeycomb_big_center','horizontal','vertical','two_columns','three_columns','mosaic','free'];
 function layoutPresetName(config){
-  if(config.outer_layout==='honeycomb')return 'honeycomb';
+  if(config.outer_layout==='honeycomb')return config.layout_preset==='honeycomb_big_center'?'honeycomb_big_center':'honeycomb';
   if(OUTER_PRESETS.includes(config.layout_preset)&&config.layout_preset!=='honeycomb')return config.layout_preset;
   const g=grid(config.grid),items=config.buttons||[];
   for(const kind of ['mosaic','two_columns','three_columns','horizontal','vertical']){
@@ -38,6 +38,7 @@ function layoutDraft(config,kind){
   const draft=structuredClone(config),old=grid(draft.grid),result=outerPreset(draft.buttons,kind,old);
   if(!result)return null;
   Object.assign(draft,result);
+  if(['free','honeycomb_big_center'].includes(kind))draft.button_size=config.button_size||{};
   if(result.grid){
     const g=grid(result.grid);
     for(const b of [...draft.buttons,...(draft.templates||[])])if(b.alarms)b.alarms=resizeAlarmPositions(b.alarms,old,g,'card');

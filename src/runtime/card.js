@@ -7,7 +7,7 @@ class FlexButtonCard extends HTMLElement{
   get hass(){return this._hass;}
   t(k){return tr(this._hass,k);}
   ids(b,e){return entitiesFor(this._hass,b,e);}
-  static getStubConfig(){return {button_size:{},grid:{cols:4,rows:2},buttons:[{id:'room',name:'Room',icon:'mdi:sofa',position:{x:1,y:1,w:2,h:2},elements:[]}]};}
+  static getStubConfig(){return {gap:2,button_size:{},grid:{cols:4,rows:2},buttons:[{id:'room',name:'Room',icon:'mdi:sofa',position:{x:1,y:1,w:2,h:2},elements:[]}]};}
   static getConfigElement(){return document.createElement('flexbutton-card-editor');}
   getGridOptions(){return {columns:12,rows:'auto',min_columns:3};}
   getLayoutOptions(){return {grid_columns:4,grid_rows:'auto'};}
