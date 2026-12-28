@@ -86,10 +86,22 @@ function sizeValue(v){
   return n+unit;
 }
 function sizePixels(v,width,fallback){const s=sizeValue(v);return s?parseFloat(s)*(s.endsWith('%')?width/100:1):fallback;}
+function compactColumnCount(c,width,gap){
+  const preset=c.layout_preset||'rectangular',honey=c.outer_layout==='honeycomb';
+  if(!honey){if(preset==='vertical')return 1;if(preset==='horizontal')return Math.max(1,c.buttons.length);if(preset==='two_columns')return 2;if(preset==='three_columns')return 3;}
+  if(honey){
+    const value=c.compact_honeycomb_columns??c.honeycomb_columns??3;
+    if(value!=='auto')return int(value,3,1,20);
+    const wanted=sizePixels(c.button_size?.width,width,140);
+    return Math.max(1,Math.min(20,Math.floor((width-wanted)/Math.max(1,.75*wanted+Math.sqrt(3)/2*gap))+1));
+  }
+  const value=c.compact_columns??'auto';
+  return value==='auto'?0:int(value,0,1,20);
+}
 function compactDimensions(c,b,width,gap){
   const preset=c.layout_preset||'rectangular',honey=c.outer_layout==='honeycomb';
-  const columns=preset==='vertical'?1:preset==='horizontal'?Math.max(1,c.buttons.length):preset==='three_columns'?3:preset==='two_columns'?2:Math.max(1,Math.min(4,Math.floor((width+gap)/(110+gap))));
-  const autoW=honey?Math.max(1,Math.min(140,width)):Math.max(1,(width-(columns-1)*gap)/columns);
+  const columns=compactColumnCount(c,width,gap)||Math.max(1,Math.min(4,Math.floor((width+gap)/(110+gap))));
+  const autoW=honey?Math.max(1,(width-(columns-1)*Math.sqrt(3)/2*gap)/(1+.75*(columns-1))):Math.max(1,(width-(columns-1)*gap)/columns);
   const own=b.button_size||{},base=c.button_size||{},wSpec=own.width??base.width,hSpec=own.height??base.height;
   const shape=effectiveButtonShape(c,b),ratio=honey||shape==='honeycomb_cell'?2/Math.sqrt(3):['circle','square','rounded_square'].includes(shape)?1:0;
   let w=sizePixels(wSpec,width,autoW),h=sizePixels(hSpec,width,ratio?w/ratio:Math.max(48,w*.65));
@@ -99,40 +111,68 @@ function compactDimensions(c,b,width,gap){
   if(ratio&&w>width){w=width;h=w/ratio;}else w=Math.min(w,width);
   return {width:Math.max(1,w),height:Math.max(1,h)};
 }
-function compactGeometry(c,items,width,hidden=new Set()){
-  width=Math.max(1,Number(width)||1);
-  const honey=c.outer_layout==='honeycomb',gap=int(honey?c.honeycomb_gap??c.gap:c.gap,honey?2:8,0,40);
-  const boxes=new Map(),placed=[];let height=0;
-  const normals=[[0,1],[Math.sqrt(3)/2,.5],[Math.sqrt(3)/2,-.5]];
-  const put=(id,p)=>{boxes.set(id,p);placed.push(p);height=Math.max(height,p.top+p.height);};
-  for(const b of items){
-    if(c.hide_mode==='reflow'&&hidden.has(b.id))continue;
-    const d=compactDimensions(c,b,width,gap),w=d.width,h=d.height;
+// Fit each fixed-count row to its available width and retain hexagonal stagger.
+function compactRows(c,items,width,gap,columns,honey){
+  const boxes=new Map(),placed=[];let height=0,rowBase=0;
+  const normal=Math.sqrt(3)/2,eps=1e-7;
+  for(let offset=0;offset<items.length;offset+=columns){
+    const row=items.slice(offset,offset+columns),sizes=row.map(b=>compactDimensions(c,b,width,gap));
+    let local=[];
     if(honey){
-      // A regular hexagon has the same apothem on all three side normals.
-      // Candidate centers are intersections of contact lines and the bounds.
-      const r=h/2,lines=[[1,0,w/2],[1,0,width-w/2],[0,1,r]];
-      for(const q of placed)for(const [nx,ny] of normals){
-        const center=nx*(q.left+q.width/2)+ny*(q.top+q.height/2),dist=r+q.height/2+gap;
-        lines.push([nx,ny,center+dist],[nx,ny,center-dist]);
+      const shapeRow=scale=>{
+        const out=[],maxH=Math.max(...sizes.map(s=>s.height*scale)),stagger=(maxH+gap)/2;
+        for(const [i,s] of sizes.entries()){
+          const w=s.width*scale,h=s.height*scale,top=i%2?stagger:0,cy=top+h/2;
+          let cx=w/2;
+          for(const q of out){
+            const dy=Math.abs(cy-q.top-q.height/2),r=(h+q.height)/2+gap;
+            const dx=dy>=r-eps?0:Math.max(0,(r-dy/2)/normal);
+            cx=Math.max(cx,q.left+q.width/2+Math.max(dx,0.25*(w+q.width)));
+          }
+          out.push({left:cx-w/2,top,width:w,height:h});
+        }
+        return out;
+      };
+      const extent=out=>Math.max(...out.map(p=>p.left+p.width));
+      local=shapeRow(1);
+      if(extent(local)>width+eps){let lo=0,hi=1;for(let i=0;i<28;i++){const mid=(lo+hi)/2;if(extent(shapeRow(mid))<=width)lo=mid;else hi=mid;}local=shapeRow(lo);}
+      if(offset){
+        let next=rowBase;
+        for(const p of local)for(const q of placed){
+          const dx=Math.abs(p.left+p.width/2-q.left-q.width/2),r=(p.height+q.height)/2+gap;
+          if(normal*dx>=r-eps)continue;
+          const minDy=Math.min(r,2*(r-normal*dx));
+          next=Math.max(next,q.top+q.height/2+minDy-p.top-p.height/2);
+        }
+        rowBase=next;
       }
-      let best=null;
-      for(let i=0;i<lines.length;i++)for(let j=i+1;j<lines.length;j++){
-        const [a,b0,k]=lines[i],[d0,e,l]=lines[j],det=a*e-b0*d0;if(Math.abs(det)<1e-8)continue;
-        const x=(k*e-b0*l)/det,y=(a*l-k*d0)/det;
-        if(x<w/2-1e-5||x>width-w/2+1e-5||y<r-1e-5||best&&(y>best.y+1e-5||Math.abs(y-best.y)<1e-5&&x>=best.x))continue;
-        if(placed.some(q=>normals.every(([nx,ny])=>Math.abs(nx*(x-q.left-q.width/2)+ny*(y-q.top-q.height/2))<r+q.height/2+gap-1e-5)))continue;
-        best={x,y};
-      }
-      put(b.id,{left:best?Math.max(0,best.x-w/2):0,top:best?Math.max(0,best.y-r):height+gap,width:w,height:h});
     }else{
-      const xs=[0,...placed.map(q=>q.left+q.width+gap)].sort((a,b)=>a-b),ys=[0,...placed.map(q=>q.top+q.height+gap)].sort((a,b)=>a-b);
-      let best=null;
-      for(const y of ys){for(const x of xs){if(x+w>width+1e-5||(c.layout_preset==='vertical'&&x!==0))continue;
-        if(placed.some(q=>x<q.left+q.width+gap-1e-5&&x+w+gap>q.left+1e-5&&y<q.top+q.height+gap-1e-5&&y+h+gap>q.top+1e-5))continue;
-        best={left:x,top:y,width:w,height:h};break;}if(best)break;}
-      put(b.id,best||{left:0,top:height+gap,width:w,height:h});
+      const sum=sizes.reduce((a,b)=>a+b.width,0),scale=Math.min(1,Math.max(eps,width-gap*(row.length-1))/sum);
+      let left=0;for(const size of sizes){const p={left,top:0,width:size.width*scale,height:size.height*scale};local.push(p);left+=p.width+gap;}
+      rowBase=offset?height+gap:0;
+    }
+    for(const [i,p] of local.entries()){
+      const box={...p,top:p.top+rowBase};boxes.set(row[i].id,box);placed.push(box);height=Math.max(height,box.top+box.height);
     }
   }
-  return {boxes,height,gap};
+  return {boxes,height,gap,columns};
+}
+function compactGeometry(c,items,width,hidden=new Set()){
+  width=Math.max(1,Number(width)||1);
+  const honey=c.outer_layout==='honeycomb',configuredGap=int(honey?c.honeycomb_gap??c.gap:c.gap,honey?2:8,0,40);
+  const columns=compactColumnCount(c,width,configuredGap);
+  const gap=columns>1?Math.min(configuredGap,width/(2*(columns-1))):configuredGap;
+  const visible=items.filter(b=>c.hide_mode!=='reflow'||!hidden.has(b.id));
+  if(columns)return compactRows(c,visible,width,gap,columns,honey);
+  const boxes=new Map(),placed=[];let height=0;
+  for(const b of visible){
+    const {width:w,height:h}=compactDimensions(c,b,width,gap);
+    const xs=[0,...placed.map(q=>q.left+q.width+gap)].sort((a,b)=>a-b),ys=[0,...placed.map(q=>q.top+q.height+gap)].sort((a,b)=>a-b);
+    let best=null;
+    for(const y of ys){for(const x of xs){if(x+w>width+1e-5)continue;
+      if(placed.some(q=>x<q.left+q.width+gap-1e-5&&x+w+gap>q.left+1e-5&&y<q.top+q.height+gap-1e-5&&y+h+gap>q.top+1e-5))continue;
+      best={left:x,top:y,width:w,height:h};break;}if(best)break;}
+    const p=best||{left:0,top:height+gap,width:w,height:h};boxes.set(b.id,p);placed.push(p);height=Math.max(height,p.top+p.height);
+  }
+  return {boxes,height,gap,columns:0};
 }
