@@ -1,0 +1,27 @@
+name: Compare button-card performance
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: |
+          mkdir -p .benchmark
+          curl --fail --location --retry 2 --max-time 120 https://github.com/custom-cards/button-card/releases/download/v7.1.1/button-card.js -o .benchmark/button-card.js
+          test -s .benchmark/button-card.js
+      - run: python tools/compare_button_card.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: button-card-comparison
+          path: .benchmark/results.json
+          include-hidden-files: true
+          if-no-files-found: error

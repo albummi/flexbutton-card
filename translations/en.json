@@ -362,5 +362,6 @@
   "element_radius": "Element corner radius (%)",
   "icon_size": "Icon size (px)",
   "row_aspect_ratio": "Row aspect ratio (width / height, 0 = fixed height)",
-  "custom_event_data": "Custom event data (JSON)"
+  "custom_event_data": "Custom event data (JSON)",
+  "layout_discard_confirm": "Discard unapplied layout changes?"
 }

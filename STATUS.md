@@ -71,3 +71,5 @@ Source split into independent purpose-based modules under src/core, src/runtime,
 PR #9 merged at 99ea60b; main workflows green. Unified outer layout preview with editing overlay, transactional movement/resize/preset/spacing and one Apply/Cancel, moved panel first; main entity section includes actions, alarms unchanged. Pending exact head tests.
 
 Migration support: optional screen-width conditions, numeric color gradient (hex stops), element icon size/radius/text shadow, responsive row aspect ratio, custom event JSON editing. Existing fire-dom-event dispatch is retained for external Honeycomb Menu (not built into FlexButton). No personal dashboard identifiers in repository. Exact-head tests pending.
+
+Fixed duplicate test fixture identifier; added benchmark workflow using upstream button-card v7.1.1 release, synthetic ten-button dashboard (38 badges/labels) and same mock HA states. Results are Chromium mock workload, not real HA/iPhone performance. Workflow intentionally fails if upstream download, rendering, or measurements fail.

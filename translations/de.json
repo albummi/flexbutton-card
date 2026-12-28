@@ -362,5 +362,6 @@
   "element_radius": "Element-Rundung (%)",
   "icon_size": "Icon-Größe (px)",
   "row_aspect_ratio": "Zeilen-Seitenverhältnis (Breite / Höhe, 0 = feste Höhe)",
-  "custom_event_data": "Custom-Event-Daten (JSON)"
+  "custom_event_data": "Custom-Event-Daten (JSON)",
+  "layout_discard_confirm": "Nicht angewendete Layoutänderungen verwerfen?"
 }

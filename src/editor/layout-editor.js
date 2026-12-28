@@ -74,7 +74,7 @@ installMethods(FlexButtonEditor, {
     }
     const controls=node('div','fb-row fb-layout-commit');panel.append(controls);
     this.action(controls,'cancel',()=>{this._layoutDraft=null;this._layoutDirty=false;this.render();},!this._layoutDirty);
-    const apply=this.action(controls,'apply_layout_template',()=>{if(!this._layoutDirty)return;const next=structuredClone(cfg);this.change(()=>{this.config=next;});},!this._layoutDirty);apply.classList.add('fb-primary');
+    const apply=this.action(controls,'apply_layout_template',()=>{if(!this._layoutDirty)return;const next=structuredClone(cfg);this._layoutDirty=false;this.change(()=>{this.config=next;});},!this._layoutDirty);apply.classList.add('fb-primary');
     const globalAlarmSection=this.section(root,'global_alarms');this.alarmFields(globalAlarmSection,this.config,outerG,true);
   }
 });

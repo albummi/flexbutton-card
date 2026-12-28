@@ -1,0 +1,63 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+:root{--primary-text-color:#eee;--secondary-text-color:#bbb;--primary-color:#2585bd;--state-icon-color:#999;--state-light-active-color:#ffd000;--card-background-color:#202b3b;--ha-card-background:#202b3b;--divider-color:#444;--ha-card-border-radius:16px;--ha-card-border-width:1px;--ha-card-border-color:#444}*{box-sizing:border-box}body{margin:0;padding:16px;background:#111;color:#eee;font:14px sans-serif}#root{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:900px;margin:auto}#root.flex{display:block}ha-card{display:block;border:1px solid #444;border-radius:16px;background:#202b3b}ha-icon,ha-state-icon{display:inline-flex}
+</style></head><body><main id="root"></main><script>
+class Icon extends HTMLElement{connectedCallback(){if(!this.shadowRoot)this.attachShadow({mode:'open'}).innerHTML='<svg viewBox="0 0 24 24" style="width:var(--mdc-icon-size,24px);height:var(--mdc-icon-size,24px)" fill="none" stroke="currentColor"><path d="M3 11 12 3 21 11V21H3Z"/></svg>';}}
+customElements.define('ha-icon',Icon);customElements.define('ha-state-icon',class extends Icon{});
+customElements.define('ha-card',class extends HTMLElement{});
+customElements.define('hui-error-card',class extends HTMLElement{setConfig(c){this.textContent=c.message;window.renderErrors.push(c.message);}});
+window.renderErrors=[];window.loadCardHelpers=async()=>({});window.cardHelpers={};
+const mode=new URLSearchParams(location.search).get('mode')||'flex';
+const root=document.querySelector('#root');root.classList.toggle('flex',mode==='flex');
+const state=(id,value,attributes={})=>({entity_id:id,state:String(value),attributes:{friendly_name:id,...attributes},last_changed:'2026-01-01T00:00:00Z',last_updated:'2026-01-01T00:00:00Z',context:{id:'test'}});
+const states={},entities={};
+function add(id,v,a){states[id]=state(id,v,a);entities[id]={entity_id:id,area_id:'synthetic'};return id;}
+const specs=Array.from({length:7},(_,i)=>({id:'room'+i,light:add('light.room'+i,'on',{brightness:180,rgb_color:[120,180,255],supported_color_modes:['rgb'],color_mode:'rgb'}),humidity:add('sensor.humidity'+i,74,{device_class:'humidity',unit_of_measurement:'%'}),presence:add('binary_sensor.presence'+i,'on',{device_class:'occupancy'}),media:add('media_player.room'+i,'playing',{media_title:'Track'}),window:add('binary_sensor.window'+i,'on',{device_class:'window'}),door:add('binary_sensor.door'+i,'on',{device_class:'door'})}));
+const pool=add('climate.pool','heat',{current_temperature:27.5}),vacuum=add('vacuum.test','cleaning',{});for(let i=0;Object.keys(states).length<500;i++)add('sensor.unrelated'+i,20,{});
+const hass={states,entities,devices:{},areas:{},language:'en',locale:{language:'en',number_format:'language',time_format:'language'},config:{version:'2026.12.0',unit_system:{temperature:'°C'}},themes:{darkMode:true,themes:{}},user:{id:'test',name:'Test',is_admin:true},localize:k=>k,formatEntityState:s=>s.state,formatEntityName:s=>s.attributes?.friendly_name,callService:()=>{throw Error('Benchmark must never call services');}};
+const p=(x,y,w,h)=>({x,y,w,h});
+const cards=[],buttons=[],place=i=>p(i%4+1,Math.floor(i/4)+1,1,1);
+function addRoom(s,i){
+  const legacy={type:'custom:button-card',entity:s.light,icon:'mdi:sofa',show_name:false,color:'auto',color_type:'icon',aspect_ratio:'3/1.7',tap_action:{action:'none'},hold_action:{action:'none'},double_tap_action:{action:'none'},custom_fields:{}};
+  const flex={id:s.id,entity:s.light,light_entities:[s.light],name:s.id,icon:'mdi:sofa',position:place(i),elements:[]};
+  const showScreen=i!==3,widthTest=showScreen?'window.innerWidth>=768 && ':'';
+  function badge(key,id,icon,position,trigger,value,opts={}){
+    const expr=trigger==='above'?'Number(s.state)>'+value:'s.state==='+JSON.stringify(value);
+    const open='<div style="position:absolute;left:'+((position.x-1)*10)+'%;top:'+((position.y-1)*10)+'%;color:'+(opts.color||'white')+';background:'+(opts.background||'transparent')+';border-radius:'+(opts.radius||0)+'%"><ha-icon icon="'+icon+'"></ha-icon>';
+    const html=JSON.stringify(open)+(opts.display==='both'?'+s.state+" %"':'')+'+"</div>"';
+    legacy.custom_fields[key]="[[[ const s=states["+JSON.stringify(id)+"]; if("+widthTest+"s && "+expr+") return "+html+"; return ''; ]]]";
+    flex.elements.push({id:key,type:opts.display==='both'?'sensor':'icon',source:'manual',entities:[id],icon,display:opts.display||'icon',position,visibility:'condition',condition:{entity:id,trigger,value},icon_size:18,font_size:12,...opts,...(showScreen?{min_viewport_width:768}:{})});
+  }
+  if(i!==6){
+    badge('humidity',s.humidity,'mdi:water-alert',p(2,1,6,2),'above',55,{display:'both',color:'red',unit:'%'});
+    badge('humidity_high',s.humidity,'mdi:water-alert',p(1,1,6,2),'above',70,{display:'both',background:'red',color:'orange',unit:'%',rules:[{entity:s.humidity,trigger:'above',value:70,animation:'blink'}]});
+    badge('presence',s.presence,'mdi:account',p(8,5,2,2),'equals','on',{background:'green',radius:50});
+    badge('window',s.window,'mdi:window-open',p(8,3,2,2),'equals','on',{background:'orange',radius:50});
+    if(i!==3)badge('door',s.door,'mdi:door-open',p(8,1,2,2),'equals','on',{background:'orange',radius:50});
+  }
+  badge('media',s.media,'mdi:music',p(8,7,2,2),'equals','playing',{background:'green',radius:50});
+  if(i===6){
+    legacy.custom_fields.pool="[[[ const t=states['climate.pool']?.attributes?.current_temperature;if(t==null)return '';const f=Math.max(0,Math.min(1,(t-15)/25));return '<span style=\"color:rgb('+Math.round(255*f)+','+Math.round(255-153*f)+','+Math.round(255-255*f)+')\">'+t+' °C</span>'; ]]]";
+    flex.elements.push({id:'pool',type:'sensor',entities:[pool],attribute:'current_temperature',unit:'°C',position:p(2,8,7,2),color_gradient:[{value:15,color:'#00ffff'},{value:40,color:'#ff6600'}]});
+  }
+  cards.push(legacy);buttons.push(flex);
+}
+specs.forEach(addRoom);
+cards.push({type:'custom:button-card',entity:vacuum,icon:'mdi:robot-vacuum',show_name:false,show_label:true,aspect_ratio:'7/4',triggers_update:'all',label:"[[[ return states['vacuum.test'].state; ]]]"});
+buttons.push({id:'vacuum',entity:vacuum,icon:'mdi:robot-vacuum',position:place(7),elements:[{id:'state',type:'sensor',entities:[vacuum],display:'text',position:p(1,8,10,3)}]});
+for(const [i,icon] of [[8,'mdi:flower'],[9,'mdi:wifi']]){cards.push({type:'custom:button-card',icon,show_name:false,aspect_ratio:'3/1.7'});buttons.push({id:'extra'+i,icon,position:place(i),elements:[]});}
+window.fixture={cards,flex:{type:'custom:flexbutton-card',grid:{cols:4,rows:3},gap:8,row_aspect_ratio:3/1.7,buttons},hass};
+window.ready=false;
+(async()=>{await import(mode==='flex'?'/flexbutton-card.js':'/.benchmark/button-card.js');await customElements.whenDefined(mode==='flex'?'flexbutton-card':'button-card');window.ready=true;})().catch(e=>{window.renderErrors.push(String(e));});
+window.benchmark=async()=>{
+  const measure=()=>performance.now();const handles=[];let current=hass;
+  async function flush(){await Promise.all(handles.map(n=>n.updateComplete||Promise.resolve()));root.getBoundingClientRect();for(const n of handles)n.getBoundingClientRect();if(window.renderErrors.length)throw Error(window.renderErrors.join('; '));}
+  async function build(){root.replaceChildren();handles.length=0;current=hass;const start=measure();
+    for(const config of (mode==='flex'?[fixture.flex]:fixture.cards)){const n=document.createElement(mode==='flex'?'flexbutton-card':'button-card');n.setConfig(structuredClone(config));root.append(n);n.hass=current;handles.push(n);}
+    await flush();const actual=mode==='flex'?handles[0].shadowRoot.querySelectorAll('.tile').length:handles.filter(n=>n.shadowRoot?.querySelector('ha-card')).length;if(actual!==10)throw Error('Expected 10 rendered buttons, got '+actual);return measure()-start;
+  }
+  const init=[];for(let i=0;i<6;i++){const t=await build();if(i)init.push(t);}
+  async function updates(relevant){const samples=[];for(let i=0;i<55;i++){const id=relevant?specs[i%6].humidity:'sensor.unrelated0';const next={...current,states:{...current.states,[id]:{...current.states[id],state:String(i%2?74:54)}}};const start=measure();for(const n of handles)n.hass=next;await flush();const dt=measure()-start;current=next;if(i>=5)samples.push(dt);}return samples;}
+  const relevant=await updates(true),unrelated=await updates(false);
+  return {init_ms:init,relevant_ms:relevant,unrelated_ms:unrelated,buttons:10,elements:buttons.reduce((a,b)=>a+b.elements.length,0),states:Object.keys(states).length};
+};
+</script></body></html>

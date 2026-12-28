@@ -85,6 +85,7 @@ function vacuumStyle(s){
 
 // Optional declarative numeric color gradient; no evaluation of user JavaScript.
 function valueGradient(states,e){
+  if(!Array.isArray(e.color_gradient)||!e.color_gradient.length)return '';
   const stops=asList(e.color_gradient).filter(s=>numeric(s?.value)!==null&&typeof s.color==='string'&&/^#[0-9a-f]{6}$/i.test(s.color)).sort((a,b)=>Number(a.value)-Number(b.value));
   const n=numeric(stateValue(states.find(validState),e));if(!stops.length||n===null)return '';
   const low=stops[0],high=stops.at(-1);if(n<=Number(low.value))return low.color;if(n>=Number(high.value))return high.color;

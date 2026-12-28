@@ -362,5 +362,6 @@
   "element_radius": "Redondeo del elemento (%)",
   "icon_size": "Tamaño del icono (px)",
   "row_aspect_ratio": "Relación de aspecto de fila (0 = altura fija)",
-  "custom_event_data": "Datos de evento personalizado (JSON)"
+  "custom_event_data": "Datos de evento personalizado (JSON)",
+  "layout_discard_confirm": "¿Descartar cambios de diseño no aplicados?"
 }
