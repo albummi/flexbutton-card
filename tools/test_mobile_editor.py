@@ -117,12 +117,26 @@ def main():
             assert len(page.evaluate("window.calls"))==0
             page.screenshot(path=str(ROOT/"docs/screenshots"/("honeycomb-editor-"+engine+".png")))
             page.evaluate("""() => {const e=window.editor;e.setConfig({grid:{cols:4,rows:2},buttons:Array.from({length:5},(_,i)=>({id:'layout'+i,name:'Layout '+i,shape:'oval',position:{x:1,y:1,w:1,h:1},elements:[]}))});e.scope='outer';e._opened.add('layout');e.render();}""")
+            before=page.evaluate("JSON.stringify(window.editor.config)")
             ed.get_by_label("Layout-Vorlage").select_option("two_columns")
+            assert page.evaluate("JSON.stringify(window.editor.config)")==before
+            assert ed.locator(".fb-layout-preview").evaluate("(n)=>n.config.grid.cols")==2
+            assert not ed.get_by_label("Kartenlayout",exact=True).count()
             ed.get_by_role("button",name="Layout anwenden",exact=True).click()
             assert page.evaluate("window.editor.config.grid.cols")==2
             assert page.evaluate("window.editor.config.buttons[2].position")=={"x":1,"y":2,"w":1,"h":1}
+            before=page.evaluate("JSON.stringify(window.editor.config)")
             ed.get_by_label("Layout-Vorlage").select_option("mosaic")
+            assert page.evaluate("JSON.stringify(window.editor.config)")==before
+            assert ed.locator(".fb-layout-preview").evaluate("(n)=>n.config.buttons[0].position.w")==2
             ed.get_by_role("button",name="Layout anwenden",exact=True).click()
+            assert ed.get_by_label("Layout-Vorlage").input_value()=="mosaic"
+            page.evaluate("window.editor.render()")
+            assert ed.get_by_label("Layout-Vorlage").input_value()=="mosaic"
+            ed.get_by_label("Layout-Vorlage").select_option("vertical")
+            assert ed.locator(".fb-layout-preview").evaluate("(n)=>n.config.grid.cols")==1
+            ed.locator(".fb-layout-presets").get_by_role("button",name="Abbrechen",exact=True).click()
+            assert ed.get_by_label("Layout-Vorlage").input_value()=="mosaic"
             assert page.evaluate("window.editor.config.buttons[0].position.w")==2
             assert ed.locator(".fb-outer-box[data-shape=oval]").count()==5
             # Resize an oval main button with the visual outer-grid handle.
@@ -200,6 +214,26 @@ def main():
             transfer.get_by_role("button",name="Vorlage exportieren",exact=True).click()
             assert '"kind": "template"' in transfer.locator("textarea").input_value()
             ed.get_by_role("button",name="← Alle Buttons",exact=True).click()
+            assert len(page.evaluate("window.calls"))==0
+            # Element list has a drag handle, inline expansion, and delete action.
+            page.evaluate("""() => {const e=window.editor;e.setConfig({grid:{cols:4,rows:2},buttons:[{id:'sort',area:'test_area',position:{x:1,y:1,w:2,h:2},elements:[{id:'fixed',name:'Fixed',type:'light',position:{x:2,y:3,w:2,h:1}},{id:'auto',name:'Auto',type:'humidity',position:{mode:'auto',w:2,h:1}}]}]});e.scope='inner';e.editorTab='elements';e.selectedButton='sort';e.selectedElement=null;e.render();window.calls=[];}""")
+            rows=ed.locator(".fb-element-list-row")
+            assert rows.count()==2
+            rows.first.locator(".fb-element-edit").click()
+            details=rows.first.locator('details[data-section="element_settings"]')
+            assert details.is_visible()
+            assert details.get_by_label("Bereich",exact=True).count()==0
+            details.get_by_label("Quelle",exact=True).select_option("auto_other_area")
+            assert details.get_by_label("Bereich",exact=True).count()==1
+            details.get_by_label("Quelle",exact=True).select_option("auto")
+            assert details.get_by_label("Bereich",exact=True).count()==0
+            rows.first.locator(".fb-element-edit").click()
+            assert rows.first.locator('details[data-section="element_settings"]').count()==0
+            rows.first.locator(".fb-sort-handle").press("ArrowDown")
+            assert page.evaluate("window.editor.selected().elements.map(e=>e.id)")==["auto","fixed"]
+            assert page.evaluate("window.editor.selected().elements[1].position")=={"x":2,"y":3,"w":2,"h":1}
+            rows.first.locator(".fb-element-delete").click()
+            assert rows.count()==1
             assert len(page.evaluate("window.calls"))==0
             # Verify real CSS geometry, not only configured grid-area strings.
             page.goto(url+"?theme=dark");page.wait_for_function("window.ready")

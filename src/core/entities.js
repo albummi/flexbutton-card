@@ -1,0 +1,83 @@
+/* FlexButton core: entities. */
+const kindMatch=(id,s,type)=>{
+  const d=id.split('.')[0],c=s?.attributes?.device_class;
+  switch(type){case 'light':case 'brightness':case 'color':case 'color_temperature':case 'hue':case 'saturation':case 'power':return d==='light';
+  case 'temperature':return c==='temperature'||(d==='climate'&&s?.attributes?.current_temperature!==undefined);
+  case 'humidity':return c==='humidity'||(d==='climate'&&s?.attributes?.current_humidity!==undefined);
+  case 'co2':return c==='carbon_dioxide';case 'openings':return d==='binary_sensor'&&['door','window','opening','garage_door'].includes(c);case 'window':return d==='binary_sensor'&&c==='window';
+  case 'door':return d==='binary_sensor'&&['door','opening','garage_door'].includes(c);
+  case 'lock':case 'switch':case 'cover':case 'vacuum':case 'climate':return d===type;case 'battery':return c==='battery';
+  case 'media':case 'nowplaying':return d==='media_player';case 'presence':return d==='person'||(d==='binary_sensor'&&['presence','occupancy'].includes(c));case 'offline':return true;default:return false;}
+};
+const AREA_CACHE=new WeakMap();
+function areaEntities(h,area){
+  if(!area||!h?.entities)return [];
+  let entry=AREA_CACHE.get(h.entities);if(!entry||entry.devices!==h.devices){const map=new Map();for(const [id,e] of Object.entries(h.entities)){if(!e||e.hidden||e.hidden_by||e.disabled_by)continue;const a=e.area_id||h.devices?.[e.device_id]?.area_id;if(a){if(!map.has(a))map.set(a,[]);map.get(a).push(id);}}entry={devices:h.devices,map};AREA_CACHE.set(h.entities,entry);}return entry.map.get(area)||[];
+}
+function entitiesFor(h,b,e){
+  const own=[...asList(e.entities),...asList(e.entity)],mode=e.source||(own.length?'manual':'auto');const exclude=new Set(asList(e.exclude));const area=e.area||b.area;
+  if(mode==='manual')return [...new Set(own)].filter(id=>typeof id==='string'&&id.includes('.')&&!exclude.has(id));
+  let auto=areaEntities(h,area).filter(id=>h.states[id]&&kindMatch(id,h.states[id],e.type)&&(['battery','offline'].includes(e.type)||!h.entities?.[id]?.entity_category));
+  if(['light','brightness','color','color_temperature','hue','saturation','power'].includes(e.type)){
+    auto=auto.sort((a,b)=>(h.states[b]?.attributes?.entity_id?.length||0)-(h.states[a]?.attributes?.entity_id?.length||0));
+    // Match RoomPilot's preferred area light group, without also targeting its members.
+    // Explicit button light lists remain authoritative for controls and power.
+    const configured=b.light_entity?[b.light_entity]:asList(b.light_entities);
+    if(e.type==='power'||(['brightness','color','color_temperature','hue','saturation'].includes(e.type)&&!e.area)){
+      auto=configured.length?configured:buttonLightIds(h,b,area);
+    }
+    auto=auto.filter(id=>!exclude.has(id));
+    if(e.type==='light'||!configured.length){
+      const group=auto.find(id=>Array.isArray(h.states[id]?.attributes?.entity_id));
+      if(group)auto=[group];
+    }
+  }
+  const inc=asList(e.include);
+  const ids=['power','window','door','openings','lock','switch','cover','battery','offline','presence','vacuum'].includes(e.type)?[...auto,...inc]:[...inc,...auto];
+  return [...new Set(ids)].filter(id=>typeof id==='string'&&id.includes('.')&&!exclude.has(id));
+}
+function buttonLightIds(h,b,area=b.area){
+  const configured=b.light_entity?[b.light_entity]:asList(b.light_entities);
+  const ids=configured.length?configured:areaEntities(h,area).filter(id=>id.startsWith('light.')&&h.states[id]&&!h.entities?.[id]?.entity_category).sort((a,b)=>(h.states[b]?.attributes?.entity_id?.length||0)-(h.states[a]?.attributes?.entity_id?.length||0));
+  return [...new Set(ids)].filter(id=>typeof id==='string'&&id.startsWith('light.'));
+}
+const SWITCHABLE_DOMAINS=new Set(['light','switch','fan','input_boolean','automation','humidifier','media_player','group']);
+function switchable(h,id){return typeof id==='string'&&SWITCHABLE_DOMAINS.has(id.split('.')[0])&&['on','off'].includes(h.states[id]?.state);}
+function powerPlan(h,ids){
+  const targets=[...new Set(ids)].filter(id=>switchable(h,id));
+  return {targets,action:targets.some(id=>h.states[id].state==='on')?'turn_off':'turn_on'};
+}
+function stateValue(s,e){
+  if(!validState(s))return null;if(e.attribute)return s.attributes?.[e.attribute]??null;
+  if(e.type==='temperature'&&s.attributes?.current_temperature!==undefined)return s.attributes.current_temperature;
+  if(e.type==='humidity'&&s.attributes?.current_humidity!==undefined)return s.attributes.current_humidity;
+  if(['brightness','light'].includes(e.type)&&s.state==='on')return Math.round((numeric(s.attributes?.brightness)??255)*100/255);
+  if(['brightness','light'].includes(e.type)&&s.state==='off')return 0;
+  if(e.type==='cover'&&s.attributes?.current_position!==undefined)return s.attributes.current_position;
+  return s.state;
+}
+function isActive(s,e){
+  if(e.type==='offline')return s?.state==='unavailable';if(e.type==='battery')return !!s&&(!validState(s)||s.state==='on'||(numeric(s.state)!==null&&numeric(s.state)<(numeric(e.limit)??10)));
+  if(!validState(s))return false;
+  if(e.type==='vacuum')return ['cleaning','returning','error'].includes(s.state);if(e.type==='cover')return s.state!=='closed';if(e.type==='lock')return s.state!=='locked';
+  return truthStates.includes(s.state)||['heat','cool','paused','opening','closing','cleaning','returning'].includes(s.state);
+}
+function summaryValue(states,e){
+  const values=states.map(s=>stateValue(s,e)).filter(v=>v!==null&&v!==undefined);
+  const numbers=values.map(numeric).filter(v=>v!==null);
+  const counted=states.filter(s=>e.type==='battery'||e.type==='offline'?!!s:validState(s));const active=counted.filter(s=>isActive(s,e)).length;
+  if(e.text_mode==='count')return active+'/'+counted.length;
+  if(e.text_mode==='active_count')return String(active);
+  if(e.text_mode==='inactive_count')return String(counted.length-active);
+  if(e.text_mode==='battery'&&e.type==='vacuum'){const levels=states.filter(validState).map(s=>numeric(s.attributes?.battery_level)).filter(v=>v!==null);return levels.length?String(Math.round(levels.reduce((a,b)=>a+b,0)/levels.length))+'%':'—';}if(e.text_mode==='fan'&&e.type==='vacuum')return states.find(validState)?.attributes?.fan_speed||'—';if(e.text_mode==='custom')return e.text||'';
+  if(e.text_mode==='name')return states[0]?.attributes?.friendly_name||'—';
+  if(['window','door','openings','lock','switch','power','presence','battery','offline'].includes(e.type)&&e.text_mode!=='value')return active+'/'+counted.length;
+  if(e.text_mode==='average'||(!e.text_mode&&numbers.length&&numbers.length===values.length)){return numbers.length?String(Number((numbers.reduce((a,b)=>a+b,0)/numbers.length).toFixed(int(e.decimals,1,0,6)))):'—';}
+  return values.length?String(values[0]):'—';
+}
+const VACUUM_COMMANDS=[['start',8192],['pause',4],['stop',8],['return_to_base',16],['locate',512]];
+function vacuumSupports(s,flag){return validState(s)&&s.attributes?.supported_features!=null&&!!(Number(s.attributes.supported_features)&flag);}
+function vacuumStyle(s){
+  const styles={cleaning:['mdi:robot-vacuum','var(--info-color,#2196f3)'],returning:['mdi:home-import-outline','var(--info-color,#2196f3)'],docked:['mdi:robot-vacuum-off','var(--success-color,#4caf50)'],paused:['mdi:pause-circle','var(--warning-color,#ffa600)'],error:['mdi:alert-circle','var(--error-color,#f44336)']};
+  return styles[s?.state]||['mdi:robot-vacuum',validState(s)?'var(--secondary-text-color)':'var(--warning-color,#ffa600)'];
+}

@@ -1,5 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const c=vm.createContext({structuredClone});vm.runInContext(fs.readFileSync('src/core.js','utf8')+'\nObject.assign(globalThis,{grid,rect,layout,resizeRect,lightAppearance,resizeItems,stableId,ensureIds,cellOutside,conditionActive,summaryValue,entitiesFor,activeAlarms,alarmText,resolveButton,starter,outerLayout,matchingStyle,exportObject,importObject,migrateRoomPilot,dialogEntries,alarmPlan,duplicateButton,resolveAction,shapeContains,hexPoints,resizeAlarmPositions,linkTemplate,restoreTemplateBackup,buttonLightIds,powerPlan,compatibleLight,lightTemperatureRange,dialogTree,dialogTreeKey,ownCondition,displayVisible,mainLightIds,centerRect,alarmDependencies,normalizeEditorConfig,vacuumSupports,vacuumStyle,confirmationMode,submenuEntries,submenuState,lightHS,averageHS,lightDialogTypes,newButtonPlacement,newElementPlacement,honeycombSlots,honeycombGeometry,honeycombMove,honeycombShape,outerPreset,standardSlots,freeStandardSlot,areaProposal,ROOM_AREA_ORDER,placeImportedButton,portableTemplate});',c);
+const c=vm.createContext({structuredClone});vm.runInContext(JSON.parse(fs.readFileSync('src/manifest.json','utf8')).core.map(p=>fs.readFileSync(p,'utf8')).join('\n')+'\nObject.assign(globalThis,{grid,rect,layout,resizeRect,lightAppearance,resizeItems,stableId,ensureIds,cellOutside,conditionActive,summaryValue,entitiesFor,activeAlarms,alarmText,resolveButton,starter,outerLayout,matchingStyle,exportObject,importObject,migrateRoomPilot,dialogEntries,alarmPlan,duplicateButton,resolveAction,shapeContains,hexPoints,resizeAlarmPositions,linkTemplate,restoreTemplateBackup,buttonLightIds,powerPlan,compatibleLight,lightTemperatureRange,dialogTree,dialogTreeKey,ownCondition,displayVisible,mainLightIds,centerRect,alarmDependencies,normalizeEditorConfig,vacuumSupports,vacuumStyle,confirmationMode,submenuEntries,submenuState,lightHS,averageHS,lightDialogTypes,newButtonPlacement,newElementPlacement,honeycombSlots,honeycombGeometry,honeycombMove,honeycombShape,outerPreset,standardSlots,freeStandardSlot,areaProposal,ROOM_AREA_ORDER,placeImportedButton,portableTemplate,layoutDraft,layoutPresetName,reorderList,effectiveButtonShape});',c);
 const g=c.grid({cols:3,rows:2});const l=c.layout([{id:'fixed',position:{x:2,y:1,w:2,h:1}},{id:'overlap',position:{x:2,y:1}},{id:'auto',position:{mode:'auto'}}],g);assert.equal(l.collisions.length,1);assert.equal(l.positions.get('auto').x,1);assert.equal(l.positions.get('auto').y,1);
 const p=c.resizeRect({x:3,y:3,w:2,h:2},{cols:10,rows:10},{cols:20,rows:20});assert.equal(p.x,5);assert.equal(p.w,4);
 const s=[{state:'on',attributes:{brightness:128,rgb_color:[255,0,0]}},{state:'off',attributes:{}}];assert.equal(c.lightAppearance(s).color,'rgb(255,0,0)');assert.ok(c.lightAppearance(s).opacity<.4);assert.equal(c.lightAppearance(s,{follow_brightness:false}).opacity,1);assert.equal(c.lightAppearance(s,{follow_color:false,color:'blue'}).color,'blue');assert.equal(c.lightAppearance([{state:'unavailable'}]).opacity,1);assert.equal(c.lightAppearance([{state:'off'}]).opacity,.15);
@@ -268,3 +268,18 @@ assert.equal(JSON.stringify(c.entitiesFor(powerH,{area:'r'},{type:'light',includ
 assert.equal(JSON.stringify(c.entitiesFor(powerH,{area:'r',light_entities:['light.a','light.b']},{type:'power'})),JSON.stringify(['light.a','light.b']));
 assert.equal(JSON.stringify(c.entitiesFor(powerH,{area:'r'},{type:'light',source:'manual',entities:['light.group','light.a']})),JSON.stringify(['light.group','light.a']));
 console.log('RoomPilot automatic light group preference and explicit target preservation passed');
+
+const previewSource={grid:{cols:4,rows:2},buttons:Array.from({length:5},(_,i)=>({id:'p'+i,position:{x:1,y:1,w:1,h:1}}))};
+const untouched=JSON.stringify(previewSource),mosaicDraft=c.layoutDraft(previewSource,'mosaic');
+assert.equal(JSON.stringify(previewSource),untouched);assert.equal(c.layoutPresetName(mosaicDraft),'mosaic');assert.equal(mosaicDraft.buttons[0].position.w,2);
+assert.equal(c.layoutPresetName({...mosaicDraft,layout_preset:undefined}),'mosaic');
+assert.equal(c.layoutPresetName(c.layoutDraft(mosaicDraft,'honeycomb')),'honeycomb');
+const orderItems=[{id:'one',position:{x:2,y:3,w:1,h:1}},{id:'two',position:{mode:'auto'}}];
+assert.equal(c.reorderList(orderItems,0,1),true);assert.equal(orderItems[1].position.x,2);assert.equal(c.reorderList(orderItems,1,1),false);
+console.log('Transactional layout preview, preset persistence and stable reorder passed');
+
+assert.equal(c.effectiveButtonShape({outer_layout:'honeycomb',shape:'hexagon',honeycomb_shape:'rounded_hexagon'},{}),'rounded_hexagon');
+assert.equal(c.effectiveButtonShape({outer_layout:'honeycomb',shape:'hexagon',honeycomb_shape:'rounded_hexagon'},{shape:'honeycomb_cell'}),'honeycomb_cell');
+assert.equal(c.effectiveButtonShape({outer_layout:'rectangular',shape:'oval'},{shape:'circle'}),'circle');
+assert.equal(c.effectiveButtonShape({outer_layout:'honeycomb',shape:'rounded_hexagon'},{}),'rounded_hexagon');
+console.log('Effective shape default and override precedence passed');

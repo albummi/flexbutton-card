@@ -1,0 +1,15 @@
+class FlexButtonCard extends HTMLElement{
+  constructor(){super();this.attachShadow({mode:'open'});this.views=[];this.watch=[];this._width=0;this._ro=typeof ResizeObserver==='function'?new ResizeObserver(entries=>{const width=entries[0]?.contentRect.width||0;if(width&&width!==this._width){this._width=width;this.reflow();}}):null;}
+  connectedCallback(){this._ro?.observe(this);}
+  disconnectedCallback(){this._ro?.disconnect();if(this.dialog?.open)this.dialog.close();}
+  setConfig(config){if(!Array.isArray(config.buttons)||!config.buttons.length||config.buttons.length>20)throw Error('buttons: 1–20');this.config=normalizeEditorConfig(config);this.build();if(this._hass)this.update();}
+  set hass(h){const old=this._hass;this._hass=h;if(!old||old.entities!==h.entities||old.devices!==h.devices||old.language!==h.language||this.watch.some(id=>old.states[id]!==h.states[id]))this.update();else this.updateDialog();}
+  get hass(){return this._hass;}
+  t(k){return tr(this._hass,k);}
+  ids(b,e){return entitiesFor(this._hass,b,e);}
+  static getStubConfig(){return {grid:{cols:4,rows:2},buttons:[{id:'room',name:'Room',icon:'mdi:sofa',position:{x:1,y:1,w:2,h:2},elements:[]}]};}
+  static getConfigElement(){return document.createElement('flexbutton-card-editor');}
+  getGridOptions(){return {columns:12,rows:'auto',min_columns:3};}
+  getLayoutOptions(){return {grid_columns:4,grid_rows:'auto'};}
+  getCardSize(){return 3;}
+}

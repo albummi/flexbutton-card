@@ -71,3 +71,7 @@ At 82b0fe54657b5e93552000cb32cf7a19da1f1cb2 validation and manual passed; downlo
 At 3e4bd745328626d0a05208f93663dfbe1572ffa6 validation 52189081431 (test 161384257848, HACS 161384258148) and manual 52189081456 (docs 161384257961) passed; artifact 18007308810 available. Decisions 6/19 shared placement checks passed. Decisions 22/32: automatic group preference and individual-light fallback regression added on successor, pending exact-head CI and actual HA verification.
 
 At b9e20a2 decision 25 remains open: official HACS rejected the manifest despite passing test and manual jobs. Minimal current manifest submitted for verification; no validation checks skipped.
+
+### Source module migration
+
+The previous `src/core.js` and `src/card.js` are replaced by the corresponding named functions in `src/core/`, `src/runtime/`, `src/editor/`, `src/shared/` and `src/styles/`; see `src/manifest.json` for the exact build order. Existing evidence refers to the same functions, not to removed monolithic files. Decision 17 and 31 follow-up: staged layout preview, preset persistence, visible inline element settings and independent instance shape/area overrides; tests pending on new head.

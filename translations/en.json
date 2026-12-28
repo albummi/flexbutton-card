@@ -341,5 +341,20 @@
   "area_proposal_hint": "Optional: add detected device types from the area. Skip to start empty.",
   "suggest_from_area": "Suggest from area",
   "show_standard_slots": "Show standard positions",
-  "honeycomb_cell": "Regular honeycomb cell"
+  "honeycomb_cell": "Regular honeycomb cell",
+  "default_button_shape": "Default main-button shape",
+  "button_shape": "This main-button shape",
+  "button_shape_hint": "Without an override, inherit the linked template or the card's default shape.",
+  "honeycomb_shape_hint": "Honeycomb supports hexagonal forms only. Other saved shapes are retained for the rectangular grid.",
+  "auto_other_area": "Automatic (different area)",
+  "no_area": "No area",
+  "layout_preview_pending": "Preview – not applied. Apply to adopt this arrangement.",
+  "layout_preview_current": "Current arrangement",
+  "reorder": "Reorder",
+  "edit_element": "Edit element",
+  "sort_order_hint": "Drag the handle. Order affects automatic placement; change fixed positions in the preview.",
+  "default_scaling": "Default scaling",
+  "button_scaling": "This button's scaling",
+  "override_dialog_timeout": "Override dialog timeout",
+  "button_light_override_hint": "Power uses the main button's light selection. Choose Manual for another selection."
 }
