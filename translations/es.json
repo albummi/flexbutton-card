@@ -405,5 +405,9 @@
   "select_overlapping_button": "Seleccionar botón (también superpuesto)",
   "enable_half_honeycomb": "Activar medias celdas",
   "add_half_honeycomb": "Añadir media celda",
-  "half_honeycomb": "Media celda"
+  "half_honeycomb": "Media celda",
+  "outer_preview_mode": "Vista previa de botones",
+  "all": "Todos los botones",
+  "live": "Estado en vivo",
+  "selected": "Solo botón seleccionado"
 }

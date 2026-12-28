@@ -405,5 +405,9 @@
   "select_overlapping_button": "Select button (including overlapping)",
   "enable_half_honeycomb": "Enable half honeycomb cells",
   "add_half_honeycomb": "Add half honeycomb cell",
-  "half_honeycomb": "Half honeycomb cell"
+  "half_honeycomb": "Half honeycomb cell",
+  "outer_preview_mode": "Button preview",
+  "all": "All buttons",
+  "live": "Live state",
+  "selected": "Selected button only"
 }

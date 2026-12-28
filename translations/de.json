@@ -405,5 +405,9 @@
   "select_overlapping_button": "Button auswählen (auch überlagerte)",
   "enable_half_honeycomb": "Halbe Waben aktivieren",
   "add_half_honeycomb": "Halbe Wabe hinzufügen",
-  "half_honeycomb": "Halbe Wabe"
+  "half_honeycomb": "Halbe Wabe",
+  "outer_preview_mode": "Vorschau der Buttons",
+  "all": "Alle Buttons",
+  "live": "Live-Zustand",
+  "selected": "Nur ausgewählter Button"
 }

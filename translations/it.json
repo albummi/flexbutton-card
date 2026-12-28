@@ -405,5 +405,9 @@
   "select_overlapping_button": "Seleziona pulsante (anche sovrapposto)",
   "enable_half_honeycomb": "Attiva mezze celle",
   "add_half_honeycomb": "Aggiungi mezza cella",
-  "half_honeycomb": "Mezza cella"
+  "half_honeycomb": "Mezza cella",
+  "outer_preview_mode": "Anteprima pulsanti",
+  "all": "Tutti i pulsanti",
+  "live": "Stato live",
+  "selected": "Solo pulsante selezionato"
 }
