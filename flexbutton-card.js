@@ -300,6 +300,22 @@ function nearestSnapSlot(p,slots,width){
   return best;
 }
 
+function resetManualPosition(config,id,width){
+  const key=manualPositionKey(config),selected=config.buttons.find(b=>b.id===id);
+  if(!key||!selected||!selected[key])return;
+  if(config.outer_layout==='honeycomb'){
+    const items=config.buttons.map(b=>resolveButton(b,config.templates)),auto=items.map(b=>{const copy={...b};delete copy[key];return copy;});
+    const current=compactGeometry(config,items,width).boxes,standard=compactGeometry(config,auto,width).boxes,old=current.get(id),target=standard.get(id);
+    if(old&&target){const cx=target.left+target.width/2,cy=target.top+target.height/2;
+      const neighbor=config.buttons.find(b=>b.id!==id&&current.has(b.id)&&Math.hypot(current.get(b.id).left+current.get(b.id).width/2-cx,current.get(b.id).top+current.get(b.id).height/2-cy)<2);
+      if(neighbor){const q=current.get(neighbor.id),p=standard.get(neighbor.id),left=clamp(old.left+(old.width-q.width)/2,0,Math.max(0,width-q.width)),top=Math.max(0,old.top+(old.height-q.height)/2);
+        if(p&&Math.hypot(left-p.left,top-p.top)<1)delete neighbor[key];else neighbor[key]={x:left/width,y:top/width};
+      }
+    }
+  }
+  delete selected[key];
+}
+
 /* FlexButton core: entities. */
 const kindMatch=(id,s,type)=>{
   const d=id.split('.')[0],c=s?.attributes?.device_class;
@@ -1367,7 +1383,7 @@ installMethods(FlexButtonEditor, {
     }else if(enabled&&['two_columns','three_columns','horizontal','vertical'].includes(preset)){
       const count=compactColumnCount(cfg,320,8),note=node('small');note.textContent=this.t('buttons_per_row')+': '+count+' · '+this.t('columns_from_preset');sizePanel.append(note);
     }
-    const manualKey=manualPositionKey(cfg);if(enabled&&manualKey){this.field(sizePanel,'snap_enabled',this._snapEnabled!==false,v=>{this._snapEnabled=v;this.render();},{type:'checkbox'});if(this._snapEnabled!==false&&preset!=='honeycomb')this.field(sizePanel,'snap_grid',String(this._snapGrid??5),v=>{this._snapGrid=Number(v);this.render();},{options:['0','5','10','20']});if(selected)this.action(sizePanel,'reset_selected_position',()=>this.layoutEdit(()=>{delete selected[manualKey];}),!selected[manualKey]);const note=node('small');note.textContent=this.t('manual_placement_hint');sizePanel.append(note);this.action(sizePanel,'reset_manual_positions',()=>this.layoutEdit(()=>{for(const b of cfg.buttons)delete b[manualKey];}),!cfg.buttons.some(b=>b[manualKey]));if(selected&&preset==='honeycomb_big_center')this.action(sizePanel,'set_big_center',()=>this.layoutEdit(()=>{reorderList(cfg.buttons,cfg.buttons.indexOf(selected),0);for(const b of cfg.buttons)delete b[manualKey];}),cfg.buttons[0]===selected);}
+    const manualKey=manualPositionKey(cfg);if(enabled&&manualKey){this.field(sizePanel,'snap_enabled',this._snapEnabled!==false,v=>{this._snapEnabled=v;this.render();},{type:'checkbox'});if(this._snapEnabled!==false&&preset!=='honeycomb')this.field(sizePanel,'snap_grid',String(this._snapGrid??5),v=>{this._snapGrid=Number(v);this.render();},{options:['0','5','10','20']});if(selected)this.action(sizePanel,'reset_selected_position',()=>this.layoutEdit(()=>{resetManualPosition(cfg,selected.id,this.layoutPreview?._width||320);}),!selected[manualKey]);const note=node('small');note.textContent=this.t('manual_placement_hint');sizePanel.append(note);this.action(sizePanel,'reset_manual_positions',()=>this.layoutEdit(()=>{for(const b of cfg.buttons)delete b[manualKey];}),!cfg.buttons.some(b=>b[manualKey]));if(selected&&preset==='honeycomb_big_center')this.action(sizePanel,'set_big_center',()=>this.layoutEdit(()=>{reorderList(cfg.buttons,cfg.buttons.indexOf(selected),0);for(const b of cfg.buttons)delete b[manualKey];}),cfg.buttons[0]===selected);}
     pair(cfg,['compact_width','compact_height']);const hint=node('small');hint.textContent=this.t('compact_size_hint');sizePanel.append(hint);
     if(!enabled)this.action(sizePanel,'enable_compact_layout',()=>this.layoutEdit(activate));
     if(selected&&enabled){const label=node('strong');label.textContent=this.t('selected_button_size')+': '+(selected.name||selected.id);sizePanel.append(label);pair(selected,['compact_local_width','compact_local_height']);this.action(sizePanel,'inherit_button_size',()=>this.layoutEdit(()=>{delete selected.button_size;}),!selected.button_size);}

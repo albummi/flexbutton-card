@@ -193,15 +193,18 @@ def main():
             page.evaluate("window.editor.history(true)")
             assert page.evaluate("window.editor.config.buttons[0].position.x")==before
             page.evaluate("window.editor.scope='inner';window.editor.editorTab='position';window.editor.render()")
-            assert ed.locator(".fb-tabs button").count()==2
-            assert ed.locator("details[data-section=layout]").is_visible()
+            assert ed.locator(".fb-tabs button").count()==0
+            assert not ed.locator("details[data-section=layout]").is_visible()
+            assert ed.locator("[data-inner-grid-settings]").is_visible()
             assert not ed.locator("details[data-section=card_settings]").is_visible()
-            ed.locator(".fb-tabs button").first.click()
             assert ed.locator("details[data-section=elements]").is_visible()
             assert ed.locator("select optgroup").count()==3
-            ed.locator(".fb-tabs button").last.click()
-            assert ed.locator("details[data-section=design]").is_visible()
-            assert not ed.locator("details[data-section=elements]").is_visible()
+            appearance=ed.locator("details[data-section=design]")
+            assert appearance.is_visible()
+            if not appearance.evaluate("(n)=>n.open"): appearance.locator("summary").click()
+            assert appearance.evaluate("(n)=>n.open")
+            assert ed.locator("details[data-section=elements]").is_visible()
+            assert appearance.evaluate("(n)=>n.previousElementSibling.dataset.section")=="elements"
             page.evaluate("""() => {
                 const ed=window.editor,b=ed.config.buttons[0];
                 b.main={position:{x:3,y:3,w:4,h:3}};

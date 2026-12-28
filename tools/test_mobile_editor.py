@@ -19,7 +19,7 @@ def main():
             page.screenshot(path=str(ROOT/"docs/screenshots"/("mobile-editor-"+engine+".png")))
             preset.select_option("room")
             ed.get_by_role("button",name="Button hinzufügen",exact=True).click()
-            assert ed.locator(".fb-tabs button").count()==2
+            assert ed.locator(".fb-tabs button").count()==0
             assert ed.get_by_role("button",name="← Alle Buttons",exact=True).is_visible()
             assert not ed.locator(".fb-button-manager").count()
             before=page.evaluate("window.editor.config.buttons.length")
@@ -257,7 +257,9 @@ def main():
             ed.locator(".fb-layout-commit button").last.click()
             assert page.evaluate("window.editor.config.default_button_size.h")==2
             ed.locator(".fb-button-edit").first.click()
-            ed.locator(".fb-tabs button").last.click()
+            appearance=ed.locator("details[data-section=design]")
+            if not appearance.evaluate("(n)=>n.open"): appearance.locator("summary").click()
+            assert ed.locator("details[data-section=elements]").is_visible()
             ed.get_by_label("Form dieses Hauptbuttons",exact=True).select_option("honeycomb_cell")
             assert ed.locator(".fb-preview .tile.honeycomb_cell").count()==1
             ed.get_by_label("Form dieses Hauptbuttons",exact=True).select_option("inherit")
@@ -338,6 +340,31 @@ def main():
             assert page.evaluate("window.editor._layoutDraft.buttons[1].id")=="b1"
             ed.locator(".fb-layout-commit button").last.click()
             assert page.evaluate("window.editor.config.free_canvas")
+            assert len(page.evaluate("window.calls"))==0
+            # Visible empty honeycomb slots, pointer alignment, and independent reset.
+            page.evaluate("""() => {const e=window.editor;e.scope='outer';e.selectedButton='b0';e.setConfig({layout_preset:'honeycomb',outer_layout:'honeycomb',compact_honeycomb_columns:3,button_size:{width:'60px'},grid:{cols:4,rows:2},buttons:Array.from({length:4},(_,i)=>({id:'b'+i,name:'B'+i,elements:[]}))});e._snapEnabled=true;e._opened.add('layout');e.render();window.calls=[];}""")
+            ghost=ed.locator(".fb-snap-slot").first
+            assert ghost.is_visible()
+            ghost.click()
+            assert page.evaluate("window.editor._layoutDraft.buttons[0].honeycomb_free_position!=null")
+            ed.get_by_role("button",name="Standardposition übernehmen",exact=True).click()
+            assert page.evaluate("window.editor._layoutDraft.buttons[0].honeycomb_free_position==null")
+            ed.locator(".fb-layout-commit button").last.click()
+            page.evaluate("""() => {const e=window.editor;e.scope='outer';e.selectedButton='b1';e.setConfig({layout_preset:'free',free_canvas:true,button_size:{width:'60px',height:'60px'},grid:{cols:4,rows:2},buttons:[{id:'b0',name:'A',free_position:{x:0,y:0},elements:[]},{id:'b1',name:'B',free_position:{x:.5,y:.2},elements:[]}]});e._opened.add('layout');e.render();}""")
+            target=ed.locator('.fb-compact-box[data-button-id="b1"]')
+            target.scroll_into_view_if_needed()
+            pos=target.bounding_box()
+            stage=ed.locator(".fb-compact-editor").bounding_box()
+            x,y=pos["x"]+pos["width"]/2,pos["y"]+pos["height"]/2
+            ty=stage["y"]+pos["height"]/2+3
+            page.mouse.move(x,y);page.mouse.down();page.mouse.move(x,ty,steps=6)
+            assert ed.locator(".fb-snap-y").is_visible()
+            page.mouse.up()
+            assert abs(page.evaluate("window.editor._layoutDraft.buttons[1].free_position.y"))<.001
+            ed.get_by_role("button",name="Standardposition übernehmen",exact=True).click()
+            assert page.evaluate("window.editor._layoutDraft.buttons[1].free_position==null")
+            ed.get_by_label("Fangfunktion und Hilfslinien",exact=True).uncheck()
+            assert not ed.get_by_label("Fangraster (px, 0 = nur Nachbarn)",exact=True).count()
             assert len(page.evaluate("window.calls"))==0
             # Verify real CSS geometry, not only configured grid-area strings.
             page.goto(url+"?theme=dark");page.wait_for_function("window.ready")

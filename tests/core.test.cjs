@@ -1,5 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const c=vm.createContext({structuredClone});vm.runInContext(JSON.parse(fs.readFileSync('src/manifest.json','utf8')).core.map(p=>fs.readFileSync(p,'utf8')).join('\n')+'\nObject.assign(globalThis,{grid,rect,layout,resizeRect,lightAppearance,resizeItems,stableId,ensureIds,cellOutside,conditionActive,summaryValue,entitiesFor,activeAlarms,alarmText,resolveButton,starter,outerLayout,matchingStyle,exportObject,importObject,migrateRoomPilot,dialogEntries,alarmPlan,duplicateButton,resolveAction,shapeContains,hexPoints,resizeAlarmPositions,linkTemplate,restoreTemplateBackup,buttonLightIds,powerPlan,compatibleLight,lightTemperatureRange,dialogTree,dialogTreeKey,ownCondition,displayVisible,mainLightIds,centerRect,alarmDependencies,normalizeEditorConfig,vacuumSupports,vacuumStyle,confirmationMode,submenuEntries,submenuState,lightHS,averageHS,lightDialogTypes,newButtonPlacement,newElementPlacement,honeycombSlots,honeycombGeometry,honeycombMove,honeycombShape,outerPreset,standardSlots,freeStandardSlot,areaProposal,ROOM_AREA_ORDER,placeImportedButton,portableTemplate,layoutDraft,layoutPresetName,reorderList,effectiveButtonShape,valueGradient,viewportVisible,honeycombSize,scaledHoneycombBox,defaultButtonSize,inheritsButtonSize,sizeLayout,compactEnabled,sizeValue,compactDimensions,compactGeometry,compactColumnCount,manualPositionKey,centerHoneycomb});',c);
+const c=vm.createContext({structuredClone});vm.runInContext(JSON.parse(fs.readFileSync('src/manifest.json','utf8')).core.map(p=>fs.readFileSync(p,'utf8')).join('\n')+'\nObject.assign(globalThis,{grid,rect,layout,resizeRect,lightAppearance,resizeItems,stableId,ensureIds,cellOutside,conditionActive,summaryValue,entitiesFor,activeAlarms,alarmText,resolveButton,starter,outerLayout,matchingStyle,exportObject,importObject,migrateRoomPilot,dialogEntries,alarmPlan,duplicateButton,resolveAction,shapeContains,hexPoints,resizeAlarmPositions,linkTemplate,restoreTemplateBackup,buttonLightIds,powerPlan,compatibleLight,lightTemperatureRange,dialogTree,dialogTreeKey,ownCondition,displayVisible,mainLightIds,centerRect,alarmDependencies,normalizeEditorConfig,vacuumSupports,vacuumStyle,confirmationMode,submenuEntries,submenuState,lightHS,averageHS,lightDialogTypes,newButtonPlacement,newElementPlacement,honeycombSlots,honeycombGeometry,honeycombMove,honeycombShape,outerPreset,standardSlots,freeStandardSlot,areaProposal,ROOM_AREA_ORDER,placeImportedButton,portableTemplate,layoutDraft,layoutPresetName,reorderList,effectiveButtonShape,valueGradient,viewportVisible,honeycombSize,scaledHoneycombBox,defaultButtonSize,inheritsButtonSize,sizeLayout,compactEnabled,sizeValue,compactDimensions,compactGeometry,compactColumnCount,manualPositionKey,centerHoneycomb,snapPosition,honeycombSnapSlots,nearestSnapSlot,resetManualPosition});',c);
 const g=c.grid({cols:3,rows:2});const l=c.layout([{id:'fixed',position:{x:2,y:1,w:2,h:1}},{id:'overlap',position:{x:2,y:1}},{id:'auto',position:{mode:'auto'}}],g);assert.equal(l.collisions.length,1);assert.equal(l.positions.get('auto').x,1);assert.equal(l.positions.get('auto').y,1);
 const p=c.resizeRect({x:3,y:3,w:2,h:2},{cols:10,rows:10},{cols:20,rows:20});assert.equal(p.x,5);assert.equal(p.w,4);
 const s=[{state:'on',attributes:{brightness:128,rgb_color:[255,0,0]}},{state:'off',attributes:{}}];assert.equal(c.lightAppearance(s).color,'rgb(255,0,0)');assert.ok(c.lightAppearance(s).opacity<.4);assert.equal(c.lightAppearance(s,{follow_brightness:false}).opacity,1);assert.equal(c.lightAppearance(s,{follow_color:false,color:'blue'}).color,'blue');assert.equal(c.lightAppearance([{state:'unavailable'}]).opacity,1);assert.equal(c.lightAppearance([{state:'off'}]).opacity,.15);
@@ -391,3 +391,32 @@ console.log('Fixed column precedence, staggered honeycomb and mixed-size clearan
   assert.equal(c.manualPositionKey({...free,layout_preset:'mosaic'}),null);
 }
 console.log('Big center rings, mosaic, fractional manual placement, overlap and default gap passed');
+
+{
+  const items=Array.from({length:19},(_,i)=>({id:'dense'+i})),cfg={layout_preset:'honeycomb_big_center',outer_layout:'honeycomb',button_size:{width:'180px'},buttons:items,gap:2};
+  for(const width of [180,320,900]){
+    const p=[...c.compactGeometry(cfg,items,width).boxes.values()];
+    for(let i=1;i<p.length;i++){
+      const a=p[i],clearance=q=>Math.max(...[[0,1],[Math.sqrt(3)/2,.5],[Math.sqrt(3)/2,-.5]].map(([x,y])=>Math.abs(x*(a.left+a.width/2-q.left-q.width/2)+y*(a.top+a.height/2-q.top-q.height/2))))-(a.height+q.height)/2;
+      assert.ok(Math.abs(Math.min(...p.slice(0,i).map(clearance))-2)<1e-4);
+      if(i<=6)assert.ok(Math.abs(clearance(p[0])-2)<1e-4);
+    }
+  }
+  const neighbor={left:100,top:100,width:60,height:60};
+  const aligned=c.snapPosition({left:104,top:103,width:60,height:60},[neighbor],320,5);
+  assert.equal(aligned.left,100);assert.equal(aligned.top,100);assert.equal(aligned.guideX,100);assert.equal(aligned.guideY,100);
+  const gridSnap=c.snapPosition({left:23,top:28,width:60,height:60},[],320,10);
+  assert.equal(gridSnap.left,20);assert.equal(gridSnap.top,30);
+  const honey={...cfg,layout_preset:'honeycomb',compact_honeycomb_columns:3,button_size:{width:'60px'},buttons:items.slice(0,4)};
+  const auto=c.compactGeometry(honey,honey.buttons,320),slots=c.honeycombSnapSlots(honey,honey.buttons,320);
+  assert.ok(slots.length>honey.buttons.length);
+  const empty=slots[slots.length-1],hit=c.nearestSnapSlot({...empty,left:empty.left+3,top:empty.top-3},slots,320);
+  assert.equal(hit.left,empty.left);assert.equal(hit.top,empty.top);
+  const a=auto.boxes.get('dense0'),b=auto.boxes.get('dense1');
+  honey.buttons[0].honeycomb_free_position={x:b.left/320,y:b.top/320};
+  honey.buttons[1].honeycomb_free_position={x:a.left/320,y:a.top/320};
+  c.resetManualPosition(honey,'dense0',320);
+  assert.equal(honey.buttons[0].honeycomb_free_position,undefined);
+  assert.equal(honey.buttons[1].honeycomb_free_position,undefined);
+}
+console.log('Exact center-ring contact, edge/center snap, empty slots and individual reset passed');

@@ -278,3 +278,19 @@ function nearestSnapSlot(p,slots,width){
   }
   return best;
 }
+
+function resetManualPosition(config,id,width){
+  const key=manualPositionKey(config),selected=config.buttons.find(b=>b.id===id);
+  if(!key||!selected||!selected[key])return;
+  if(config.outer_layout==='honeycomb'){
+    const items=config.buttons.map(b=>resolveButton(b,config.templates)),auto=items.map(b=>{const copy={...b};delete copy[key];return copy;});
+    const current=compactGeometry(config,items,width).boxes,standard=compactGeometry(config,auto,width).boxes,old=current.get(id),target=standard.get(id);
+    if(old&&target){const cx=target.left+target.width/2,cy=target.top+target.height/2;
+      const neighbor=config.buttons.find(b=>b.id!==id&&current.has(b.id)&&Math.hypot(current.get(b.id).left+current.get(b.id).width/2-cx,current.get(b.id).top+current.get(b.id).height/2-cy)<2);
+      if(neighbor){const q=current.get(neighbor.id),p=standard.get(neighbor.id),left=clamp(old.left+(old.width-q.width)/2,0,Math.max(0,width-q.width)),top=Math.max(0,old.top+(old.height-q.height)/2);
+        if(p&&Math.hypot(left-p.left,top-p.top)<1)delete neighbor[key];else neighbor[key]={x:left/width,y:top/width};
+      }
+    }
+  }
+  delete selected[key];
+}

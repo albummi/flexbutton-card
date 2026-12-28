@@ -2,6 +2,8 @@
 
 ## 0.0.4-dev
 
+- Compact Big Center rings with exact hexagon side clearance. Restore magnetic honeycomb slots, optional snap grid and horizontal/vertical alignment guides, and independent position reset. Move Appearance below Elements and remove the remaining tabs.
+
 - Restore true manual placement for compact honeycomb and free canvas, including intentional overlap. Add Honeycomb Big Center, repair mosaic with explicit default size, default to 2px gap, and consolidate inner positioning into the preview.
 
 - Honor fixed column presets even with oversized buttons; restore buttons-per-row controls for compact grid and honeycomb and preserve staggered honeycomb geometry with compact mixed-size clearance.
