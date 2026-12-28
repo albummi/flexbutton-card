@@ -386,8 +386,12 @@
   "buttons_per_row": "Buttons per row",
   "columns_from_preset": "Set by layout preset",
   "honeycomb_big_center": "Honeycomb Big Center",
-  "manual_placement_hint": "Drag buttons freely to the desired position. Overlap is allowed. Arrow keys move one pixel, Shift moves ten. Restore automatic positions at any time.",
+  "manual_placement_hint": "Drag buttons freely. Snap to prepared honeycomb slots or align other shapes using edge and center guides and a snap grid. Turn snapping off for unrestricted overlap.",
   "reset_manual_positions": "Restore automatic positions",
   "set_big_center": "Use as large center",
-  "inner_grid_settings": "Inner grid – advanced settings"
+  "inner_grid_settings": "Inner grid – advanced settings",
+  "snap_enabled": "Snap and alignment guides",
+  "snap_grid": "Snap grid (px, 0 = neighbors only)",
+  "snap_empty_slot": "Empty honeycomb slot",
+  "reset_selected_position": "Restore selected position"
 }

@@ -197,27 +197,100 @@ function manualGeometry(c,items,width,geo){
   }
   geo.height=Math.max(0,...[...geo.boxes.values()].map(b=>b.top+b.height));return geo;
 }
-// Concentric flat-top hexagon rings: a large center, then six and twelve
-// smaller neighbors. Conservative circumcircle separation between rings
-// ensures clearance even for explicit size overrides.
+// Find the exit of the exact hexagonal exclusion region along a ray.
+// The separating axes enforce the requested side clearance, not a circle gap.
+function hexRayExit(dx,dy,q,r){
+  let lo=0,hi=Infinity;
+  for(const [nx,ny] of [[0,1],[Math.sqrt(3)/2,.5],[Math.sqrt(3)/2,-.5]]){
+    const v=dx*nx+dy*ny,p=q.cx*nx+q.cy*ny;
+    if(Math.abs(v)<1e-10){if(Math.abs(p)>=r-1e-9)return 0;continue;}
+    const a=(p-r)/v,b=(p+r)/v;lo=Math.max(lo,Math.min(a,b));hi=Math.min(hi,Math.max(a,b));
+    if(hi<=lo+1e-9)return 0;
+  }
+  return Number.isFinite(hi)?Math.max(0,hi):0;
+}
 function centerHoneycomb(c,items,width,gap){
   if(!items.length)return {boxes:new Map(),height:0,gap,columns:0};
   const base=compactDimensions(c,items[0],width,gap).width;
   const requested=items.map((b,i)=>b.button_size?compactDimensions(c,b,width,gap).width:base*(i===0?1:i<=6?.65:i<=18?.42:.28));
   const calculate=scale=>{
     const out=[{cx:0,cy:0,w:requested[0]*scale}],normal=Math.sqrt(3)/2;
-    let previousRadius=0,previousMax=requested[0]*scale/2;
     for(let start=1,ring=1;start<items.length;ring++){
-      const count=ring*6,end=Math.min(items.length,start+count),max=Math.max(...requested.slice(start,end))*scale/2;
-      const radius=Math.max(previousRadius+(ring===1?normal*(previousMax+max):previousMax+max)+gap,(max*2+gap)/(2*Math.sin(Math.PI/count)));
-      for(let i=start;i<end;i++){const angle=Math.PI/2+(i-start)*2*Math.PI/count;out.push({cx:radius*Math.cos(angle),cy:radius*Math.sin(angle),w:requested[i]*scale});}
-      previousRadius=radius;previousMax=max;start=end;
+      const count=ring*6,end=Math.min(items.length,start+count);
+      for(let i=start;i<end;i++){
+        const w=requested[i]*scale,angle=Math.PI/2+(i-start)*2*Math.PI/count,dx=Math.cos(angle),dy=Math.sin(angle);
+        let radius=0;
+        for(const q of out)radius=Math.max(radius,hexRayExit(dx,dy,q,normal*(w+q.w)/2+gap));
+        out.push({cx:radius*dx,cy:radius*dy,w});
+      }
+      start=end;
     }
     const half=Math.max(...out.map(p=>Math.abs(p.cx)+p.w/2));return {out,half};
   };
   let scale=1,geo=calculate(scale);
-  if(geo.half*2>width){let lo=0,hi=1;for(let i=0;i<30;i++){const mid=(lo+hi)/2;if(calculate(mid).half*2<=width)lo=mid;else hi=mid;}geo=calculate(lo);}
+  if(geo.half*2>width){let lo=0,hi=1;for(let i=0;i<24;i++){const mid=(lo+hi)/2;if(calculate(mid).half*2<=width)lo=mid;else hi=mid;}geo=calculate(lo);}
   const minY=Math.min(...geo.out.map(p=>p.cy-p.w*Math.sqrt(3)/4)),boxes=new Map();let height=0;
   for(const [i,p] of geo.out.entries()){const h=p.w*Math.sqrt(3)/2,box={left:width/2+p.cx-p.w/2,top:p.cy-h/2-minY,width:p.w,height:h};boxes.set(items[i].id,box);height=Math.max(height,box.top+h);}
   return {boxes,height,gap,columns:0};
+}
+
+// Snap to neighboring edges or centers independently along each axis.
+// Optional step grid is secondary to magnetic neighbor alignment.
+function snapPosition(p,others,width,step=0,threshold=8){
+  const maxX=Math.max(0,width-p.width),x=clamp(p.left,0,maxX),y=Math.max(0,p.top);
+  const match=(value,length,axis,span,max)=>{
+    let best=null;
+    for(const q of others)for(const edge of [0,.5,1])for(const anchor of [0,.5,1]){
+      const line=q[axis]+q[span]*edge,target=line-length*anchor,dist=Math.abs(target-value);
+      if(target>=0&&target<=max&&dist<=threshold&&(!best||dist<best.dist))best={target,line,dist};
+    }
+    if(!best&&step>0){const target=clamp(Math.round(value/step)*step,0,max);return {target,line:null};}
+    return best||{target:value,line:null};
+  };
+  const a=match(x,p.width,'left','width',maxX),b=match(y,p.height,'top','height',Infinity);
+  return {left:a.target,top:b.target,guideX:a.line,guideY:b.line};
+}
+// Generate the existing automatic positions plus at least one empty row.
+// Ghost slots are editor-only; the live layout is not expanded.
+function honeycombSnapSlots(c,items,width){
+  const gap=int(c.honeycomb_gap??c.gap,2,0,40),cols=compactColumnCount(c,width,gap);
+  if(c.layout_preset==='honeycomb_big_center'||!cols)return [];
+  const key=manualPositionKey(c),clean=items.map(b=>{const copy={...b};delete copy[key];return copy;});
+  const base=compactGeometry({...c,buttons:clean},clean,width),out=[...base.boxes.values()].map(p=>({...p}));
+  // For partially occupied rows derive the next positions from the actual
+  // automatic row pitch. Use the first row as the standard stagger template.
+  const row=out.slice(0,cols);if(!row.length)return out;
+  const w=row[0].width,h=row[0].height,dx=.75*w+Math.sqrt(3)/2*base.gap,dy=h+base.gap;
+  const count=Math.min(21,Math.ceil(items.length/cols)+1);
+  for(let y=0;y<count;y++)for(let x=0;x<cols;x++){
+    if(y*cols+x<items.length)continue;
+    const r=row[x]||{left:x*dx,top:x%2*dy/2,width:w,height:h};
+    if(r.left+r.width<=width+1e-5)out.push({...r,top:r.top+y*dy});
+  }
+  return out;
+}
+function nearestSnapSlot(p,slots,width){
+  let best=null;
+  for(const s of slots){const left=s.left+(s.width-p.width)/2,top=s.top+(s.height-p.height)/2;
+    if(left< -1e-5||left+p.width>width+1e-5||top< -1e-5)continue;
+    const d=Math.hypot(p.left-left,p.top-top);
+    if(d<=Math.max(12,Math.min(s.width,s.height)*.48)&&(!best||d<best.distance))best={left:Math.max(0,left),top:Math.max(0,top),guideX:s.left+s.width/2,guideY:s.top+s.height/2,slot:s,distance:d};
+  }
+  return best;
+}
+
+function resetManualPosition(config,id,width){
+  const key=manualPositionKey(config),selected=config.buttons.find(b=>b.id===id);
+  if(!key||!selected||!selected[key])return;
+  if(config.outer_layout==='honeycomb'){
+    const items=config.buttons.map(b=>resolveButton(b,config.templates)),auto=items.map(b=>{const copy={...b};delete copy[key];return copy;});
+    const current=compactGeometry(config,items,width).boxes,standard=compactGeometry(config,auto,width).boxes,old=current.get(id),target=standard.get(id);
+    if(old&&target){const cx=target.left+target.width/2,cy=target.top+target.height/2;
+      const neighbor=config.buttons.find(b=>b.id!==id&&current.has(b.id)&&Math.hypot(current.get(b.id).left+current.get(b.id).width/2-cx,current.get(b.id).top+current.get(b.id).height/2-cy)<2);
+      if(neighbor){const q=current.get(neighbor.id),p=standard.get(neighbor.id),left=clamp(old.left+(old.width-q.width)/2,0,Math.max(0,width-q.width)),top=Math.max(0,old.top+(old.height-q.height)/2);
+        if(p&&Math.hypot(left-p.left,top-p.top)<1)delete neighbor[key];else neighbor[key]={x:left/width,y:top/width};
+      }
+    }
+  }
+  delete selected[key];
 }
