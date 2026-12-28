@@ -1,7 +1,7 @@
 /* FlexButton core: layout-presets. */
 function newButtonPlacement(config,kind,name){
   const g=grid(config.grid),list=config.buttons||[],id=stableId(list,'button');
-  const item={...starter(kind,name),id,position:{mode:'auto',w:Math.max(1,Math.floor(g.cols/2)),h:Math.min(2,g.rows)}};const shape=effectiveButtonShape(config,item);const slots=standardSlots(item.grid,shape);for(const [i,e] of item.elements.entries())if(slots[i])e.position={...slots[i]};
+  const item={...starter(kind,name),id,position:{mode:'auto',...(config.default_button_size?defaultButtonSize(config):{w:Math.max(1,Math.floor(g.cols/2)),h:Math.min(2,g.rows)})},...(config.default_button_size?{size_mode:'inherit'}:{})};const shape=effectiveButtonShape(config,item);const slots=standardSlots(item.grid,shape);for(const [i,e] of item.elements.entries())if(slots[i])e.position={...slots[i]};
   return placeImportedButton(config,item);
 }
 
@@ -14,9 +14,9 @@ function outerPreset(items,kind,oldGrid){
   for(const [i,b] of items.entries()){
     const big=kind==='mosaic'&&i%5===0,w=big?2:1,h=big?2:1;let p=null;
     for(let y=1;y<=20-h+1&&!p;y++)for(let x=1;x<=cols-w+1&&!p;x++){const q={x,y,w,h};if(cells(q).every(k=>!used.has(k)))p=q;}
-    if(!p)return null;cells(p).forEach(k=>used.add(k));buttons.push({...b,position:p});
+    if(!p)return null;cells(p).forEach(k=>used.add(k));buttons.push({...b,position:p,size_mode:big?'custom':'inherit'});
   }
-  return {outer_layout:'rectangular',layout_preset:kind,grid:{cols,rows:Math.max(1,...buttons.map(b=>b.position.y+b.position.h-1))},buttons};
+  return {outer_layout:'rectangular',layout_preset:kind,default_button_size:{w:1,h:1},grid:{cols,rows:Math.max(1,...buttons.map(b=>b.position.y+b.position.h-1))},buttons};
 }
 // Four centered rows of three slots, with four staggered side pairs.
 /* Default layout fills continuous horizontal bands, including the center.
@@ -44,4 +44,47 @@ function layoutDraft(config,kind){
     if(draft.alarms)draft.alarms=resizeAlarmPositions(draft.alarms,old,g,'card');
   }
   return draft;
+}
+
+function defaultButtonSize(config){
+  const g=grid(config.grid);
+  if(config.default_button_size)return {w:int(config.default_button_size.w,1,1,g.cols),h:int(config.default_button_size.h,1,1,20)};
+  const counts=new Map();
+  for(const b of config.buttons||[]){const p=rect(b.position,g),key=p.w+':'+p.h;counts.set(key,(counts.get(key)||0)+1);}
+  const common=[...counts].sort((a,b)=>b[1]-a[1])[0]?.[0];
+  if(common){const [w,h]=common.split(':').map(Number);return {w,h};}
+  return {w:Math.max(1,Math.floor(g.cols/2)),h:Math.min(2,g.rows)};
+}
+function inheritsButtonSize(config,b){
+  if(b.size_mode==='inherit')return true;
+  if(b.size_mode==='custom')return false;
+  const p=rect(b.position,grid(config.grid)),d=defaultButtonSize(config);
+  return p.w===d.w&&p.h===d.h;
+}
+// Apply only an explicit size edit. Keep legacy nonstandard spans and fixed
+// custom positions where possible; grow the grid instead of clipping.
+function sizeLayout(config,size,onlyId=null,mode='inherit'){
+  const old=grid(config.grid),g={cols:old.cols,rows:20},d=defaultButtonSize(config);
+  const target={w:int(size.w,d.w,1,g.cols),h:int(size.h,d.h,1,20)};
+  const next=structuredClone(config);
+  if(!onlyId)next.default_button_size=target;
+  const changed=new Set();
+  for(const b of next.buttons){
+    const inherit=inheritsButtonSize(config,b);
+    if(!onlyId)b.size_mode=inherit?'inherit':'custom';
+    if(onlyId?b.id!==onlyId:!inherit)continue;
+    const p=rect(b.position,g);
+    b.size_mode=onlyId?mode:'inherit';b.position={...rect({...p,...target},g),...(b.position?.mode==='auto'?{mode:'auto'}:{})};
+    changed.add(b.id);
+  }
+  const ordered=[...next.buttons.filter(b=>!changed.has(b.id)),...next.buttons.filter(b=>changed.has(b.id))];
+  const positions=outerLayout(ordered,g,g.cols),rows=Math.max(old.rows,...[...positions.values()].map(p=>p.y+p.h-1));
+  if(rows>20||positions.size!==next.buttons.length)return null;
+  next.grid={cols:g.cols,rows};
+  for(const b of next.buttons){const p=positions.get(b.id);b.position={...p,...(b.position?.mode==='auto'?{mode:'auto'}:{})};}
+  if(rows!==old.rows){
+    for(const b of [...next.buttons,...(next.templates||[])])if(b.alarms)b.alarms=resizeAlarmPositions(b.alarms,old,next.grid,'card');
+    if(next.alarms)next.alarms=resizeAlarmPositions(next.alarms,old,next.grid,'card');
+  }
+  return next;
 }

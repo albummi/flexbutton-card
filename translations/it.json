@@ -369,5 +369,9 @@
   "inherit_button_size": "Usa dimensione predefinita",
   "default_honeycomb_size": "Dimensione predefinita celle (%)",
   "button_honeycomb_size": "Dimensione cella selezionata (%)",
-  "honeycomb_size_hint": "Le celle scalano dal 50 al 100 % nel proprio spazio. Riduci le colonne per celle più grandi. Trascina la maniglia per ridimensionare."
+  "honeycomb_size_hint": "Le celle scalano dal 50 al 100 % nel proprio spazio. Riduci le colonne per celle più grandi. Trascina la maniglia per ridimensionare.",
+  "main_size_layout_hint": "Ridimensiona il pulsante nel layout principale con la maniglia o i campi.",
+  "default_button_width": "Larghezza predefinita (celle)",
+  "default_button_height": "Altezza predefinita (celle)",
+  "selected_button_size": "Dimensione pulsante selezionato"
 }

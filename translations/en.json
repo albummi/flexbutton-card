@@ -369,5 +369,9 @@
   "inherit_button_size": "Use default size",
   "default_honeycomb_size": "Default honeycomb size (%)",
   "button_honeycomb_size": "Selected honeycomb size (%)",
-  "honeycomb_size_hint": "Cells scale from 50 to 100% within their slot. Reduce columns for larger slots. Drag the handle to resize one cell."
+  "honeycomb_size_hint": "Cells scale from 50 to 100% within their slot. Reduce columns for larger slots. Drag the handle to resize one cell.",
+  "main_size_layout_hint": "Resize this button in the main layout using its handle or size fields.",
+  "default_button_width": "Default width (grid cells)",
+  "default_button_height": "Default height (grid cells)",
+  "selected_button_size": "Selected button size"
 }

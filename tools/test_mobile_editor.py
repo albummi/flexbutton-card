@@ -242,6 +242,27 @@ def main():
             rows.first.locator(".fb-element-delete").click()
             assert rows.count()==1
             assert len(page.evaluate("window.calls"))==0
+            # Global shape and size are staged in the visible main layout; local overrides persist.
+            page.evaluate("""() => {const e=window.editor;e.scope='outer';e.editingTemplate=null;e.selectedButton='a';e.setConfig({shape:'rounded_rectangle',grid:{cols:4,rows:2},buttons:[{id:'a',name:'A',position:{x:1,y:1,w:2,h:1},elements:[]},{id:'b',name:'B',shape:'square',size_mode:'custom',position:{x:3,y:1,w:1,h:1},elements:[]}]});e._opened.add('layout');e.render();window.calls=[];}""")
+            shape=ed.get_by_label("Standardform der Hauptbuttons",exact=True)
+            shape.select_option("circle")
+            assert ed.locator(".fb-layout-preview .tile.circle").count()==1
+            assert ed.locator(".fb-layout-preview .tile.square").count()==1
+            assert page.evaluate("window.editor.config.shape")=="rounded_rectangle"
+            height=ed.get_by_label("Standardhöhe (Rasterzellen)",exact=True)
+            height.fill("2");height.press("Tab")
+            assert page.evaluate("window.editor._layoutDraft.buttons[0].position.h")==2
+            assert page.evaluate("window.editor._layoutDraft.buttons[1].position.h")==1
+            ed.locator(".fb-layout-commit button").last.click()
+            assert page.evaluate("window.editor.config.default_button_size.h")==2
+            ed.locator(".fb-button-edit").first.click()
+            ed.locator(".fb-tabs button").last.click()
+            ed.get_by_label("Form dieses Hauptbuttons",exact=True).select_option("honeycomb_cell")
+            assert ed.locator(".fb-preview .tile.honeycomb_cell").count()==1
+            ed.get_by_label("Form dieses Hauptbuttons",exact=True).select_option("inherit")
+            assert ed.locator(".fb-preview .tile.circle").count()==1
+            ed.get_by_role("button",name="← Alle Buttons",exact=True).click()
+            assert len(page.evaluate("window.calls"))==0
             # Verify real CSS geometry, not only configured grid-area strings.
             page.goto(url+"?theme=dark");page.wait_for_function("window.ready")
             card=page.locator("flexbutton-card")

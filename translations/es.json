@@ -369,5 +369,9 @@
   "inherit_button_size": "Usar tamaño predeterminado",
   "default_honeycomb_size": "Tamaño predeterminado del panal (%)",
   "button_honeycomb_size": "Tamaño de celda seleccionada (%)",
-  "honeycomb_size_hint": "Escala entre 50 y 100 % dentro de la celda. Reduce columnas para celdas mayores. Arrastra el asa para cambiar una celda."
+  "honeycomb_size_hint": "Escala entre 50 y 100 % dentro de la celda. Reduce columnas para celdas mayores. Arrastra el asa para cambiar una celda.",
+  "main_size_layout_hint": "Cambia el tamaño en el diseño principal con el asa o los campos.",
+  "default_button_width": "Anchura predeterminada (celdas)",
+  "default_button_height": "Altura predeterminada (celdas)",
+  "selected_button_size": "Tamaño del botón seleccionado"
 }
