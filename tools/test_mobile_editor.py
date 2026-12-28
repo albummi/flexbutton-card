@@ -95,7 +95,9 @@ def main():
             assert details.get_by_text("Nachkommastellen",exact=True).count()==1
             assert not details.get_by_text("Nachkommastellen",exact=True).is_visible()
             # Switching to manual exposes entity selection and keeps the configured position.
+            if not details.evaluate("(n)=>n.open"): details.locator(":scope > summary").click()
             general=details.locator('[data-element-group="general"]')
+            if not general.evaluate("(n)=>n.open"): general.locator(":scope > summary").click()
             general.get_by_label("Quelle",exact=True).select_option("manual")
             assert general.get_by_label("Entitäten",exact=True).is_visible()
             general.get_by_label("Entitäten",exact=True).fill("light.living")
@@ -379,13 +381,18 @@ def main():
             assert not ed.get_by_label("Fangraster (px, 0 = nur Nachbarn)",exact=True).count()
             assert len(page.evaluate("window.calls"))==0
             # Screenshot regression: mixed sizes, stale positions and ghost overlays.
-            page.evaluate("""() => {const e=window.editor;e.scope='outer';e.selectedButton='b2';e.setConfig({layout_preset:'honeycomb',outer_layout:'honeycomb',compact_honeycomb_columns:4,button_size:{width:'90px'},gap:2,grid:{cols:4,rows:4},buttons:Array.from({length:11},(_,i)=>({id:'b'+i,name:'B'+i,area:'room'+i,elements:[{id:'label',type:'text',text:'Keep'}],...(i===2?{button_size:{width:'40px'},honeycomb_free_position:{x:.5,y:.02}}:{})}))});e._snapEnabled=true;e._opened.add('layout');e.render();window.calls=[];}""")
+            page.evaluate("""() => {const e=window.editor;e.scope='outer';e.selectedButton='b2';e.setConfig({layout_preset:'honeycomb',outer_layout:'honeycomb',compact_honeycomb_columns:4,button_size:{width:'90px'},gap:2,grid:{cols:4,rows:4},buttons:Array.from({length:11},(_,i)=>({id:'b'+i,name:'B'+i,area:'room'+i,elements:[{id:'label',type:'text',text:'Keep'}],...(i===2?{button_size:{width:'40px'},honeycomb_free_position:{x:.5,y:.02},honeycomb_shape:'rounded_hexagon',shape:'rounded_rectangle',radius:16,scaling:'fixed'}:{})}))});e._snapEnabled=true;e._opened.add('layout');e.render();window.calls=[];}""")
             assert ed.locator(".fb-layout-preview .tile").nth(2).bounding_box()["width"]<ed.locator(".fb-layout-preview .tile").first.bounding_box()["width"]
             ed.get_by_role("button",name="Alle Buttons auf Standard zurücksetzen",exact=True).click()
             sizes=ed.locator(".fb-layout-preview .tile").evaluate_all("nodes=>nodes.map(n=>[n.getBoundingClientRect().width,n.getBoundingClientRect().height])")
             assert all(abs(w-sizes[0][0])<1 and abs(h-sizes[0][1])<1 for w,h in sizes),sizes
             assert page.evaluate("window.editor.config.buttons[2].button_size.width")=="40px"
-            assert page.evaluate("window.editor._layoutDraft.buttons.every(b=>!b.button_size&&!b.honeycomb_free_position&&b.elements[0].text==='Keep')")
+            assert page.evaluate("window.editor._layoutDraft.buttons.every(b=>!b.button_size&&!b.honeycomb_free_position&&!b.honeycomb_shape&&!b.shape&&b.radius==null&&!b.scaling&&b.elements[0].text==='Keep')")
+            tiles=ed.locator(".fb-layout-preview .tile")
+            assert tiles.evaluate_all("nodes=>nodes.every(n=>n.classList.contains('hexagon'))")
+            a,b,c=[tiles.nth(i).bounding_box() for i in (0,1,4)]
+            assert abs((c["y"]-a["y"]-a["height"])-2)<1,(a,c)
+            assert abs((3**.5/2)*(b["x"]-a["x"])+.5*(b["y"]-a["y"])-a["height"]-2)<1,(a,b)
             assert ed.locator(".fb-snap-slot").count()>0
             ed.locator(".fb-compact-editor").screenshot(path=str(ROOT/"docs/screenshots"/("uniform-honeycomb-reset-"+engine+".png")))
             ed.locator(".fb-layout-commit button").last.click()

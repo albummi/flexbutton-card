@@ -285,7 +285,7 @@ function honeycombSnapSlots(c,items,width){
   const gap=int(c.honeycomb_gap??c.gap,2,0,40),cols=compactColumnCount(c,width,gap);
   if(c.layout_preset==='honeycomb_big_center'||!cols)return [];
   const key=manualPositionKey(c),clean=items.filter(b=>!b.half_slot).map(b=>{const copy={...b};delete copy[key];return copy;});
-  const base=compactFullGeometry({...c,buttons:clean},clean,width),out=[...base.boxes.values()].map(p=>({...p}));
+  const base=compactGeometry({...c,buttons:clean},clean,width),out=[...base.boxes.values()].map(p=>({...p}));
   // For partially occupied rows derive the next positions from the actual
   // automatic row pitch. Use the first row as the standard stagger template.
   const row=out.slice(0,cols);if(!row.length)return out;
@@ -293,7 +293,7 @@ function honeycombSnapSlots(c,items,width){
   const count=Math.min(21,Math.ceil(clean.length/cols)+1);
   for(let y=0;y<count;y++)for(let x=0;x<cols;x++){
     if(y*cols+x<clean.length)continue;
-    const r=row[x]||{left:x*dx,top:x%2*dy/2,width:w,height:h};
+    const r=row[x]||{left:x*dx,top:row[0].top+x%2*dy/2,width:w,height:h};
     if(r.left+r.width<=width+1e-5)out.push({...r,top:r.top+y*dy});
   }
   return out;
@@ -341,7 +341,7 @@ function resetStandardButton(c,id,width=320){
   if(c.outer_layout==='honeycomb'&&compactEnabled(c))resetManualPosition(c,id,width);
   resetOuterOverrides(b);
   if(c.outer_layout==='honeycomb'){if(!compactEnabled(c))b.honeycomb_position={mode:'auto'};}
-  else if(!compactEnabled(c)){const fitted=sizeLayout(c,defaultButtonSize(c),id);if(fitted)Object.assign(c,fitted);}
+  else if(!compactEnabled(c)){const d=defaultButtonSize(c);b.position={mode:'auto',...d};const fitted=sizeLayout(c,d,id);if(fitted)Object.assign(c,fitted);}
   return true;
 }
 function resetStandardLayout(c){
@@ -1536,7 +1536,7 @@ installMethods(FlexButtonEditor, {
     const resetRow=node('div','fb-row');panel.append(resetRow);this.action(resetRow,'reset_standard_layout',()=>this.layoutEdit(()=>{resetStandardLayout(cfg);}));
     this.field(panel,'default_button_shape',honey?effectiveButtonShape(cfg,{}):cfg.shape||'rounded_rectangle',v=>this.layoutEdit(()=>{cfg[shapeKey]=v;}),{options:forms});
     const shapeNote=node('small');shapeNote.textContent=this.t('default_shape_scope_hint');panel.append(shapeNote);
-    if(selected&&!selected.half_slot)this.action(resetRow,'reset_selected_layout',()=>this.layoutEdit(()=>{resetStandardButton(cfg,selected.id,this.layoutPreview?._width||320);}),!hasOuterOverrides(selected)&&!hasOuterOverrides(resolveButton(selected,cfg.templates)));const resetHint=node('small');resetHint.textContent=this.t('reset_layout_hint');panel.append(resetHint);
+    if(selected&&!selected.half_slot)this.action(resetRow,'reset_selected_layout',()=>this.layoutEdit(()=>{resetStandardButton(cfg,selected.id,this.layoutPreview?._width||320);}),!hasOuterOverrides(selected)&&!hasOuterOverrides(resolveButton(selected,cfg.templates))&&(honey||compactEnabled(cfg)||selected.position?.mode==='auto'));const resetHint=node('small');resetHint.textContent=this.t('reset_layout_hint');panel.append(resetHint);
     this.compactSizeFields(panel,cfg,selected);
     if(!compactEnabled(cfg)){const legacy=this.section(panel,'legacy_grid_settings');
     if(honey){

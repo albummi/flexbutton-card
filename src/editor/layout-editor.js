@@ -126,7 +126,7 @@ installMethods(FlexButtonEditor, {
     const resetRow=node('div','fb-row');panel.append(resetRow);this.action(resetRow,'reset_standard_layout',()=>this.layoutEdit(()=>{resetStandardLayout(cfg);}));
     this.field(panel,'default_button_shape',honey?effectiveButtonShape(cfg,{}):cfg.shape||'rounded_rectangle',v=>this.layoutEdit(()=>{cfg[shapeKey]=v;}),{options:forms});
     const shapeNote=node('small');shapeNote.textContent=this.t('default_shape_scope_hint');panel.append(shapeNote);
-    if(selected&&!selected.half_slot)this.action(resetRow,'reset_selected_layout',()=>this.layoutEdit(()=>{resetStandardButton(cfg,selected.id,this.layoutPreview?._width||320);}),!hasOuterOverrides(selected)&&!hasOuterOverrides(resolveButton(selected,cfg.templates)));const resetHint=node('small');resetHint.textContent=this.t('reset_layout_hint');panel.append(resetHint);
+    if(selected&&!selected.half_slot)this.action(resetRow,'reset_selected_layout',()=>this.layoutEdit(()=>{resetStandardButton(cfg,selected.id,this.layoutPreview?._width||320);}),!hasOuterOverrides(selected)&&!hasOuterOverrides(resolveButton(selected,cfg.templates))&&(honey||compactEnabled(cfg)||selected.position?.mode==='auto'));const resetHint=node('small');resetHint.textContent=this.t('reset_layout_hint');panel.append(resetHint);
     this.compactSizeFields(panel,cfg,selected);
     if(!compactEnabled(cfg)){const legacy=this.section(panel,'legacy_grid_settings');
     if(honey){

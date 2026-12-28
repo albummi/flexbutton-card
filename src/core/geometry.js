@@ -264,7 +264,7 @@ function honeycombSnapSlots(c,items,width){
   const gap=int(c.honeycomb_gap??c.gap,2,0,40),cols=compactColumnCount(c,width,gap);
   if(c.layout_preset==='honeycomb_big_center'||!cols)return [];
   const key=manualPositionKey(c),clean=items.filter(b=>!b.half_slot).map(b=>{const copy={...b};delete copy[key];return copy;});
-  const base=compactFullGeometry({...c,buttons:clean},clean,width),out=[...base.boxes.values()].map(p=>({...p}));
+  const base=compactGeometry({...c,buttons:clean},clean,width),out=[...base.boxes.values()].map(p=>({...p}));
   // For partially occupied rows derive the next positions from the actual
   // automatic row pitch. Use the first row as the standard stagger template.
   const row=out.slice(0,cols);if(!row.length)return out;
@@ -272,7 +272,7 @@ function honeycombSnapSlots(c,items,width){
   const count=Math.min(21,Math.ceil(clean.length/cols)+1);
   for(let y=0;y<count;y++)for(let x=0;x<cols;x++){
     if(y*cols+x<clean.length)continue;
-    const r=row[x]||{left:x*dx,top:x%2*dy/2,width:w,height:h};
+    const r=row[x]||{left:x*dx,top:row[0].top+x%2*dy/2,width:w,height:h};
     if(r.left+r.width<=width+1e-5)out.push({...r,top:r.top+y*dy});
   }
   return out;
@@ -320,7 +320,7 @@ function resetStandardButton(c,id,width=320){
   if(c.outer_layout==='honeycomb'&&compactEnabled(c))resetManualPosition(c,id,width);
   resetOuterOverrides(b);
   if(c.outer_layout==='honeycomb'){if(!compactEnabled(c))b.honeycomb_position={mode:'auto'};}
-  else if(!compactEnabled(c)){const fitted=sizeLayout(c,defaultButtonSize(c),id);if(fitted)Object.assign(c,fitted);}
+  else if(!compactEnabled(c)){const d=defaultButtonSize(c);b.position={mode:'auto',...d};const fitted=sizeLayout(c,d,id);if(fitted)Object.assign(c,fitted);}
   return true;
 }
 function resetStandardLayout(c){
