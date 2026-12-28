@@ -360,9 +360,9 @@ def main():
             ghost=ed.locator(".fb-snap-slot").first
             assert ghost.is_visible()
             ghost.click()
-            assert page.evaluate("window.editor._layoutDraft.buttons[0].honeycomb_free_position!=null")
+            assert page.evaluate("window.editor._layoutDraft.buttons[0].honeycomb_snap_slot!=null")
             ed.get_by_role("button",name="Standardposition übernehmen",exact=True).click()
-            assert page.evaluate("window.editor._layoutDraft.buttons[0].honeycomb_free_position==null")
+            assert page.evaluate("window.editor._layoutDraft.buttons[0].honeycomb_free_position==null&&window.editor._layoutDraft.buttons[0].honeycomb_snap_slot==null")
             ed.locator(".fb-layout-commit button").last.click()
             page.evaluate("""() => {const e=window.editor;e.scope='outer';e.selectedButton='b1';e.setConfig({layout_preset:'free',free_canvas:true,button_size:{width:'60px',height:'60px'},grid:{cols:4,rows:2},buttons:[{id:'b0',name:'A',free_position:{x:0,y:0},elements:[]},{id:'b1',name:'B',free_position:{x:.5,y:.2},elements:[]}]});e._opened.add('layout');e.render();}""")
             target=ed.locator('.fb-compact-box[data-button-id="b1"]')

@@ -415,7 +415,7 @@
   "entity_text_hint": "El texto admite {sensor.name|attribute} y {sensor.name|elapsed:last_changed}.",
   "additional_conditions": "Condiciones adicionales (Y)",
   "reset_selected_layout": "Restablecer botón seleccionado",
-  "reset_layout_hint": "Restablece forma, tamaño, posición, radio, borde y escala. Conserva contenidos, entidades, acciones, alarmas y medias celdas.",
+  "reset_layout_hint": "Usar estándar restablece forma, tamaño, posición, radio, borde, escala y medias celdas de todos los botones. Conserva contenidos, entidades, acciones y alarmas.",
   "honeycomb_cell_kind": "Tipo de celda – completa o media",
   "full": "Celda completa",
   "use_standard_layout": "Usar diseño predeterminado",

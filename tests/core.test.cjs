@@ -540,3 +540,22 @@ console.log('Complete outer reset and full/half bottom cell conversion passed');
   c.resetStandardLayout(rectCfg);assert.ok(rectCfg.buttons.every(b=>b.position.w===2&&b.position.h===2));
 }
 console.log('Standard reset defeats conflicting YAML and template values after serialization');
+
+{
+  const c0={outer_layout:'honeycomb',layout_preset:'honeycomb',compact_honeycomb_columns:5,button_size:{width:'100%'},gap:2,half_honeycomb_enabled:true,templates:[{id:'room',half_slot:'top:1',honeycomb_snap_slot:{x:4,y:3},honeycomb_free_position:{x:.5,y:.7}}],buttons:Array.from({length:11},(_,i)=>({id:'s'+i,entity:'sensor.room',elements:[{id:'e',text:'Keep'}],...(i===0?{half_slot:'top:1',template_id:'room'}:i===2?{honeycomb_free_position:{x:.4,y:.8},button_size:{width:'65px'}}:i===4?{honeycomb_snap_slot:{x:5,y:4}}:{})}))};
+  c.resetStandardLayout(c0);
+  assert.ok(c0.buttons.every(b=>!b.half_slot&&!b.honeycomb_snap_slot&&!b.honeycomb_free_position&&!b.button_size&&b.elements[0].text==='Keep'));
+  const items=c0.buttons.map(b=>c.resolveButton(b,c0.templates));
+  assert.ok(items.every(b=>!b.half_slot&&!b.honeycomb_snap_slot));
+  for(const width of [180,390,900]){
+    const p=[...c.compactGeometry(c0,items,width).boxes.values()];assert.equal(p.length,11);assert.ok(p.every(b=>b.width===p[0].width&&b.height===p[0].height));
+    assert.ok(Math.abs(p[5].top-p[0].top-p[0].height-2)<1e-5);
+    assert.ok(Math.abs(p[1].left-p[0].width*.75-Math.sqrt(3)/2*2)<1e-5);
+  }
+  c0.buttons[0].honeycomb_snap_slot={x:1,y:3};
+  for(const width of [180,390,900]){
+    const geo=c.compactGeometry(c0,c0.buttons,width),p=geo.boxes.get('s0'),q=geo.boxes.get('s1');
+    assert.equal(p.snapSlot.y,3);assert.ok(Math.abs(p.top-q.top-2*(p.height+2))<1e-5);
+  }
+}
+console.log('Authoritative standard reset and responsive lattice slot regression passed');
