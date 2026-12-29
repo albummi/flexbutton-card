@@ -14,15 +14,18 @@ def main():
             original=page.evaluate("structuredClone(window.card.config)")
             page.evaluate("""() => {
                 const cfg=structuredClone(window.card.config);
-                cfg.buttons[2].alarms[0].text='Long alarm warning '.repeat(30);
-                cfg.buttons[2].alarms[0].text_mode='custom';
-                cfg.buttons[2].alarms[0].marquee=true;
+                const alarm=cfg.buttons[2].alarms[0];
+                alarm.show='frame_text_icon';alarm.effect='frame';alarm.frame_width=3;
+                alarm.frame_length=25;alarm.frame_glow=true;
                 window.card.setConfig(cfg);
             }""")
-            page.wait_for_function("() => !!window.card.shadowRoot.querySelector('.fb-marquee-run')")
-            assert card.locator(".fb-marquee-run").count()>=1
+            page.wait_for_function("() => !!window.card.shadowRoot.querySelector('.fb-alarm-frame.on path[d]')")
+            frame=card.locator(".fb-alarm-frame.on").first
+            assert frame.locator(".runner").get_attribute("stroke-dasharray")=="25 75"
+            assert frame.locator(".runner").evaluate("(n)=>getComputedStyle(n).animationName")=="fb-frame-run"
             page.evaluate("window.card.setConfig({...window.card.config,low_performance_mode:true})")
-            assert card.locator(".fb-alarm-marquee-track").count()==0
+            page.wait_for_function("() => !!window.card.shadowRoot.querySelector('.fb-alarm-frame.on path[d]')")
+            assert card.locator(".fb-alarm-frame.on .runner").first.evaluate("(n)=>getComputedStyle(n).display")=="none"
             page.evaluate("(cfg)=>window.card.setConfig(cfg)",original)
             assert card.locator(".tile").nth(2).evaluate("(n)=>n.classList.contains('alarm-active')")
             assert card.locator(".tile").nth(0).locator(".main").evaluate("(n)=>Number(n.style.opacity)")<1

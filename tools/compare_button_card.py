@@ -28,6 +28,14 @@ def main():
                 print(groups,width,mode,json.dumps(values[mode]),flush=True)
                 page.close()
             report["viewports" if groups==1 else "stress_viewports"][str(width)]=values
+        report["advanced_viewports"]={}
+        for width in (900,390):
+            page=browser.new_page(viewport={"width":width,"height":850},device_scale_factor=1)
+            errors=[];page.on("pageerror",lambda e: errors.append(str(e)))
+            page.goto(url.replace("harness.html","benchmark.html")+"?mode=flex");page.wait_for_function("window.ready")
+            raw=page.evaluate("window.advancedBenchmark()");assert not errors,errors
+            report["advanced_viewports"][str(width)]={k:stats(v) if isinstance(v,list) else v for k,v in raw.items()}
+            page.close()
         browser.close()
     dest=ROOT/".benchmark/results.json";dest.write_text(json.dumps(report,indent=2))
     print("BENCHMARK_RESULT="+json.dumps(report),flush=True)

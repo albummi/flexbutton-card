@@ -125,7 +125,7 @@ installMethods(FlexButtonCard,{
  sharedHistory(id,hours){
    const period=Math.max(1,Math.min(168,Number(hours)||24)),key=period+':'+id,now=Date.now();this._historyCache ||= new Map();const old=this._historyCache.get(key);if(old&&now-old.at<60000)return old.promise;
    this._historyPending ||= new Map();let batch=this._historyPending.get(period);
-   if(!batch){batch=new Map();this._historyPending.set(period,batch);queueMicrotask(()=>{this._historyPending.delete(period);const ids=[...batch.keys()],start=new Date(Date.now()-period*3600000).toISOString();Promise.resolve().then(()=>this._hass.callApi('GET','history/period/'+start+'?filter_entity_id='+encodeURIComponent(ids.join(','))+'&minimal_response&no_attributes')).then(data=>{const byId=new Map((data||[]).filter(x=>x[0]?.entity_id).map(x=>[x[0].entity_id,x]));for(const [id,resolve] of batch)resolve([byId.get(id)||[]]);}).catch(()=>{for(const resolve of batch.values())resolve([]);});});}
+   if(!batch){batch=new Map();this._historyPending.set(period,batch);queueMicrotask(()=>{this._historyPending.delete(period);const ids=[...batch.keys()],start=new Date(Date.now()-period*3600000).toISOString();Promise.resolve().then(()=>this._hass.callApi('GET','history/period/'+start+'?filter_entity_id='+encodeURIComponent(ids.join(','))+'&minimal_response&no_attributes')).then(data=>{const byId=new Map((data||[]).filter(x=>x[0]?.entity_id).map(x=>[x[0].entity_id,x]));if(ids.length===1&&data?.[0]&&!byId.size)byId.set(ids[0],data[0]);for(const [id,resolve] of batch)resolve([byId.get(id)||[]]);}).catch(()=>{for(const resolve of batch.values())resolve([]);});});}
    const promise=new Promise(resolve=>batch.set(id,resolve));this._historyCache.set(key,{at:now,promise});if(this._historyCache.size>256)for(const [k,v] of this._historyCache){if(now-v.at>=60000||this._historyCache.size>256)this._historyCache.delete(k);if(this._historyCache.size<=256)break;}return promise;
  },
  replaceAdvancedTiles(next){
@@ -133,6 +133,6 @@ installMethods(FlexButtonCard,{
    const changed=[];for(let i=0;i<next.buttons.length;i++){const a=previous.buttons[i],b=next.buttons[i];if(a.id!==b.id)return false;if(JSON.stringify(a)===JSON.stringify(b))continue;const structural=x=>JSON.stringify([x.position,x.modern_position,x.free_position,x.honeycomb_position,x.honeycomb_snap_slot,x.half_slot,x.octagon_slot,x.button_size,x.size_mode,x.shape,x.honeycomb_shape,x.visibility,x.condition]);if(structural(a)!==structural(b))return false;changed.push(i);}
    if(!changed.length)return false;
    const g=outerGrid(next.grid),compact=compactEnabled(next),honey=next.outer_layout==='honeycomb';this.config=next;for(const i of changed){const old=this.views[i],resolved=resolveButton(next.buttons[i],next.templates),b={...resolved,scaling:effectiveScaling(next,resolved),shape:effectiveButtonShape(next,resolved)},p=compact||honey?null:rect(next.buttons[i].position,g),view=this.buildTile(b,i,next.buttons.length,this.wrap,g,p,compact,honey);if(!view)return false;this.clearAlarmFrame(old.tile);old.tile.replaceWith(view.tile);this.views[i]=view;}
-   this._layoutKey=null;this.reflow();this._partialBuildCount=(this._partialBuildCount||0)+changed.length;return true;
+   this._layoutKey=null;this.reflow();this.queueAlarmFrames();this._partialBuildCount=(this._partialBuildCount||0)+changed.length;return true;
  }
 });
