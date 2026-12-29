@@ -40,6 +40,7 @@ function hexPoints(rounded=false){
 }
 function shapeContains(shape,x,y,radius=.12){
   if(x<0||x>1||y<0||y>1)return false;
+  if(shape==='diamond')return Math.abs(x-.5)+Math.abs(y-.5)<=.5+1e-8;
   if(shape==='circle'||shape==='oval')return (x-.5)**2+(y-.5)**2<=.25+1e-8;
   if(['hexagon','rounded_hexagon','honeycomb_cell'].includes(shape)){
     const points=hexPoints(shape==='rounded_hexagon');
@@ -168,8 +169,12 @@ function modernGeometry(c,items,width,gap){
   const cols=Math.max(1,Math.min(50,int(c.compact_columns,4,1,50))),g=Math.min(gap,width/(cols*4)),unit=(width-(cols-1)*g)/cols;
   const put=(i,x,y,w,h)=>{if(i<n)boxes.set(items[i].id,{left:x,top:y,width:w,height:h});};
   if(kind==='diamond'){
-    const pitch=(width+g*Math.SQRT2)/(cols+.5),d=pitch-g*Math.SQRT2;
-    for(let i=0;i<n;i++){const row=Math.floor(i/cols),col=i%cols;put(i,col*pitch+(row%2)*pitch/2,row*pitch/2,d,d);}
+    const pitch=(width+g*Math.SQRT2)/cols,d=pitch-g*Math.SQRT2;
+    let i=0,row=0;
+    while(i<n){const offset=row%2, count=offset?Math.max(1,cols-1):cols;
+      for(let j=0;j<count&&i<n;j++){const x=offset&&cols===1?0:j*pitch+offset*pitch/2;put(i,x,row*pitch/2,d,d);boxes.get(items[i].id).latticeRow=row;i++;}
+      row++;
+    }
   }else if(kind==='bento'){
     const used=new Set();
     for(let i=0;i<n;i++){
@@ -413,6 +418,7 @@ function honeySlotDestination(p,slot,boxes,id,width,gap){
 // Their slot identity is stable across viewport resizing. Never place a
 // half cell over a manually moved or differently sized full cell.
 function halfVertices(p,side){
+  if(p.vertices)return p.vertices.map(([x,y])=>[p.left+p.width*x,p.top+p.height*y]);
   const inset=p.fullHeight?Math.max(0,.25-.5*p.height/p.fullHeight):0;
   const v=side==='top'?[[inset,0],[1-inset,0],[.75,1],[.25,1]]:side==='bottom'?[[.25,0],[.75,0],[1-inset,1],[inset,1]]:hexPoints(false);
   return v.map(([x,y])=>[p.left+p.width*x,p.top+p.height*y]);
@@ -443,15 +449,49 @@ function halfHoneycombSlots(c,geo,width){
   }
   return out;
 }
+function modernHalfEnabled(c){return ['diamond','staggered'].includes(c.layout_preset)&&c.half_edge_enabled===true;}
+function halfLayoutEnabled(c){return modernHalfEnabled(c)||(c.outer_layout==='honeycomb'&&c.layout_preset!=='honeycomb_big_center'&&c.half_honeycomb_enabled===true);}
+function modernHalfSlots(c,geo,width){
+  if(!modernHalfEnabled(c))return [];
+  const full=[...geo.boxes.values()],first=full[0],cols=geo.columns,g=geo.gap,kind=c.layout_preset,out=[];
+  if(!first||cols<2)return out;
+  const w=first.width,h=first.height;
+  if(full.some(p=>Math.abs(p.width-w)>1e-5||Math.abs(p.height-h)>1e-5))return out;
+  const rectPoly=p=>[[p.left,p.top],[p.left+p.width,p.top],[p.left+p.width,p.top+p.height],[p.left,p.top+p.height]];
+  const diamondPoly=p=>[[p.left+p.width/2,p.top],[p.left+p.width,p.top+p.height/2],[p.left+p.width/2,p.top+p.height],[p.left,p.top+p.height/2]];
+  const add=(side,index,left,top,width,height,vertices)=>{
+    if(width<=0||height<=0)return;
+    const p={key:kind+':'+side+':'+index,half:side,left,top,width,height,vertices};
+    if(full.every(q=>!polygonsOverlap(halfVertices(p,side),kind==='diamond'?diamondPoly(q):rectPoly(q))))out.push(p);
+  };
+  if(kind==='staggered'){
+    const pitch=w+g,hw=(w-g)/2,rows=new Set(full.filter(p=>Math.abs(p.left-pitch/2)<1e-5).map(p=>Math.round(p.top/(h+g))));
+    for(const row of rows){const y=row*(h+g);add('left',row,0,y,hw,h,[[0,0],[1,0],[1,1],[0,1]]);add('right',row,width-hw,y,hw,h,[[0,0],[1,0],[1,1],[0,1]]);}
+  }else{
+    const pitch=w+g*Math.SQRT2,hw=w/2,edge=(cols-1)*pitch+w;
+    const rows=new Set(full.filter(p=>Number.isInteger(p.latticeRow)).map(p=>p.latticeRow));
+    for(const row of rows)if(row%2){
+      const y=row*pitch/2;
+      add('left',row,0,y,Math.max(0,hw-g/Math.SQRT2),h,[[0,0],[1,.5],[0,1]]);
+      add('right',row,edge-Math.max(0,hw-g/Math.SQRT2),y,Math.max(0,hw-g/Math.SQRT2),h,[[1,0],[1,1],[0,.5]]);
+    }
+    const last=Math.max(...rows),bottom=Math.max(...full.map(p=>p.top+p.height));
+    for(let col=0;col<cols-1;col++){const x=(col+.5)*pitch;
+      add('top',col,x,0,w,Math.max(0,h/2-g/Math.SQRT2),[[0,0],[1,0],[.5,1]]);
+      if(last%2===0)add('bottom',col,x,bottom-Math.max(0,h/2-g/Math.SQRT2),w,Math.max(0,h/2-g/Math.SQRT2),[[.5,0],[1,1],[0,1]]);
+    }
+  }
+  return out;
+}
 function compactGeometry(c,items,width,hidden=new Set()){
   const full=items.filter(b=>!b.half_slot),geo=compactFullGeometry({...c,buttons:full},full,width,hidden);
-  const slots=halfHoneycombSlots(c,geo,width),used=new Set();const shift=Math.max(0,...slots.map(p=>-p.top));if(shift){for(const p of geo.boxes.values())p.top+=shift;for(const p of slots)p.top+=shift;geo.height+=shift;}
+  const slots=modernHalfEnabled(c)?modernHalfSlots(c,geo,width):halfHoneycombSlots(c,geo,width),used=new Set();const shift=Math.max(0,...slots.map(p=>-p.top));if(shift){for(const p of geo.boxes.values())p.top+=shift;for(const p of slots)p.top+=shift;geo.height+=shift;}
   for(const b of items){if(!b.half_slot||used.has(b.half_slot)||(c.hide_mode==='reflow'&&hidden.has(b.id)))continue;const p=slots.find(q=>q.key===b.half_slot);if(p){used.add(p.key);geo.boxes.set(b.id,p);geo.height=Math.max(geo.height,p.top+p.height);}}
   geo.halfSlots=slots.filter(p=>!used.has(p.key));return geo;
 }
 
 function availableHalfSlots(c,id,width){
-  if(c.outer_layout!=='honeycomb'||!c.half_honeycomb_enabled||c.layout_preset==='honeycomb_big_center')return [];
+  if(!halfLayoutEnabled(c))return [];
   const others=c.buttons.filter(b=>b.id!==id).map(b=>resolveButton(b,c.templates));
   const geo=compactGeometry({...c,buttons:others},others,width);
   return geo.halfSlots||[];

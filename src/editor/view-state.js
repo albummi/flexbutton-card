@@ -3,7 +3,7 @@ installMethods(FlexButtonEditor, {
   viewContext(){
     return this.scope==='outer'?'outer':(this.editingTemplate?'template:':'button:')+(this.editingTemplate||this.selectedButton||'');
   },
-  viewParent(n){return n.parentElement||n.getRootNode()?.host||null;},
+  viewParent(n){return n.assignedSlot||n.parentElement||n.getRootNode()?.host||null;},
   viewNodeKey(n,root){
     const path=[];
     const token=e=>[e.localName,e.dataset?.editorKey||'',e.dataset?.section||'',e.dataset?.elementGroup||'',e.dataset?.sortId||'',e.dataset?.innerGridSettings||'',e.dataset?.buttonId||'',e.dataset?.elementId||''].join('|');
@@ -28,7 +28,7 @@ installMethods(FlexButtonEditor, {
     const root=this.shadowRoot.querySelector('.fb-panel');
     if(!root||!this.isConnected||this._renderedViewContext!==this.viewContext())return null;
     const doc=this.ownerDocument,win=doc.defaultView;if(!win)return null;
-    const candidate=this._editorAnchor||this.shadowRoot.activeElement;
+    const candidate=this._editorAnchor||this.shadowRoot.activeElement||this._lastEditorAnchor;
     const anchor=candidate&&root.contains(candidate)?candidate:null;
     const anchorKey=anchor?this.viewNodeKey(anchor,root):null;
     const scrolls=[],seen=new Set();
@@ -50,7 +50,7 @@ installMethods(FlexButtonEditor, {
     const anchorScroll=visible?scrolls.find(s=>s.node.scrollHeight>s.node.clientHeight+1||s.isDocument):null;
     const nested=new Map();
     for(const d of root.querySelectorAll('details')){
-      if(d.parentElement===root||d.dataset.section==='element_settings'||d.closest('[hidden]'))continue;
+      if(d.dataset.section==='element_settings'||d.closest('[hidden]'))continue;
       const key=this.viewNodeKey(d,root);if(key)nested.set(key,d.open);
     }
     return {win,context:this.viewContext(),scrolls,anchorKey,anchorScroll,
@@ -85,10 +85,9 @@ installMethods(FlexButtonEditor, {
     // Allow one layout-settling correction, but not after new user input.
     const controller=new AbortController();this._editorScrollRestore=controller;
     for(const event of ['pointerdown','touchstart','wheel','keydown'])win.addEventListener(event,()=>controller.abort(),{capture:true,passive:true,signal:controller.signal});
-    win.requestAnimationFrame(()=>{
-      if(!controller.signal.aborted&&this.isConnected&&root.isConnected&&this._renderedViewContext===state.context)restore();
-      controller.abort();
-      if(this._editorScrollRestore===controller)this._editorScrollRestore=null;
-    });
+    let frames=0;
+    const finish=()=>{controller.abort();if(this._editorScrollRestore===controller)this._editorScrollRestore=null;};
+    const settle=()=>{if(controller.signal.aborted||!this.isConnected||!root.isConnected||this._renderedViewContext!==state.context){finish();return;}restore();if(++frames<8)win.requestAnimationFrame(settle);else finish();};
+    win.requestAnimationFrame(settle);
   }
 });

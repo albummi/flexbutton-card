@@ -620,3 +620,18 @@ for(const width of [320,768,1200])for(const gap of [0,1,2,8]){
   }
 }
 console.log('Full and half honeycomb edge alignment and normal clearance passed');
+
+for(const kind of ['diamond','staggered'])for(const width of [320,768,1200])for(const gap of [0,1,2,8]){
+ const buttons=Array.from({length:15},(_,i)=>({id:'edge'+i}));
+ const cfg={layout_preset:kind,outer_layout:'rectangular',button_size:{},compact_columns:4,half_edge_enabled:true,gap,buttons};
+ const base=c.compactGeometry(cfg,buttons,width);
+ assert.ok(base.halfSlots.some(p=>p.half==='left'),kind);
+ assert.ok(base.halfSlots.some(p=>p.half==='right'),kind);
+ const slot=base.halfSlots.find(p=>p.half==='left'),half={id:'edge-half',half_slot:slot.key};
+ const geo=c.compactGeometry({...cfg,buttons:[...buttons,half]},[...buttons,half],width);
+ assert.equal(geo.boxes.size,buttons.length+1);assert.equal(geo.boxes.get(half.id).left,0);
+ assert.ok(!geo.halfSlots.some(p=>p.key===slot.key));
+ assert.ok(!c.compactGeometry({...cfg,half_edge_enabled:false},[...buttons,half],width).boxes.has(half.id));
+ for(const p of geo.boxes.values())assert.ok(p.left>=-1e-6&&p.top>=-1e-6&&p.left+p.width<=width+1e-6);
+}
+console.log('Modern optional edge cells and assignment checks passed');

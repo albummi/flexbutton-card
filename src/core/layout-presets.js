@@ -43,6 +43,7 @@ function layoutDraft(config,kind){
   const draft=structuredClone(config),old=outerGrid(draft.grid),result=outerPreset(draft.buttons,kind,old);
   if(!result)return null;
   Object.assign(draft,result);
+  if(kind!==layoutPresetName(config))draft.buttons=draft.buttons.map(b=>{const q={...b};if(q.half_slot?.split(':').length===3)delete q.half_slot;return q;});
   if(MODERN_PRESETS.includes(kind)){draft.button_size=config.button_size||{};draft.buttons=draft.buttons.map(b=>{const q={...b};delete q.modern_position;delete q.half_slot;return q;});}
   if(['free','honeycomb_big_center'].includes(kind))draft.button_size=config.button_size||{};
   if(result.grid){
