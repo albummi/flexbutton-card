@@ -157,13 +157,13 @@ function advancedConfig(c,h,width,height,pageState){
   const next=structuredClone(c),p=responsiveProfile(c,width,height);
   if(p){
     for(const k of ['layout_preset','outer_layout','compact_columns','compact_honeycomb_columns','gap','button_size','grid','inner_grid','free_canvas'])if(p[k]!==undefined)next[k]=structuredClone(p[k]);
-    if(p.layout_preset){next.outer_layout=p.layout_preset.startsWith('honeycomb')?'honeycomb':'rectangular';if(MODERN_PRESETS.includes(p.layout_preset))next.button_size=next.button_size||{};if(p.layout_preset==='free')next.free_canvas=true;}
+    if(p.layout_preset){next.outer_layout=p.layout_preset.startsWith('honeycomb')?'honeycomb':'rectangular';if(MODERN_PRESETS.includes(p.layout_preset)||p.compact_columns!=null)next.button_size=next.button_size||{};if(p.layout_preset==='free')next.free_canvas=true;}
     for(const b of next.buttons){const o=p.buttons?.[b.id];if(o){const {elements,...rest}=o;Object.assign(b,rest);if(elements)b.elements=(b.elements||[]).filter(e=>elements[e.id]?.hidden!==true).map(e=>({...e,...elements[e.id]}));}}
     next.buttons=next.buttons.filter(b=>p.buttons?.[b.id]?.hidden!==true);
   }
   if(h)for(const b of next.buttons){const variants=(b.state_layouts||[]).filter(v=>v.entity&&asList(v.state).includes(h.states?.[v.entity]?.state)).sort((a,b)=>(Number(b.priority)||0)-(Number(a.priority)||0));const v=variants[0];if(v){const {id,entity,state,priority,...rest}=v;Object.assign(b,rest,{id:b.id});}}
   for(const b of next.buttons){if(!b.pages?.length)continue;const i=Math.min(b.pages.length-1,Math.max(0,pageState?.get(b.id)?.index||0)),page=b.pages[i];for(const k of ['name','icon','elements','grid','main','background','design','tap_action','double_tap_action','hold_action'])if(page[k]!==undefined)b[k]=structuredClone(page[k]);b._pageIndex=i;}
-  if(h)for(const q of next.dynamic_buttons||[]){for(const x of queryDynamicEntities(h,q)){const id='dynamic:'+q.id+':'+x.id;if(next.buttons.some(b=>b.id===id))continue;next.buttons.push({...structuredClone(q.template||{}),id,entity:x.id,name:x.name,icon:x.s.attributes?.icon||'mdi:circle',elements:q.template?.elements||[{id:'value',type:'sensor',entity:x.id,source:'manual',position:{x:1,y:8,w:10,h:3}}]});}}
+  const buttonIds=new Set(next.buttons.map(b=>b.id));if(h)for(const q of next.dynamic_buttons||[]){for(const x of queryDynamicEntities(h,q)){const id='dynamic:'+q.id+':'+x.id;if(buttonIds.has(id))continue;buttonIds.add(id);next.buttons.push({...structuredClone(q.template||{}),id,entity:x.id,name:x.name,icon:x.s.attributes?.icon||'mdi:circle',elements:q.template?.elements||[{id:'value',type:q.template?.type||'sensor',entity:x.id,source:'manual',position:{x:1,y:8,w:10,h:3}}]});}}
   if(h)for(const b of next.buttons)for(const q of b.dynamic_elements||[]){b.elements=b.elements||[];for(const x of queryDynamicEntities(h,q)){if(b.elements.length>=50)break;const id='dynamic:'+q.id+':'+x.id;if(b.elements.some(e=>e.id===id))continue;b.elements.push({...structuredClone(q.template||{}),id,entity:x.id,source:'manual',type:q.template?.type||'sensor',position:{mode:'auto',w:5,h:2}});}}
   return next;
 }

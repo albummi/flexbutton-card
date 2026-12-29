@@ -17,7 +17,7 @@ installMethods(FlexButtonEditor, {
       const order=['preview','general','light_settings','elements','design','actions','rules','alarms','button_advanced','templates','transfer'];
       for(const key of order){const section=root.querySelector(':scope > details[data-section="'+key+'"]');if(section)root.append(section);}
     }
-    this.renderAdvancedPanels(root,b,inner);
+    this.renderAdvancedPanels(root,b,inner);this.installEditorContextMenu(root,b,inner);
     const support=node('div','fb-support');const heart=node('ha-icon');heart.setAttribute('icon','mdi:heart-outline');support.append(heart);
     const copy=node('div','fb-support-copy'),heading=node('strong'),description=node('small');heading.textContent=this.t('support_heading');description.textContent=this.t('support_description');copy.append(heading,description);support.append(copy);
     const links=node('div','fb-support-links');for(const [key,url,mdi] of [['donate','https://www.paypal.com/donate/?hosted_button_id=QBFETK4U74HK4','mdi:coffee-outline'],['support_github','https://github.com/albummi/flexbutton-card','mdi:github']]){const a=node('a');a.href=url;a.target='_blank';a.rel='noopener noreferrer';const i=node('ha-icon');i.setAttribute('icon',mdi);a.append(i,document.createTextNode(this.t(key)));links.append(a);}support.append(links);root.append(support);
@@ -76,5 +76,25 @@ installMethods(FlexButtonEditor,{
  variantElementFields(row,owner,b){
   if(!owner.elements){this.action(row,'add',()=>this.change(()=>{owner.elements=[];}));return;}
   this.recordFields(row,owner,'elements',{id:'element',type:'text',position:{mode:'auto',w:5,h:2}},(sub,element)=>{const set=(k,v)=>this.change(()=>{element[k]=v;});this.field(sub,'type',element.type||'text',v=>set('type',v),{options:TYPES});for(const k of ['name','entity','text','icon','color','background'])this.field(sub,k,element[k]||'',v=>set(k,v));for(const k of ['x','y','w','h'])this.field(sub,k,element.position?.[k]||1,v=>set('position',{...element.position,[k]:v,mode:'fixed'}),{type:'number',min:1});this.actionFields(sub,element);});
+ }
+});
+
+installMethods(FlexButtonEditor,{
+ installEditorContextMenu(root,b,inner){
+  const show=target=>{const id=inner?target.dataset.elementId:target.dataset.buttonId,items=inner?b?.elements:this.config.buttons,item=items?.find(x=>x.id===id);if(!item)return;
+   root.querySelector('.fb-context-menu')?.remove();const menu=node('div','fb-context-menu');menu.setAttribute('role','menu');menu.style.cssText='position:relative;display:flex;flex-wrap:wrap;gap:4px;padding:8px;background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:8px;z-index:10';root.prepend(menu);
+   const action=(key,fn)=>this.action(menu,key,()=>{menu.remove();fn();});
+   action('copy',()=>{this._editorClipboard=structuredClone(item);});
+   action('paste',()=>{if(!this._editorClipboard)return;this.change(()=>{if(inner&&items.length<50)items.push({...structuredClone(this._editorClipboard),id:stableId(items,'element'),position:{mode:'auto',w:5,h:2}});else if(!inner)items.push(duplicateButton(this._editorClipboard,items,this.config.templates));});});
+   action('copy_style',()=>{this._editorStyle=Object.fromEntries(['design','color','background','radius','font_size','bold','shape','scaling'].filter(k=>item[k]!==undefined).map(k=>[k,structuredClone(item[k])]));});
+   action('paste_style',()=>{if(this._editorStyle)this.change(()=>Object.assign(item,structuredClone(this._editorStyle)));});
+   action('duplicate',()=>this.change(()=>{if(inner&&items.length<50)items.push({...structuredClone(item),id:stableId(items,'element'),position:{...item.position,mode:'auto'}});else if(!inner)items.push(duplicateButton(item,items,this.config.templates));}));
+   action('reset_selected_position',()=>this.change(()=>{if(inner)item.position={...item.position,mode:'auto'};else{resetOuterOverrides(item);item.position={mode:'auto',w:1,h:1};}}));
+   action('delete',()=>{if(!window.confirm(this.t('delete')))return;this.change(()=>{if(inner)b.elements=items.filter(x=>x.id!==id);else if(items.length>1)this.config.buttons=items.filter(x=>x.id!==id);});});action('cancel',()=>{});menu.scrollIntoView({block:'nearest'});
+  };
+  const target=ev=>ev.composedPath().find(n=>n instanceof Element&&n.matches(inner?'[data-element-id]':'[data-button-id]'));
+  root.addEventListener('contextmenu',ev=>{const t=target(ev);if(t){ev.preventDefault();show(t);}});let timer=null,origin=null;
+  root.addEventListener('pointerdown',ev=>{const t=target(ev);if(!t||ev.pointerType!=='touch')return;origin=[ev.clientX,ev.clientY];timer=setTimeout(()=>{if(t.isConnected)show(t);timer=null;},650);},{capture:true});
+  const stop=()=>{clearTimeout(timer);timer=null;};root.addEventListener('pointermove',ev=>{if(origin&&Math.hypot(ev.clientX-origin[0],ev.clientY-origin[1])>10)stop();},{capture:true});for(const name of ['pointerup','pointercancel'])root.addEventListener(name,stop,{capture:true});
  }
 });
