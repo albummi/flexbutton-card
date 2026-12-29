@@ -434,7 +434,8 @@ function honeySlotDestination(p,slot,boxes,id,width,gap){
 // Their slot identity is stable across viewport resizing. Never place a
 // half cell over a manually moved or differently sized full cell.
 function halfVertices(p,side){
-  const v=side==='top'?[[0,0],[1,0],[.75,1],[.25,1]]:side==='bottom'?[[.25,0],[.75,0],[1,1],[0,1]]:hexPoints(false);
+  const inset=p.fullHeight?Math.max(0,.25-.5*p.height/p.fullHeight):0;
+  const v=side==='top'?[[inset,0],[1-inset,0],[.75,1],[.25,1]]:side==='bottom'?[[.25,0],[.75,0],[1-inset,1],[inset,1]]:hexPoints(false);
   return v.map(([x,y])=>[p.left+p.width*x,p.top+p.height*y]);
 }
 function polygonsOverlap(a,b){
@@ -453,13 +454,13 @@ function halfHoneycombSlots(c,geo,width){
   // Only edge cutouts with a full-width horizontal boundary.
   for(let col=0;col<cols;col++){
     const left=col*dx;if(left+w>width+1e-5)continue;
-    const add=(side,top)=>{const box={left,top,width:w,height:h/2,half:side,key:side+':'+col};if(full.every(q=>!polygonsOverlap(halfVertices(box,side),halfVertices(q))))out.push(box);};
+    const add=(side,top)=>{const box={left,top,width:w,height:h/2-gap/2,fullHeight:h,half:side,key:side+':'+col};if(box.height>0&&full.every(q=>!polygonsOverlap(halfVertices(box,side),halfVertices(q))))out.push(box);};
     const column=full.filter(q=>Math.abs(q.left-left)<1e-5);if(!column.length)continue;
     const firstTop=Math.min(...column.map(p=>p.top)),lastBottom=Math.max(...column.map(p=>p.top+p.height));
-    if(col%2===1&&Math.abs(firstTop-(h+gap)/2)<1e-5)add('top',-gap/2);
+    if(col%2===1&&Math.abs(firstTop-(h+gap)/2)<1e-5)add('top',0);
     // The short column can be even OR odd, depending on the last row count.
     // Offer a half at the next cell's upper half wherever it fits the bottom edge.
-    if(lastBottom+gap+h/2<=bottom+gap/2+1e-5)add('bottom',lastBottom+gap);
+    if(Math.abs(lastBottom+gap+(h-gap)/2-bottom)<1e-5)add('bottom',lastBottom+gap);
   }
   return out;
 }
@@ -1218,7 +1219,7 @@ installMethods(FlexButtonCard, {
     if(this._layoutKey!==key){
       this._layoutKey=key;const geo=compactGeometry(c,this.views.map(v=>v.b),width,hidden);this._packedGeometry=geo;
       this.wrap.classList.add('fb-honeycomb','fb-compact');this.wrap.style.height=geo.height+'px';this.wrap.style.gap='0';this.wrap.style.gridTemplateColumns='';this.wrap.style.gridTemplateRows='';
-      for(const v of this.views){const box=geo.boxes.get(v.b.id);v.tile.hidden=!box;if(!box)continue;Object.assign(v.tile.style,{gridArea:'',left:box.left+'px',top:box.top+'px',width:box.width+'px',height:box.height+'px',maxWidth:'none',maxHeight:'none',alignSelf:'auto',justifySelf:'auto',aspectRatio:'auto'});}
+      for(const v of this.views){const box=geo.boxes.get(v.b.id);v.tile.hidden=!box;if(!box)continue;if(box.half)v.tile.style.clipPath='polygon('+halfVertices(box,box.half).map(([x,y])=>((x-box.left)/box.width*100)+'% '+((y-box.top)/box.height*100)+'%').join(',')+')';Object.assign(v.tile.style,{gridArea:'',left:box.left+'px',top:box.top+'px',width:box.width+'px',height:box.height+'px',maxWidth:'none',maxHeight:'none',alignSelf:'auto',justifySelf:'auto',aspectRatio:'auto'});}
     }
     const g=outerGrid(c.grid);for(const n of this.wrap.querySelectorAll('.fb-global-alarm'))if(n._configuredPosition){const p=rect(n._configuredPosition,g);Object.assign(n.style,{gridArea:'',left:(p.x-1)/g.cols*100+'%',top:(p.y-1)/g.rows*100+'%',width:p.w/g.cols*100+'%',height:p.h/g.rows*100+'%'});}
   },
@@ -1521,7 +1522,7 @@ installMethods(FlexButtonEditor, {
   visualTap(id){
     const previous=this._lastVisualTap,now=performance.now();
     if(previous?.id===id&&now-previous.time<380){this._lastVisualTap=null;this.openVisualButton(id);return;}
-    this._lastVisualTap={id,time:now};this.selectedButton=id;this.render();
+    this._lastVisualTap={id,time:now};const anchor=[...this.shadowRoot.querySelectorAll('[data-button-id],[data-element-id]')].find(n=>n.dataset.buttonId===id||n.dataset.elementId===id);this.captureOpenSections();this.withEditorAnchor(anchor,()=>{this.selectedButton=id;this.render();});
   },
   canVisualDrag(e,handle){return true;},
   touchGrip(box,handle){},
@@ -1630,7 +1631,7 @@ installMethods(FlexButtonEditor, {
       box.addEventListener('pointercancel',()=>{clean();this.render();});box.addEventListener('lostpointercapture',()=>{if(gesture){clean();this.render();}});
       box.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();this.selectedButton=item.id;this.render();}else if(!item.half_slot&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();const from=items.indexOf(item),to=from+(['ArrowUp','ArrowLeft'].includes(e.key)?-1:1);this.layoutEdit(()=>{if(manualKey){const p=live._packedGeometry?.boxes.get(item.id),w=stage.clientWidth||320,step=e.shiftKey?10:1;if(p)item[manualKey]={x:clamp(p.left+(e.key==='ArrowLeft'?-step:e.key==='ArrowRight'?step:0),0,Math.max(0,w-p.width))/w,y:Math.max(0,p.top+(e.key==='ArrowUp'?-step:e.key==='ArrowDown'?step:0))/w};}else reorderList(items,from,to);this.selectedButton=item.id;});}});
     }
-    const sync=()=>{if(!stage.isConnected)return;const width=stage.clientWidth;if(!width)return;if(live._width!==width){live._width=width;live.reflow();}const geo=live._packedGeometry;if(!geo)return;slots=regularHoney?honeycombSnapSlots(cfg,items.map(b=>resolveButton(b,cfg.templates)),width):[];ghosts.replaceChildren();let extent=geo.height;for(const p of slots){const occupied=[...geo.boxes.values()].some(q=>sameSlot(q,p)||hexOverlap(p,q,0));if(occupied)continue;const ghost=node('button','fb-snap-slot');ghost.type='button';ghost.setAttribute('aria-label',this.t('snap_empty_slot'));ghost.textContent='+';Object.assign(ghost.style,{left:p.left+'px',top:p.top+'px',width:p.width+'px',height:p.height+'px'});ghost.addEventListener('click',()=>this.emptySlotTap('full:'+(p.snapSlot?`${p.snapSlot.x}:${p.snapSlot.y}`:`${p.left}:${p.top}`),()=>this.addVisualButton(cfg,p)));ghosts.append(ghost);extent=Math.max(extent,p.top+p.height);}for(const p of geo.halfSlots||[]){const ghost=node('button','fb-half-slot');ghost.type='button';ghost.textContent='+';ghost.setAttribute('aria-label',this.t('add_half_honeycomb')+' '+p.key);Object.assign(ghost.style,{left:p.left+'px',top:p.top+'px',width:p.width+'px',height:p.height+'px',clipPath:p.half==='top'?'polygon(0 0,100% 0,75% 100%,25% 100%)':'polygon(25% 0,75% 0,100% 100%,0 100%)'});ghost.addEventListener('click',()=>this.emptySlotTap('half:'+p.key,()=>this.addVisualButton(cfg,p,true)));ghosts.append(ghost);extent=Math.max(extent,p.top+p.height);}stage.style.height=extent+'px';for(const n of nodes.values())n.hidden=true;for(const [id,p] of geo.boxes){const n=nodes.get(id);if(n){n.hidden=this._outerPreviewMode==='selected'&&id!==selected?.id;Object.assign(n.style,{left:p.left+'px',top:p.top+'px',width:p.width+'px',height:p.height+'px'});}}};
+    const sync=()=>{if(!stage.isConnected)return;const width=stage.clientWidth;if(!width)return;if(live._width!==width){live._width=width;live.reflow();}const geo=live._packedGeometry;if(!geo)return;slots=regularHoney?honeycombSnapSlots(cfg,items.map(b=>resolveButton(b,cfg.templates)),width):[];ghosts.replaceChildren();let extent=geo.height;for(const p of slots){const occupied=[...geo.boxes.values()].some(q=>sameSlot(q,p)||hexOverlap(p,q,0));if(occupied)continue;const ghost=node('button','fb-snap-slot');ghost.type='button';ghost.setAttribute('aria-label',this.t('snap_empty_slot'));ghost.textContent='+';Object.assign(ghost.style,{left:p.left+'px',top:p.top+'px',width:p.width+'px',height:p.height+'px'});ghost.addEventListener('click',()=>this.emptySlotTap('full:'+(p.snapSlot?`${p.snapSlot.x}:${p.snapSlot.y}`:`${p.left}:${p.top}`),()=>this.addVisualButton(cfg,p)));ghosts.append(ghost);extent=Math.max(extent,p.top+p.height);}for(const p of geo.halfSlots||[]){const ghost=node('button','fb-half-slot');ghost.type='button';ghost.textContent='+';ghost.setAttribute('aria-label',this.t('add_half_honeycomb')+' '+p.key);Object.assign(ghost.style,{left:p.left+'px',top:p.top+'px',width:p.width+'px',height:p.height+'px',clipPath:'polygon('+halfVertices(p,p.half).map(([x,y])=>((x-p.left)/p.width*100)+'% '+((y-p.top)/p.height*100)+'%').join(',')+')'});ghost.addEventListener('click',()=>this.emptySlotTap('half:'+p.key,()=>this.addVisualButton(cfg,p,true)));ghosts.append(ghost);extent=Math.max(extent,p.top+p.height);}stage.style.height=extent+'px';for(const n of nodes.values())n.hidden=true;for(const [id,p] of geo.boxes){const n=nodes.get(id);if(n){n.hidden=this._outerPreviewMode==='selected'&&id!==selected?.id;Object.assign(n.style,{left:p.left+'px',top:p.top+'px',width:p.width+'px',height:p.height+'px'});}}};
     sync();this.refreshRasterVisibility();if(typeof ResizeObserver==='function'){this._layoutObserver=new ResizeObserver(()=>requestAnimationFrame(sync));this._layoutObserver.observe(stage);}
   },
   compactSizeFields(panel,cfg,selected,selectedPanel){
@@ -1838,16 +1839,16 @@ const effective=resolveButton(b,this.config.templates);
         for(const [target,label] of [['main','icon'],['background','background']])this.field(row,label,target==='main'?effective.main?.[key]!==false:effective.background?.[key]===true,v=>this.change(()=>{b[target]={...b[target],[key]:v};}),{type:'checkbox'});
       }
       this.field(lights,'light_on_animation',effective.main?.animation||'none',v=>this.change(()=>{b.main={...b.main,animation:v};}),{options:['none','pulse','blink','spin','transition']});
-      const design=this.section(root,'design');this.designFields(design,b,this.config.design);const honey=this.config.outer_layout==='honeycomb';this.field(design,'border',effective.border??this.config.border??'',v=>this.change(()=>{b.border=v;}));if(['rounded_rectangle','rounded_square'].includes(effectiveButtonShape(this.config,effective))&&!honey)this.field(design,'radius',effective.radius??this.config.radius??16,v=>this.change(()=>{b.radius=v;}),{type:'number',min:0,max:100});
+      const advanced=this.section(root,'button_advanced');const design=this.section(advanced,'style');this.designFields(design,b,this.config.design);const honey=this.config.outer_layout==='honeycomb';this.field(design,'border',effective.border??this.config.border??'',v=>this.change(()=>{b.border=v;}));if(['rounded_rectangle','rounded_square'].includes(effectiveButtonShape(this.config,effective))&&!honey)this.field(design,'radius',effective.radius??this.config.radius??16,v=>this.change(()=>{b.radius=v;}),{type:'number',min:0,max:100});
       for(const [target,prefix,def] of [['main','main',1],['background','background',.05]]){
-        this.field(design,prefix+'_color',effective[target]?.color||'',v=>this.change(()=>{b[target]={...b[target],color:v};}));
-        this.field(design,prefix+'_opacity_percent',Math.round((effective[target]?.opacity??def)*100),v=>this.change(()=>{b[target]={...b[target],opacity:clamp(v,0,100)/100};}),{type:'number',min:0,max:100});
+        this.field(target==='main'?general:design,prefix+'_color',effective[target]?.color||'',v=>this.change(()=>{b[target]={...b[target],color:v};}));
+        this.field(target==='main'?general:design,prefix+'_opacity_percent',Math.round((effective[target]?.opacity??def)*100),v=>this.change(()=>{b[target]={...b[target],opacity:clamp(v,0,100)/100};}),{type:'number',min:0,max:100});
       }
       const rules=this.section(root,'rules');this.visibilityFields(rules,b);this.ruleFields(rules,b,true);const ig=grid(effective.grid||this.config.inner_grid),inheritedElements=!!b.template_id&&!b.elements,els=inheritedElements?effective.elements||[]:b.elements||[];
 
 
-      const activeShape=effectiveButtonShape(this.config,effective);this.renderElements(root,b,effective,ig,inheritedElements,els,activeShape);const elements=root.querySelector('details[data-section="elements"]');if(elements)elements.after(design);
-      const actions=this.section(root,'actions');this.actionFields(actions,b);const alarms=this.section(root,'alarms');if(b.template_id&&!b.alarms){const msg=node('p');msg.textContent=this.t('inherited_alarms_notice')+' ('+(effective.alarms||[]).length+')';alarms.append(msg);this.action(alarms,'override_alarms',()=>this.change(()=>{b.alarms=structuredClone(effective.alarms||[]);}));}else this.alarmFields(alarms,b,ig);const advanced=this.section(root,'button_advanced');if(els.length)this.renderAreaProposal(advanced,b,effective,ig,activeShape,els);this.resizeGrid(advanced,ig,newG=>{b.elements=resizeItems(els,ig,newG);if(effective.alarms)b.alarms=resizeAlarmPositions(effective.alarms,ig,newG,'button');if(effective.main?.position)b.main={...b.main,position:resizeRect(rect(effective.main.position,ig),ig,newG)};b.grid=newG;});this.renderButtonPreview(root,b,effective,ig,inheritedElements,els,activeShape,global);
+      const activeShape=effectiveButtonShape(this.config,effective);this.renderElements(root,b,effective,ig,inheritedElements,els,activeShape);
+      const actions=this.section(root,'actions');this.actionFields(actions,b);const alarms=this.section(root,'alarms');if(b.template_id&&!b.alarms){const msg=node('p');msg.textContent=this.t('inherited_alarms_notice')+' ('+(effective.alarms||[]).length+')';alarms.append(msg);this.action(alarms,'override_alarms',()=>this.change(()=>{b.alarms=structuredClone(effective.alarms||[]);}));}else this.alarmFields(alarms,b,ig);if(els.length)this.renderAreaProposal(advanced,b,effective,ig,activeShape,els);this.resizeGrid(advanced,ig,newG=>{b.elements=resizeItems(els,ig,newG);if(effective.alarms)b.alarms=resizeAlarmPositions(effective.alarms,ig,newG,'button');if(effective.main?.position)b.main={...b.main,position:resizeRect(rect(effective.main.position,ig),ig,newG)};b.grid=newG;});this.renderButtonPreview(root,b,effective,ig,inheritedElements,els,activeShape,global);
   }
 });
 
@@ -1883,7 +1884,7 @@ installMethods(FlexButtonEditor, {
   viewParent(n){return n.parentElement||n.getRootNode()?.host||null;},
   viewNodeKey(n,root){
     const path=[];
-    const token=e=>[e.localName,e.dataset?.editorKey||'',e.dataset?.section||'',e.dataset?.elementGroup||'',e.dataset?.sortId||'',e.dataset?.innerGridSettings||''].join('|');
+    const token=e=>[e.localName,e.dataset?.editorKey||'',e.dataset?.section||'',e.dataset?.elementGroup||'',e.dataset?.sortId||'',e.dataset?.innerGridSettings||'',e.dataset?.buttonId||'',e.dataset?.elementId||''].join('|');
     while(n&&n!==root){
       const p=n.parentElement;if(!p)return null;
       const key=token(n),siblings=[...p.children].filter(e=>token(e)===key);
@@ -1938,7 +1939,7 @@ installMethods(FlexButtonEditor, {
     const {win}=state;
     const byKey=new Map();
     for(const n of root.querySelectorAll('*')){
-      if(n.localName!=='details'&&!n.matches('input,select,textarea,button,ha-entity-picker,ha-area-picker,ha-icon-picker,ha-selector')&&!state.scrolls.some(s=>s.internal))continue;
+      if(n.localName!=='details'&&!n.matches('input,select,textarea,button,[data-element-id],[data-button-id],ha-entity-picker,ha-area-picker,ha-icon-picker,ha-selector')&&!state.scrolls.some(s=>s.internal))continue;
       const key=this.viewNodeKey(n,root);if(key)byKey.set(key,n);
     }
     for(const [key,open] of state.nested){const d=byKey.get(key);if(d?.localName==='details')d.open=open;}
