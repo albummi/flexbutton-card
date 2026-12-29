@@ -333,3 +333,7 @@ Gesamtlayout und visueller Editor eigenständige aufklappbare Bereiche; Gesamtla
 ## Nachkorrekturen Editor – 29.12.2026
 
 Magnetraster ohne zusätzliche Klappe unter erweiterten Layout-Einstellungen. Gesamte sichtbare Hauptbutton-Fläche nimmt Single-Tap (Auswahl) und Double-Tap (Bearbeiten) an; keine Griffpflicht. Direkte Touch-Verschiebung im visuellen Sub-Editor, Scrollen außerhalb der visuellen Fläche. Plus-Zellen (voll/halb) erzeugen erst nach Doppeltipp einen neuen Button. Main-Icon-Positionierung aktivieren ohne Größenwechsel, initial ganze verfügbare Fläche. Sub-Menüs: Allgemein (Name, Icon, Bereich), Licht (gemeinsame Lichtentitäten; Helligkeit/Farbe je eine Überschrift, darunter Icon/Hintergrund; Licht-an-Animation), Design (Deckkraft in 0–100 %, Icon 100 %, Hintergrund 5 %, bestehende YAML-Werte 0–1 weiter lesbar). Keine redundanten Main-/Hintergrund-Lichtentitätsfelder; alte explizite Einstellungen bis zur bewussten Neuauswahl erhalten. Element hinzufügen unten, Plus und Typ-Auswahl nebeneinander. Schriftgewicht als Schriftstärke verständlich benennen. Echte Touch- und Browserabnahme erforderlich.
+
+### Schriftstärke vereinfachen
+
+Keine numerische Schriftstärke im Editor. Normal (400) als Standard, Checkbox Fett (700) neben Schriftgröße für Elemente und Alarmtexte. Alte font_weight-Werte ab 600 als fett interpretieren, darunter normal; bei Bearbeitung durch bold ersetzen. Lokalisierung DE/EN/ES/IT.

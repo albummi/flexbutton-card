@@ -440,5 +440,6 @@
   "light_settings": "Licht",
   "light_on_animation": "Licht-an-Animation",
   "main_opacity_percent": "Icon-Deckkraft (%)",
-  "background_opacity_percent": "Hintergrund-Deckkraft (%)"
+  "background_opacity_percent": "Hintergrund-Deckkraft (%)",
+  "bold": "Fett"
 }
