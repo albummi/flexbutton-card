@@ -11,6 +11,19 @@ def main():
             card=page.locator("flexbutton-card")
             assert card.locator(".tile").count()==4
             assert card.locator(".alarm-message").nth(2).inner_text().endswith("Humidity 74%")
+            original=page.evaluate("structuredClone(window.card.config)")
+            page.evaluate("""() => {
+                const cfg=structuredClone(window.card.config);
+                cfg.buttons[2].alarms[0].text='Long alarm warning '.repeat(30);
+                cfg.buttons[2].alarms[0].text_mode='custom';
+                cfg.buttons[2].alarms[0].marquee=true;
+                window.card.setConfig(cfg);
+            }""")
+            page.wait_for_function("() => !!window.card.shadowRoot.querySelector('.fb-marquee-run')")
+            assert card.locator(".fb-marquee-run").count()>=1
+            page.evaluate("window.card.setConfig({...window.card.config,low_performance_mode:true})")
+            assert card.locator(".fb-alarm-marquee-track").count()==0
+            page.evaluate("(cfg)=>window.card.setConfig(cfg)",original)
             assert card.locator(".tile").nth(2).evaluate("(n)=>n.classList.contains('alarm-active')")
             assert card.locator(".tile").nth(0).locator(".main").evaluate("(n)=>Number(n.style.opacity)")<1
             card.locator(".tile").nth(3).locator(".item button").first.click()
