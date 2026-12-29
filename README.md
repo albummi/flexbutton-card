@@ -4,7 +4,7 @@
 
 A configurable visual dashboard card for Home Assistant, inspired by [button-card](https://github.com/custom-cards/button-card) and [RoomPilot](https://github.com/albummi/roompilot-card).
 
-[Feature manual](docs/index.html) · [Acceptance matrix](ACCEPTANCE.md) · [Issues](https://github.com/albummi/flexbutton-card/issues)
+[Feature manual](docs/index.html) · [Markdown manual](MANUAL.md) · [Acceptance matrix](ACCEPTANCE.md) · [Issues](https://github.com/albummi/flexbutton-card/issues)
 
 ![FlexButton browser preview](docs/screenshots/card-dark-preview.png)
 
@@ -14,7 +14,7 @@ A configurable visual dashboard card for Home Assistant, inspired by [button-car
 
 | Category | Options |
 |---|---|
-| Layouts | Raster, Honeycomb, Big Center, Diamond, Bento, Staggered, Hub, Orbit, Arc, Capsule, Radial, Free; optional half edge cells on supported layouts |
+| Layouts | Raster, Honeycomb, Big Center, Diamond, Bento, Staggered, Hub, Orbit, Arc, Capsule, Radial, Octagon, Chevron, Free; optional half edge cells on supported layouts |
 | Visual editor | Drag, resize, numeric positions, occupied cells, standard slots, ghost destination, snapping, undo/redo, single-button or entire-card preview |
 | Shapes and sizing | Global and local shapes where supported, compact px/%/auto dimensions, responsive layout, transparent exterior |
 | Capacity | No fixed main-button count limit; inner grid 20 × 20, 50 elements and 10 alarms per button |
@@ -58,7 +58,7 @@ Open the visual editor. Configure the overall layout, select a main button or do
 
 ## Screenshot gallery
 
-The feature-manual CI workflow generates full-size rendered light/dark screenshots of all twelve layouts, four design styles, five themes, mobile and desktop editors, dialogs and marketing views. Find the full gallery in the workflow artifact and Pages output. Generated screenshots are not automatically committed to the source repository; the preview above is the existing checked-in image.
+The feature-manual CI workflow generates full-size rendered light/dark screenshots of all fourteen layouts, four design styles, five themes, mobile and desktop editors, dialogs and marketing views. Find the full gallery in the workflow artifact and Pages output. Generated screenshots are not automatically committed to the source repository; the preview above is the existing checked-in image.
 
 ## Development
 

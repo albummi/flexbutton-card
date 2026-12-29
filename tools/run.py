@@ -27,7 +27,7 @@ def screenshots():
             page.locator("flexbutton-card .tile").nth(3).locator(".item button").nth(1).click()
             page.locator("flexbutton-card dialog").wait_for(state="visible")
             page.screenshot(path=str(dest/f"dialog-{theme}.png"),animations="disabled");page.close()
-        for layout in ["rectangular","honeycomb","honeycomb_big_center","diamond","bento","staggered","hub","orbit","arc","capsule","radial","free"]:
+        for layout in ["rectangular","honeycomb","honeycomb_big_center","diamond","bento","staggered","hub","orbit","arc","capsule","radial","octagon","chevron","free"]:
             for theme in ("light","dark"):
                 page=browser.new_page(viewport={"width":960,"height":1000},device_scale_factor=1)
                 page.goto(f"{url}?theme={theme}");page.wait_for_function("window.ready")

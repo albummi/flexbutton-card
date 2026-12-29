@@ -471,5 +471,7 @@
   "design_accent": "Color de acento",
   "ghost_preview": "Vista previa de destino",
   "reload_notice": "FlexButton se ha actualizado. Recarga la interfaz.",
-  "reload_now": "Recargar"
+  "reload_now": "Recargar",
+  "octagon": "Octágono",
+  "chevron": "Chevrón"
 }
