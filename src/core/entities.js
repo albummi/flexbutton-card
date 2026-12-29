@@ -22,7 +22,7 @@ function entitiesFor(h,b,e){
     auto=auto.sort((a,b)=>(h.states[b]?.attributes?.entity_id?.length||0)-(h.states[a]?.attributes?.entity_id?.length||0));
     // Match RoomPilot's preferred area light group, without also targeting its members.
     // Explicit button light lists remain authoritative for controls and power.
-    const configured=b.light_entity?[b.light_entity]:asList(b.light_entities);
+    const configured=b.light_entity?[b.light_entity]:asList(b.light_entities).length?asList(b.light_entities):asList(b.entity).filter(id=>id.startsWith('light.'));
     if(e.type==='power'||(['brightness','color','color_temperature','hue','saturation'].includes(e.type)&&!e.area)){
       auto=configured.length?configured:buttonLightIds(h,b,area);
     }

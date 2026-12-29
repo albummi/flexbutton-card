@@ -14,7 +14,7 @@ installMethods(FlexButtonEditor, {
       this.renderSelectedButton(root,b,null,null);
       if(this.editingTemplate||b.template_id)this.templatePanel(root,b);
       if(this.editingTemplate)this.transferPanel(root,b);
-      const order=['preview','general','elements','design','actions','rules','alarms','button_advanced','templates','transfer'];
+      const order=['preview','general','light_settings','elements','design','actions','rules','alarms','button_advanced','templates','transfer'];
       for(const key of order){const section=root.querySelector(':scope > details[data-section="'+key+'"]');if(section)root.append(section);}
     }
     const support=node('div','fb-support');const heart=node('ha-icon');heart.setAttribute('icon','mdi:heart-outline');support.append(heart);
