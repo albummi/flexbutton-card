@@ -422,5 +422,13 @@
   "inherit_shape_only": "Inherit shape only",
   "alarm_text_mode": "Alarm content",
   "alarm_value_hint": "Shows the current state or selected attribute. Empty unit and decimals use automatic formatting.",
-  "alarm_text_hint": "Placeholders: {value} current value, {name} entity name, {limit} threshold."
+  "alarm_text_hint": "Placeholders: {value} current value, {name} entity name, {limit} threshold.",
+  "overall_layout": "Overall layout",
+  "selected_button_settings": "Selected button",
+  "advanced_layout": "Advanced layout settings",
+  "magnet_settings": "Snapping",
+  "touch_drag": "Enable touch dragging",
+  "inner_preview_mode": "Preview",
+  "single": "Single button",
+  "entire_card": "Entire card"
 }

@@ -23,7 +23,6 @@ installMethods(FlexButtonEditor, {
         this.field(d,'alarm_text_mode',a.text_mode==='value'?'value':'custom',v=>this.change(()=>{a.text_mode=v;}),{options:['custom','value']});
         if(a.text_mode==='value'){
           this.field(d,'unit',a.unit??'',v=>this.change(()=>{if(v==='')delete a.unit;else a.unit=v;}));
-          this.field(d,'decimals',a.decimals??'',v=>this.change(()=>{if(v==='')delete a.decimals;else if(numeric(v)!==null)a.decimals=int(v,1,0,6);}));
           const hint=node('small');hint.textContent=this.t('alarm_value_hint');d.append(hint);
         }else{
           this.field(d,'text',a.text||'',v=>this.change(()=>{a.text=v;}));

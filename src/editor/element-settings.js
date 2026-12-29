@@ -46,7 +46,7 @@ installMethods(FlexButtonEditor, {
         if(entityBased||item.include||item.exclude||item.attribute){
           const advanced=group('advanced','element_advanced_hint');
           if(entityBased){if(source==='auto')this.multiField(advanced,'include',asList(item.include),v=>this.change(()=>{item.include=v;}));if(source==='auto'||asList(item.exclude).length)this.multiField(advanced,'exclude',asList(item.exclude),v=>this.change(()=>{item.exclude=v;}));}
-          if((textual||graph)&&(!item.text_mode||['value','average','name'].includes(item.text_mode))&&item.display!=='icon'){if(item.text_mode!=='name'){field(advanced,'attribute');field(advanced,'unit');if(numericType||item.decimals!==undefined)field(advanced,'decimals',1,{type:'number',min:0,max:6});}const candidates=this._hass?entitiesFor(this._hass,effective,item):[];field(advanced,'value_entity','',{options:['',...new Set([...candidates,...asList(item.value_entity)])]});}
+          if((textual||graph)&&(!item.text_mode||['value','average','name'].includes(item.text_mode))&&item.display!=='icon'){if(item.text_mode!=='name'){field(advanced,'attribute');field(advanced,'unit');}const candidates=this._hass?entitiesFor(this._hass,effective,item):[];const inherited=item.entity||asList(item.entities)[0]||(candidates.length===1?candidates[0]:'');this.field(advanced,'value_entity',item.value_entity||inherited,v=>this.change(()=>{if(!v||v===inherited)delete item.value_entity;else item.value_entity=v;}),{options:['',...new Set([...asList(inherited),...candidates,...asList(item.value_entity)])]});}
         }
   }
 });

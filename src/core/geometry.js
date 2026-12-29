@@ -65,7 +65,7 @@ function outerLayout(items,configured,cols,hideMode='preserve',hidden=new Set())
     const p=rect(b.position,configured);const w=Math.max(1,Math.min(g.cols,Math.round(p.w*g.cols/configured.cols)));
     const x=Math.min(g.cols-w+1,Math.floor((p.x-1)*g.cols/configured.cols)+1);
     const target={x,y:p.y,w,h:p.h};
-    if(b.position?.mode==='auto'||hideMode==='reflow'||cells(target).some(k=>used.has(k)))pending.push({b,w,h:p.h});
+    if(b.position?.mode==='auto'||hideMode==='reflow'||(g.cols!==configured.cols&&cells(target).some(k=>used.has(k))))pending.push({b,w,h:p.h});
     else reserve(b.id,target);
   }
   for(const {b,w,h} of pending){const p=seek(w,h);if(p)reserve(b.id,p);}
