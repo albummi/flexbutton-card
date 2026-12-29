@@ -19,7 +19,7 @@ installMethods(FlexButtonCard, {
       if(sameContext&&prev.states.every(([id,state])=>h.states[id]===state)){for(const [id] of prev.states)watched.add(id);allAlarms.push(...prev.global);continue;}
       localWatch=new Set();const areas=new Set([b.area,...iv.map(v=>v.e.area)].filter(Boolean));for(const area of areas)for(const id of areaEntities(h,area))track(id);const source=buttonLightIds(h,b);const lights=watch(mainLightIds(h,b));const a=lightAppearance(lights,b.main||{});main.style.color=a.color;main.style.opacity=a.opacity;
       const back=b.background||{},backStates=watch(asList(back.entities).length?asList(back.entities):asList(back.entity).length?asList(back.entity):source);
-      const ba=lightAppearance(backStates,{color:back.color||'transparent',opacity:numeric(back.opacity)??1,follow_color:back.follow_color===true,follow_brightness:back.follow_brightness===true});
+      const ba=lightAppearance(backStates,{color:back.color||'transparent',opacity:numeric(back.opacity)??.05,follow_color:back.follow_color===true,follow_brightness:back.follow_brightness===true});
       bg.style.background=ba.color;bg.style.opacity=ba.opacity;trackCondition(b.condition);
       const bs=watch(asList(b.entity).length?asList(b.entity):source);const visible=displayVisible(h,b,bs);const invis=String(!visible);if(tile.dataset.invisible!==invis){visibilityChanged=true;tile.dataset.invisible=invis;tile.style.visibility=visible?'visible':'hidden';}
       for(const rule of b.rules||[])trackCondition(rule);const style=matchingStyle(h,b.rules,bs,b);icon.setAttribute('icon',style.icon||b.icon||h.areas?.[b.area]?.icon||'mdi:home');if(style.color)main.style.color=style.color;if(style.background)bg.style.background=style.background;

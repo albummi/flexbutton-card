@@ -33,7 +33,7 @@ installMethods(FlexButtonEditor, {
           const design=group('design','element_design_hint');
           if(textual&&!graph&&type!=='power'&&item.display!=='text'&&item.display!=='text_plain'){field(design,'icon');if(entityBased)field(design,'icon_from_entity',false,{type:'checkbox'});}
           if(!image)field(design,'color');
-          if(textual){field(design,'align','center',{options:['flex-start','center','flex-end']});field(design,'font_weight',500,{type:'number',min:100,max:900});field(design,'font_size',12,{type:'number',min:8,max:90});}
+          if(textual){field(design,'align','center',{options:['flex-start','center','flex-end']});this.field(design,'font_weight',String(item.font_weight??500),v=>this.change(()=>{item.font_weight=Number(v);}),{options:['100','200','300','400','500','600','700','800','900']});field(design,'font_size',12,{type:'number',min:8,max:90});}
           field(design,'background');if(item.background||item.radius)field(design,'element_radius',0,{type:'number',min:0,max:100},'radius');if(textual&&!['text','text_plain'].includes(item.display))field(design,'icon_size',20,{type:'number',min:8,max:90});field(design,'animation','none',{options:['none','pulse','blink','spin','transition']});
           if(line||type==='progress')field(design,'direction',line?'horizontal':'forward',{options:line?['horizontal','vertical']:['forward','reverse']});
           if(line||type==='ring')field(design,'thickness',line?1:12,{type:'number',min:1,max:line?20:45});

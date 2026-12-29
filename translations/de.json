@@ -33,7 +33,7 @@
   "overlap": "Überlappungen",
   "outside": "Außerhalb",
   "shape": "Form",
-  "light_entities": "Lichtentitäten (Komma-getrennt)",
+  "light_entities": "Licht-Entitäten",
   "text": "Text",
   "entity": "Entität",
   "attribute": "Attribut",
@@ -217,7 +217,7 @@
   "flex-start": "Links",
   "center": "Mittig",
   "flex-end": "Rechts",
-  "font_weight": "Schriftgewicht",
+  "font_weight": "Schriftstärke",
   "direction": "Richtung",
   "horizontal": "Nebeneinander",
   "vertical": "Untereinander",
@@ -436,5 +436,9 @@
   "replace_area_confirm": "Vorhandene Elemente und ihre Einstellungen durch einen neuen Bereichsvorschlag ersetzen? Name, Position und Alarme bleiben erhalten.",
   "support_heading": "FlexButton unterstützen",
   "support_description": "FlexButton ist ein kostenloses Open-Source-Projekt. Wenn dir die Karte gefällt, freue ich mich über einen Kaffee oder einen Stern auf GitHub.",
-  "support_github": "GitHub"
+  "support_github": "GitHub",
+  "light_settings": "Licht",
+  "light_on_animation": "Licht-an-Animation",
+  "main_opacity_percent": "Icon-Deckkraft (%)",
+  "background_opacity_percent": "Hintergrund-Deckkraft (%)"
 }

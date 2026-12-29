@@ -33,7 +33,7 @@
   "overlap": "Overlaps",
   "outside": "Outside",
   "shape": "Shape",
-  "light_entities": "Light entities (comma separated)",
+  "light_entities": "Light entities",
   "text": "Text",
   "entity": "Entity",
   "attribute": "Attribute",
@@ -436,5 +436,9 @@
   "replace_area_confirm": "Replace existing elements and their settings with a new area proposal? Name, position and alarms are retained.",
   "support_heading": "Support FlexButton",
   "support_description": "FlexButton is a free open-source project. If you enjoy it, consider a coffee or a star on GitHub.",
-  "support_github": "GitHub"
+  "support_github": "GitHub",
+  "light_settings": "Lighting",
+  "light_on_animation": "Light-on animation",
+  "main_opacity_percent": "Icon opacity (%)",
+  "background_opacity_percent": "Background opacity (%)"
 }

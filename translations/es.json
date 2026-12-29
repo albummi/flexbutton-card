@@ -33,7 +33,7 @@
   "overlap": "Solapamientos",
   "outside": "Fuera",
   "shape": "Forma",
-  "light_entities": "Luces (separadas por comas)",
+  "light_entities": "Entidades de luz",
   "text": "Texto",
   "entity": "Entidad",
   "attribute": "Atributo",
@@ -217,7 +217,7 @@
   "flex-start": "Izquierda",
   "center": "Centro",
   "flex-end": "Derecha",
-  "font_weight": "Peso de fuente",
+  "font_weight": "Grosor de letra",
   "direction": "Dirección",
   "horizontal": "En horizontal",
   "vertical": "En vertical",
@@ -436,5 +436,9 @@
   "replace_area_confirm": "¿Reemplazar los elementos existentes y sus ajustes? Se conservan el nombre, la posición y las alarmas.",
   "support_heading": "Apoya FlexButton",
   "support_description": "FlexButton es un proyecto gratuito de código abierto. Si te gusta, puedes invitarme a un café o dar una estrella en GitHub.",
-  "support_github": "GitHub"
+  "support_github": "GitHub",
+  "light_settings": "Iluminación",
+  "light_on_animation": "Animación al encender",
+  "main_opacity_percent": "Opacidad del icono (%)",
+  "background_opacity_percent": "Opacidad del fondo (%)"
 }
