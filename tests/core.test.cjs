@@ -451,7 +451,7 @@ assert.equal(c.alarmLayer({}),101);assert.equal(c.alarmLayer({z:0}),0);assert.eq
   const cfg={layout_preset:'honeycomb',outer_layout:'honeycomb',compact_honeycomb_columns:5,button_size:{width:'80px'},half_honeycomb_enabled:true,gap:2,buttons:Array.from({length:10},(_,i)=>({id:'h'+i}))};
   const base=c.compactGeometry(cfg,cfg.buttons,450);assert.equal(base.halfSlots.length,5);
   const slot=base.halfSlots[0];cfg.buttons.push({id:'half',half_slot:slot.key});
-  const geo=c.compactGeometry(cfg,cfg.buttons,450),p=geo.boxes.get('half');assert.ok(p);assert.equal(p.height,geo.boxes.get('h0').height/2);
+  const geo=c.compactGeometry(cfg,cfg.buttons,450),p=geo.boxes.get('half');assert.ok(p);assert.ok(Math.abs(p.height-(geo.boxes.get('h0').height-geo.gap)/2)<1e-6);
   for(const [id,q] of geo.boxes)if(id!=='half')assert.ok(!c.polygonsOverlap(c.halfVertices(p,p.half),c.halfVertices(q)));
   assert.ok(!c.compactGeometry({...cfg,half_honeycomb_enabled:false},cfg.buttons,450).boxes.has('half'));
   assert.ok(!c.compactGeometry({...cfg,outer_layout:'rectangular'},cfg.buttons,450).boxes.has('half'));
@@ -595,3 +595,28 @@ for(const kind of ['diamond','bento','staggered','hub','orbit','arc','capsule','
 }
 for(const old of ['two_columns','three_columns','horizontal','vertical','mosaic'])assert.ok(!c.EDITOR_PRESETS.includes(old));
 console.log('Modern layout capacity and bounds checks passed');
+
+for(const width of [320,768,1200])for(const gap of [0,1,2,8]){
+  const buttons=Array.from({length:15},(_,i)=>({id:'uniform'+i}));
+  const cfg={outer_layout:'honeycomb',layout_preset:'honeycomb',compact_honeycomb_columns:5,half_honeycomb_enabled:true,button_size:{},gap,buttons};
+  const geo=c.compactGeometry(cfg,buttons,width),full=[...geo.boxes.values()],h=full[0].height;
+  const top=geo.halfSlots.find(p=>p.half==='top');assert.ok(top);
+  assert.ok(Math.abs(top.top)<1e-6);
+  assert.ok(Math.abs(top.height-(h-gap)/2)<1e-6);
+  const below=full.find(p=>Math.abs(p.left-top.left)<1e-6);assert.ok(Math.abs(below.top-top.height-gap)<1e-6);
+  const bottom=Math.max(...full.map(p=>p.top+p.height));
+  for(const p of geo.halfSlots.filter(p=>p.half==='bottom'))assert.ok(Math.abs(p.top+p.height-bottom)<1e-6);
+  for(const p of geo.halfSlots){
+    const verts=c.halfVertices(p,p.half);
+    for(const q of full)assert.equal(c.polygonsOverlap(verts,c.halfVertices(q)),false);
+    const same=full.filter(q=>Math.abs(q.left-p.left)<1e-6);const nearest=Math.min(...same.map(q=>Math.max(q.top-p.top-p.height,p.top-q.top-q.height)));
+    assert.ok(Math.abs(nearest-gap)<1e-5);
+    const dx=.75*full[0].width+Math.sqrt(3)/2*gap;
+    for(const q of full.filter(q=>Math.abs(Math.abs(q.left-p.left)-dx)<1e-5&&q.top<p.top+p.height&&q.top+q.height>p.top)){
+      const a=c.halfVertices(q),axes=[[Math.sqrt(3)/2,.5],[Math.sqrt(3)/2,-.5]];
+      const distances=axes.map(([nx,ny])=>{const x=verts.map(([x,y])=>x*nx+y*ny),y=a.map(([x,y])=>x*nx+y*ny);return Math.max(Math.min(...x)-Math.max(...y),Math.min(...y)-Math.max(...x));});
+      assert.ok(Math.abs(Math.max(...distances)-gap)<1e-5);
+    }
+  }
+}
+console.log('Full and half honeycomb edge alignment and normal clearance passed');

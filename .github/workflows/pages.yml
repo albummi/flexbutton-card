@@ -15,9 +15,9 @@ jobs:
     environment:
       name: github-pages
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: test -f RELEASE_APPROVED.md && grep -Fx 'Approved for release' RELEASE_APPROVED.md
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - run: pip install playwright
