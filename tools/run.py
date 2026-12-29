@@ -27,5 +27,20 @@ def screenshots():
             page.locator("flexbutton-card .tile").nth(3).locator(".item button").nth(1).click()
             page.locator("flexbutton-card dialog").wait_for(state="visible")
             page.screenshot(path=str(dest/f"dialog-{theme}.png"),animations="disabled");page.close()
+        for layout in ["rectangular","honeycomb","honeycomb_big_center","diamond","bento","staggered","hub","orbit","arc","capsule","radial","free"]:
+            for theme in ("light","dark"):
+                page=browser.new_page(viewport={"width":960,"height":1000},device_scale_factor=1)
+                page.goto(f"{url}?theme={theme}");page.wait_for_function("window.ready")
+                page.evaluate("""layout=>{const buttons=Array.from({length:12},(_,i)=>({...structuredClone(window.demoConfig.buttons[i%4]),id:'gallery'+i,position:{mode:'auto'}}));window.card.setConfig({...window.demoConfig,buttons,layout_preset:layout,outer_layout:layout.startsWith('honeycomb')?'honeycomb':'rectangular',button_size:{},compact_columns:4,compact_honeycomb_columns:4,free_canvas:layout==='free'});}""",layout)
+                page.locator("flexbutton-card").screenshot(path=str(dest/f"layout-{layout}-{theme}.png"),animations="disabled");page.close()
+        for kind,values in (("style",["glass","shadow","gradient","accent"]),("theme",["ios","minimal","neon","dark","warm"])):
+            for value in values:
+                page=browser.new_page(viewport={"width":960,"height":800});page.goto(f"{url}?theme=dark");page.wait_for_function("window.ready")
+                page.evaluate("d=>window.card.setConfig({...window.demoConfig,design:d})",{kind:value})
+                page.locator("flexbutton-card").screenshot(path=str(dest/f"design-{value}.png"),animations="disabled");page.close()
+        for lang in ("de","en","es","it"):
+            page=browser.new_page(viewport={"width":390,"height":844},is_mobile=True,has_touch=True)
+            page.goto(f"{url}?scene=editor&theme=dark&lang={lang}");page.wait_for_function("window.ready")
+            page.screenshot(path=str(dest/f"editor-mobile-{lang}.png"),full_page=True,animations="disabled");page.close()
         browser.close()
 if __name__=="__main__":screenshots()
