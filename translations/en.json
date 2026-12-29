@@ -500,5 +500,18 @@
   "refresh": "Refresh",
   "sum": "Sum",
   "start": "Start",
-  "pause": "Pause"
+  "pause": "Pause",
+  "haptic_feedback": "Haptic feedback",
+  "haptic_intensity": "Intensity",
+  "medium": "Medium",
+  "strong": "Strong",
+  "control": "Control",
+  "page_cycle": "Automatic page cycling",
+  "page_interval": "Interval (seconds)",
+  "page_indicator": "Page indicator",
+  "page_navigation": "Manual navigation",
+  "add_page": "Add page",
+  "page_settings": "Page settings",
+  "previous_page": "Previous page",
+  "next_page": "Next page"
 }

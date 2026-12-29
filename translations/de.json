@@ -500,5 +500,18 @@
   "refresh": "Aktualisieren",
   "sum": "Summe",
   "start": "Start",
-  "pause": "Pause"
+  "pause": "Pause",
+  "haptic_feedback": "Haptisches Feedback",
+  "haptic_intensity": "Intensität",
+  "medium": "Mittel",
+  "strong": "Stark",
+  "control": "Bedienelement",
+  "page_cycle": "Automatischer Seitenwechsel",
+  "page_interval": "Intervall (Sekunden)",
+  "page_indicator": "Seitenanzeige",
+  "page_navigation": "Manuelle Navigation",
+  "add_page": "Seite hinzufügen",
+  "page_settings": "Seiteneinstellungen",
+  "previous_page": "Vorherige Seite",
+  "next_page": "Nächste Seite"
 }

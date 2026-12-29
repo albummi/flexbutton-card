@@ -675,3 +675,9 @@ console.log('PR 19 snapped honeycomb positions remain on exact lattice across vi
  assert.equal(c.advancedConfig(cfg,h,1000,600).layout_preset,undefined);
 }
 console.log('Responsive, state layout and dynamic filter checks passed');
+
+{
+ const cfg={buttons:[{id:'p',name:'Base',pages:[{name:'One'},{name:'Two',elements:[{id:'text',type:'text',text:'Second'}]}],page_cycle:{enabled:true,interval:5}}]};
+ const pages=new Map([['p',{index:1}]]);const result=c.advancedConfig(cfg,null,320,640,pages);assert.equal(result.buttons[0].name,'Two');assert.equal(result.buttons[0].elements[0].text,'Second');assert.equal(cfg.buttons[0].name,'Base');assert.equal(c.advancedConfig(cfg,null,320,640).buttons[0].name,'One');
+}
+console.log('Page variants preserve source configuration');
