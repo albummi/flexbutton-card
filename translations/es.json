@@ -430,5 +430,11 @@
   "touch_drag": "Activar arrastre táctil",
   "inner_preview_mode": "Vista previa",
   "single": "Botón individual",
-  "entire_card": "Tarjeta completa"
+  "entire_card": "Tarjeta completa",
+  "visual_editor": "Editor visual",
+  "button_advanced": "Opciones avanzadas",
+  "replace_area_confirm": "¿Reemplazar los elementos existentes y sus ajustes? Se conservan el nombre, la posición y las alarmas.",
+  "support_heading": "Apoya FlexButton",
+  "support_description": "FlexButton es un proyecto gratuito de código abierto. Si te gusta, puedes invitarme a un café o dar una estrella en GitHub.",
+  "support_github": "GitHub"
 }
