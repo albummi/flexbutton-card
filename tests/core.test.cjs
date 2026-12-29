@@ -447,7 +447,7 @@ assert.equal(c.alarmLayer({}),101);assert.equal(c.alarmLayer({z:0}),0);assert.eq
 {const alarms=[{id:'one',show:'text_icon'},{id:'two',show:'text_icon'}],g=c.grid({cols:10,rows:10});assert.equal(c.alarmPlan(alarms,()=> 'button',g).messages.length,1);assert.equal(c.alarmPlan(alarms,()=> 'button',g,true).messages.length,2);}
 
 {
-  assert.equal(c.EDITOR_PRESETS.length,12);assert.equal(c.legacyRasterCount({layout_preset:'three_columns',buttons:[]}),3);
+  assert.deepEqual(Array.from(c.EDITOR_PRESETS),['rectangular','honeycomb','honeycomb_big_center','diamond','bento','staggered','hub','orbit','arc','capsule','radial','octagon','chevron','free']);assert.equal(c.legacyRasterCount({layout_preset:'three_columns',buttons:[]}),3);
   const cfg={layout_preset:'honeycomb',outer_layout:'honeycomb',compact_honeycomb_columns:5,button_size:{width:'80px'},half_honeycomb_enabled:true,gap:2,buttons:Array.from({length:10},(_,i)=>({id:'h'+i}))};
   const base=c.compactGeometry(cfg,cfg.buttons,450);assert.equal(base.halfSlots.length,5);
   const slot=base.halfSlots[0];cfg.buttons.push({id:'half',half_slot:slot.key});
@@ -667,3 +667,19 @@ console.log('Octagon and Chevron layout and capacity checks passed');
  for(const width of [180,320,900]){const geo=c.compactGeometry(cfg,cfg.buttons,width);for(const [i,b] of cfg.buttons.entries()){const p=geo.boxes.get(b.id);assert.equal(p.snapSlot.x,i%5+1);assert.equal(p.snapSlot.y,Math.floor(i/5)+1);}}
 }
 console.log('PR 19 snapped honeycomb positions remain on exact lattice across viewport widths');
+
+for(const width of [180,320,768,1200])for(const gap of [0,2,8]){
+ const buttons=Array.from({length:7},(_,i)=>({id:'oct-edge-'+i})),cfg={layout_preset:'octagon',compact_columns:4,half_edge_enabled:true,gap,buttons};
+ assert.ok(c.compactEnabled(cfg));
+ const before=c.compactGeometry(cfg,buttons,width),top=before.halfSlots.find(p=>p.half==='top');
+ assert.ok(top);assert.equal(top.top,0);
+ const full=before.boxes.get('oct-edge-0');assert.ok(top.height<full.height/2);
+ const other=Array.from({length:4},(_,i)=>({id:'row-'+i}));
+ const bottomCfg={...cfg,buttons:other};const base=c.compactGeometry(bottomCfg,other,width),bottom=base.halfSlots.find(p=>p.half==='bottom');
+ assert.ok(bottom);assert.ok(Math.abs(bottom.top+bottom.height-base.height)<1e-6);
+ const extra={id:'half-bottom',half_slot:bottom.key};const result=c.compactGeometry({...bottomCfg,buttons:[...other,extra]},[...other,extra],width);
+ assert.ok(result.boxes.has(extra.id));assert.equal(result.boxes.get(extra.id).shape,'diamond');
+ assert.equal(result.boxes.size,other.length+1);
+}
+assert.ok(c.compactEnabled({layout_preset:'chevron'}));
+console.log('Octagon top/bottom edge cells and explicit modern YAML dispatch passed');
