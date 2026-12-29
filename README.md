@@ -63,3 +63,7 @@ Use `button_size: {width: '120px', height: '80px'}` at card level. Both fields a
 ### Card capacity
 
 There is no fixed main-button count or outer-grid dimension limit. The inner grid remains limited to 20 × 20, with up to 50 additional elements and 10 alarms per main button. Practical card size depends on the device; large-card regression benchmarks cover 20, 50, 100 and 200 buttons within a single card.
+
+### Modern layouts and design
+
+Choose Raster, Honeycomb, Big Center, Diamond, Bento, Staggered, Hub, Orbit, Arc, Capsule, Radial or Free. Older horizontal/vertical/two-/three-column and mosaic YAML remains supported. Optional glass, shadow, gradient and accent styling and five visual themes can be applied per card or button. Drag destination previews and magnetic guides are optional. No new animations.

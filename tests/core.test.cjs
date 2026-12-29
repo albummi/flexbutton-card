@@ -447,7 +447,7 @@ assert.equal(c.alarmLayer({}),101);assert.equal(c.alarmLayer({z:0}),0);assert.eq
 {const alarms=[{id:'one',show:'text_icon'},{id:'two',show:'text_icon'}],g=c.grid({cols:10,rows:10});assert.equal(c.alarmPlan(alarms,()=> 'button',g).messages.length,1);assert.equal(c.alarmPlan(alarms,()=> 'button',g,true).messages.length,2);}
 
 {
-  assert.equal(c.EDITOR_PRESETS.length,5);assert.equal(c.legacyRasterCount({layout_preset:'three_columns',buttons:[]}),3);
+  assert.equal(c.EDITOR_PRESETS.length,12);assert.equal(c.legacyRasterCount({layout_preset:'three_columns',buttons:[]}),3);
   const cfg={layout_preset:'honeycomb',outer_layout:'honeycomb',compact_honeycomb_columns:5,button_size:{width:'80px'},half_honeycomb_enabled:true,gap:2,buttons:Array.from({length:10},(_,i)=>({id:'h'+i}))};
   const base=c.compactGeometry(cfg,cfg.buttons,450);assert.equal(base.halfSlots.length,5);
   const slot=base.halfSlots[0];cfg.buttons.push({id:'half',half_slot:slot.key});
@@ -584,3 +584,14 @@ assert.equal(c.alarmText(alarmValues,{entity:'sensor.a',text_mode:'value',value:
 assert.equal(c.alarmText(alarmValues,{entity:'sensor.a',text_mode:'value',attribute:'volume_level',decimals:0}),'42 %');
 assert.equal(c.alarmText(alarmValues,{entity:'sensor.off',text_mode:'value'}),'—');
 assert.equal(c.alarmText(alarmValues,{entity:'sensor.a',text:'Value: {value} / {limit}',value:55}),'Value: 62.345 / 55');
+
+for(const kind of ['diamond','bento','staggered','hub','orbit','arc','capsule','radial'])for(const width of [320,768,1200])for(const count of [1,9,25,100]){
+  const buttons=Array.from({length:count},(_,i)=>({id:'modern'+i}));
+  const cfg=c.layoutDraft({buttons,grid:{cols:4,rows:4}},kind);
+  assert.equal(cfg.layout_preset,kind);assert.ok(c.compactEnabled(cfg));
+  const geo=c.compactGeometry(cfg,cfg.buttons,width);
+  assert.equal(geo.boxes.size,count);
+  for(const p of geo.boxes.values())assert.ok(p.left>=-1e-6&&p.top>=-1e-6&&p.width>0&&p.height>0&&p.left+p.width<=width+1e-6,kind+' '+JSON.stringify(p));
+}
+for(const old of ['two_columns','three_columns','horizontal','vertical','mosaic'])assert.ok(!c.EDITOR_PRESETS.includes(old));
+console.log('Modern layout capacity and bounds checks passed');

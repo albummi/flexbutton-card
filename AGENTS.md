@@ -337,3 +337,7 @@ Magnetraster ohne zusätzliche Klappe unter erweiterten Layout-Einstellungen. Ge
 ### Schriftstärke vereinfachen
 
 Keine numerische Schriftstärke im Editor. Normal (400) als Standard, Checkbox Fett (700) neben Schriftgröße für Elemente und Alarmtexte. Alte font_weight-Werte ab 600 als fett interpretieren, darunter normal; bei Bearbeitung durch bold ersetzen. Lokalisierung DE/EN/ES/IT.
+
+## Moderne Layouts und Design (29.12.2026)
+
+Nutzerfreigabe: Raster, Wabe, Wabe Big Center, Diamond (dicht), Bento als Nachfolger von Mosaik, Staggered, Hub, Orbit, Arc, freie Platzierung; zusätzlich Capsule und Radial aus ursprünglicher Auswahl. Alte 2/3-Spalten-, Horizontal-/Vertikal- und Mosaik-Presets bleiben lesbar, nicht als separate Auswahl. Alle Layouts responsive, reale Vorschau, freie Positionierung/Größe und sichere Migration. Design global und individuell: Glass/Frosted, Soft Shadow, Gradient, Accent Border, bestehende adaptive Formen/Radien, Themes iOS/Minimal/Neon/Dark/Warm. Keine zusätzlichen Animationen. Ghost Preview und magnetisches Andocken konfigurierbar, keine Geräteaktion im Editor. Tests für schmale/breite Ansichten, viele Buttons, Geometrie, Touch, HACS, DE/EN/ES/IT, vollständiges Manual mit echten Screenshots. Keine Freigabe vor grüner CI und Abnahme.
