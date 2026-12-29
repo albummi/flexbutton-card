@@ -1,7 +1,7 @@
 /* FlexButton core: configuration. */
 function duplicateButton(button,all,templates=[]){
   const copy=structuredClone(resolveButton(button,templates));delete copy.template_id;
-  copy.id=stableId(all,'button');copy.position={...copy.position,mode:'auto'};delete copy.honeycomb_position;for(const key of ['free_position','honeycomb_free_position','center_free_position','honeycomb_snap_slot','half_slot'])delete copy[key];delete copy.template_backup;
+  copy.id=stableId(all,'button');copy.position={...copy.position,mode:'auto'};delete copy.honeycomb_position;for(const key of ['free_position','honeycomb_free_position','center_free_position','honeycomb_snap_slot','half_slot','octagon_slot'])delete copy[key];delete copy.template_backup;
   const map=new Map();copy.elements=(copy.elements||[]).map((e,i)=>{const id=copy.id+'-element'+(i+1);map.set(e.id,id);return {...e,id};});
   copy.alarms=(copy.alarms||[]).map((a,i)=>({...a,id:copy.id+'-alarm'+(i+1),...(a.element_id&&map.has(a.element_id)?{element_id:map.get(a.element_id)}:{})}));
   return copy;
@@ -100,7 +100,7 @@ function migrateRoomPilot(c){
 function linkTemplate(button,template,templates){
   const original=structuredClone(resolveButton(button,templates));delete original.template_id;delete original.template_backup;
   const linked={id:button.id,template_id:template.id,template_backup:original};
-  for(const key of ['name','area','entity','light_entity','light_entities','position','honeycomb_position','size_mode','honeycomb_size','button_size','free_position','honeycomb_free_position','center_free_position','honeycomb_snap_slot','half_slot'])if(button[key]!==undefined)linked[key]=structuredClone(button[key]);
+  for(const key of ['name','area','entity','light_entity','light_entities','position','honeycomb_position','size_mode','honeycomb_size','button_size','free_position','honeycomb_free_position','center_free_position','honeycomb_snap_slot','half_slot','octagon_slot'])if(button[key]!==undefined)linked[key]=structuredClone(button[key]);
   return linked;
 }
 function restoreTemplateBackup(button){
@@ -116,7 +116,7 @@ function placeImportedButton(config,value){
   const source=item.position||{w:Math.max(1,Math.floor(g.cols/2)),h:Math.min(2,g.rows)};
   const p=rect(source,item.size_mode==='inherit'&&config.default_button_size?{...g,rows:Math.max(g.rows,int(source.h,1,1,Number.MAX_SAFE_INTEGER))}:g);
   item.position={mode:'auto',w:p.w,h:p.h};
-  delete item.honeycomb_position;for(const key of ['free_position','honeycomb_free_position','center_free_position','honeycomb_snap_slot','half_slot'])delete item[key];
+  delete item.honeycomb_position;for(const key of ['free_position','honeycomb_free_position','center_free_position','honeycomb_snap_slot','half_slot','octagon_slot'])delete item[key];
   const proposed=[...list,item];
   if(compactEnabled(config))return {item,grid:{...g}};
   if(config.outer_layout==='honeycomb'){

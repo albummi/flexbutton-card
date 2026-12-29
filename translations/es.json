@@ -473,5 +473,6 @@
   "reload_notice": "FlexButton se ha actualizado. Recarga la interfaz.",
   "reload_now": "Recargar",
   "octagon": "Octágono",
-  "chevron": "Chevrón"
+  "chevron": "Chevrón",
+  "octagon_position": "Posición en octágono"
 }

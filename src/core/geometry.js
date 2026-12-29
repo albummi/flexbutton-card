@@ -178,16 +178,28 @@ function modernGeometry(c,items,width,gap){
       row++;
     }
   }else if(kind==='octagon'){
-    const cut=1-1/Math.SQRT2,pitch=unit+g,small=Math.max(0,2*cut*unit-(Math.SQRT2-1)*g);
-    let i=0,row=0;
-    while(i<n){
-      for(let j=0;j<cols&&i<n;j++)put(i++,j*pitch,row*pitch,unit,unit);
-      if(cols>1&&small>0&&i<n)for(let j=0;j<cols-1&&i<n;j++){
-        const cx=(j+.5)*pitch+unit/2,cy=(row+.5)*pitch+unit/2;
-        put(i,cx-small/2,cy-small/2,small,small);boxes.get(items[i].id).shape='diamond';i++;
+    const cut=1-1/Math.SQRT2,pitch=unit+g,small=Math.max(0,2*(cut*unit-(Math.SQRT2-1)*g));
+    const slots=[],reserved=new Set(),pending=[];
+    const make=(key)=>{
+      const m=/^(octagon|diamond):(\d+):(\d+)$/.exec(key||'');if(!m)return null;
+      const row=Number(m[2]),col=Number(m[3]),diamond=m[1]==='diamond';
+      if(!Number.isSafeInteger(row)||row>n+1||col>=cols-(diamond?1:0)||diamond&&small<=0)return null;
+      const size=diamond?small:unit;
+      return {key,octagonSlot:key,shape:diamond?'diamond':'octagon',left:col*pitch+(diamond?(pitch+unit-small)/2:0),top:row*pitch+(diamond?(pitch+unit-small)/2:0),width:size,height:size};
+    };
+    for(const b of items){const q=make(b.octagon_slot);if(q&&!reserved.has(q.key)){boxes.set(b.id,q);reserved.add(q.key);}else pending.push(b);}
+    let row=0;
+    while(pending.length){
+      for(const kind of ['octagon','diamond'])for(let j=0;j<cols-(kind==='diamond'?1:0)&&pending.length;j++){
+        const q=make(kind+':'+row+':'+j);if(q&&!reserved.has(q.key)){boxes.set(pending.shift().id,q);reserved.add(q.key);}
       }
       row++;
     }
+    const last=Math.max(0,...[...boxes.values()].map(q=>Number(q.key.split(':')[1])));
+    for(let r=0;r<=last+1;r++)for(const type of ['octagon','diamond'])for(let j=0;j<cols-(type==='diamond'?1:0);j++){
+      const q=make(type+':'+r+':'+j);if(q)slots.push(q);
+    }
+    return {boxes,height:Math.max(0,...[...boxes.values()].map(q=>q.top+q.height)),gap:g,columns:cols,octagonSlots:slots};
   }else if(kind==='chevron'){
     const extra=g*Math.SQRT2,w=(width-(cols-1)*extra)/(1+.75*(cols-1)),h=w/2,pitch=.75*w+extra;
     for(let i=0;i<n;i++)put(i,(i%cols)*pitch,Math.floor(i/cols)*(h+g),w,h);
@@ -370,7 +382,7 @@ function resetManualPosition(config,id,width){
 // elements. The global size, column count, shape and gap remain authoritative.
 // Standard refers to the outer layout, not the contents or actions.
 // Inherited template styles must not silently restore a local shape or scale.
-const OUTER_PLACEMENT_KEYS=['position','button_size','honeycomb_size','size_mode','modern_position','free_position','honeycomb_free_position','center_free_position','honeycomb_position','honeycomb_snap_slot','half_slot'];
+const OUTER_PLACEMENT_KEYS=['octagon_slot','position','button_size','honeycomb_size','size_mode','modern_position','free_position','honeycomb_free_position','center_free_position','honeycomb_position','honeycomb_snap_slot','half_slot'];
 const OUTER_APPEARANCE_KEYS=['shape','honeycomb_shape','scaling','radius','border'];
 function resetOuterOverrides(b){
   for(const key of [...OUTER_PLACEMENT_KEYS,...OUTER_APPEARANCE_KEYS])delete b[key];
@@ -378,7 +390,7 @@ function resetOuterOverrides(b){
   if(b.template_backup)resetOuterOverrides(b.template_backup);
 }
 function hasOuterOverrides(b){
-  return (b.position!=null&&b.position.mode!=='auto')||['button_size','honeycomb_size','free_position','honeycomb_free_position','center_free_position','honeycomb_snap_slot','half_slot'].some(k=>b[k]!=null)||b.honeycomb_position&&b.honeycomb_position.mode!=='auto'||b.size_mode==='custom'||['shape','honeycomb_shape','scaling'].some(k=>b[k]&&b[k]!=='inherit')||b.radius!=null||!!b.border;
+  return (b.position!=null&&b.position.mode!=='auto')||['octagon_slot','button_size','honeycomb_size','free_position','honeycomb_free_position','center_free_position','honeycomb_snap_slot','half_slot'].some(k=>b[k]!=null)||b.honeycomb_position&&b.honeycomb_position.mode!=='auto'||b.size_mode==='custom'||['shape','honeycomb_shape','scaling'].some(k=>b[k]&&b[k]!=='inherit')||b.radius!=null||!!b.border;
 }
 function resetStandardButton(c,id,width=320){
   const b=c.buttons.find(x=>x.id===id);if(!b)return false;const d=standardOuterSpan(c);
@@ -517,4 +529,15 @@ function setHalfSlot(c,id,key,width){
   if(!key){delete b.half_slot;return true;}
   if(!availableHalfSlots(c,id,width).some(p=>p.key===key))return false;
   resetOuterOverrides(b);b.half_slot=key;return true;
+}
+
+// Pin existing lattice assignments before swapping; no content or ID is replaced.
+function setOctagonSlot(c,id,key,width){
+  const b=c.buttons.find(x=>x.id===id);if(!b)return false;
+  if(!key){delete b.octagon_slot;delete b.modern_position;return true;}
+  const geo=compactGeometry(c,c.buttons.map(x=>resolveButton(x,c.templates)),width),target=geo.octagonSlots?.find(q=>q.key===key),old=geo.boxes.get(id);
+  if(!target||!old?.octagonSlot)return false;
+  for(const item of c.buttons){const q=geo.boxes.get(item.id);if(q?.octagonSlot){item.octagon_slot=q.octagonSlot;delete item.modern_position;}}
+  const occupied=c.buttons.find(x=>x.id!==id&&x.octagon_slot===key);if(occupied)occupied.octagon_slot=old.octagonSlot;
+  b.octagon_slot=key;return true;
 }

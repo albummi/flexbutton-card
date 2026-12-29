@@ -473,5 +473,6 @@
   "reload_notice": "FlexButton wurde aktualisiert. Bitte Oberfläche neu laden.",
   "reload_now": "Neu laden",
   "octagon": "Achteck",
-  "chevron": "Chevron"
+  "chevron": "Chevron",
+  "octagon_position": "Octagon-Position"
 }

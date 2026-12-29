@@ -473,5 +473,6 @@
   "reload_notice": "FlexButton has been updated. Reload the interface to use the new version.",
   "reload_now": "Reload",
   "octagon": "Octagon",
-  "chevron": "Chevron"
+  "chevron": "Chevron",
+  "octagon_position": "Octagon position"
 }

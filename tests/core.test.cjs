@@ -646,3 +646,11 @@ for(const kind of ['octagon','chevron'])for(const width of [320,768,1200])for(co
   for(const p of geo.boxes.values())assert.ok(p.left>=0&&p.top>=0&&p.left+p.width<=width+1e-6);
 }
 console.log('Octagon and Chevron layout and capacity checks passed');
+
+{
+ const buttons=Array.from({length:8},(_,i)=>({id:'o'+i,name:'Keep '+i})),cfg={layout_preset:'octagon',outer_layout:'rectangular',button_size:{},compact_columns:4,gap:2,buttons};
+ const before=c.compactGeometry(cfg,buttons,320),old=before.boxes.get('o0').octagonSlot,target=before.boxes.get('o4').octagonSlot;
+ assert.ok(target.startsWith('diamond:'));assert.ok(c.setOctagonSlot(cfg,'o0',target,320));
+ for(const width of [320,768,1200]){const geo=c.compactGeometry(cfg,buttons,width);assert.equal(geo.boxes.get('o0').shape,'diamond');assert.equal(geo.boxes.get('o4').octagonSlot,old);assert.equal(geo.boxes.size,buttons.length);}
+ assert.equal(buttons[0].name,'Keep 0');c.resetStandardLayout(cfg);assert.ok(buttons.every(b=>!b.octagon_slot));
+}
