@@ -1,5 +1,5 @@
 class FlexButtonEditor extends HTMLElement{
-  constructor(){super();this.attachShadow({mode:'open'});this.selectedButton=null;this.selectedElement=null;this.scope='outer';this.editorTab='elements';this.editingTemplate=null;this.undoStack=[];this.redoStack=[];this._opened=new Set(['layout','preview']);this.previewGrid=true;}
+  constructor(){super();this.attachShadow({mode:'open'});this.selectedButton=null;this.selectedElement=null;this.scope='outer';this.editorTab='elements';this.editingTemplate=null;this.undoStack=[];this.redoStack=[];this._opened=new Set(['overall_layout','visual_editor','preview']);this.previewGrid=true;}
   setConfig(c){if(this.config&&JSON.stringify(normalizeEditorConfig(c))===JSON.stringify(this.config))return;this.config=normalizeEditorConfig(c);this._layoutDraft=null;this._layoutDirty=false;this.undoStack=[];this.redoStack=[];this.render();}
   set hass(h){const old=this._hass?.language;this._hass=h;if(old!==h?.language)this.render();else{if(this.preview)this.preview.hass=h;if(this.layoutPreview)this.layoutPreview.hass=h;}this.refreshRasterVisibility();}
   t(key){return tr(this._hass,key);}

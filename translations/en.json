@@ -430,5 +430,11 @@
   "touch_drag": "Enable touch dragging",
   "inner_preview_mode": "Preview",
   "single": "Single button",
-  "entire_card": "Entire card"
+  "entire_card": "Entire card",
+  "visual_editor": "Visual editor",
+  "button_advanced": "Advanced settings",
+  "replace_area_confirm": "Replace existing elements and their settings with a new area proposal? Name, position and alarms are retained.",
+  "support_heading": "Support FlexButton",
+  "support_description": "FlexButton is a free open-source project. If you enjoy it, consider a coffee or a star on GitHub.",
+  "support_github": "GitHub"
 }

@@ -430,5 +430,11 @@
   "touch_drag": "Attiva trascinamento touch",
   "inner_preview_mode": "Anteprima",
   "single": "Singolo pulsante",
-  "entire_card": "Scheda completa"
+  "entire_card": "Scheda completa",
+  "visual_editor": "Editor visuale",
+  "button_advanced": "Impostazioni avanzate",
+  "replace_area_confirm": "Sostituire gli elementi esistenti e le loro impostazioni? Nome, posizione e allarmi restano invariati.",
+  "support_heading": "Sostieni FlexButton",
+  "support_description": "FlexButton è un progetto open source gratuito. Se ti piace, offri un caffè o una stella su GitHub.",
+  "support_github": "GitHub"
 }
