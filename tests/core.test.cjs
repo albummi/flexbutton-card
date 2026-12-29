@@ -451,7 +451,7 @@ assert.equal(c.alarmLayer({}),101);assert.equal(c.alarmLayer({z:0}),0);assert.eq
   const cfg={layout_preset:'honeycomb',outer_layout:'honeycomb',compact_honeycomb_columns:5,button_size:{width:'80px'},half_honeycomb_enabled:true,gap:2,buttons:Array.from({length:10},(_,i)=>({id:'h'+i}))};
   const base=c.compactGeometry(cfg,cfg.buttons,450);assert.equal(base.halfSlots.length,5);
   const slot=base.halfSlots[0];cfg.buttons.push({id:'half',half_slot:slot.key});
-  const geo=c.compactGeometry(cfg,cfg.buttons,450),p=geo.boxes.get('half');assert.ok(p);assert.equal(p.height,geo.boxes.get('h0').height/2);
+  const geo=c.compactGeometry(cfg,cfg.buttons,450),p=geo.boxes.get('half');assert.ok(p);assert.ok(Math.abs(p.height-(geo.boxes.get('h0').height-geo.gap)/2)<1e-6);
   for(const [id,q] of geo.boxes)if(id!=='half')assert.ok(!c.polygonsOverlap(c.halfVertices(p,p.half),c.halfVertices(q)));
   assert.ok(!c.compactGeometry({...cfg,half_honeycomb_enabled:false},cfg.buttons,450).boxes.has('half'));
   assert.ok(!c.compactGeometry({...cfg,outer_layout:'rectangular'},cfg.buttons,450).boxes.has('half'));
