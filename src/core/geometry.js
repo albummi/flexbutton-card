@@ -55,7 +55,7 @@ function cellOutside(shape,p,g){
   // A cell touching the clipped contour is a warning, not a rejection.
   return [[0,0],[0,1],[1,0],[1,1]].some(([dx,dy])=>!shapeContains(shape,(p.x-1+dx)/g.cols,(p.y-1+dy)/g.rows));
 }
-function outerLayout(items,configured,cols,hideMode='preserve',hidden=new Set()){
+function outerLayout(items,configured,cols,hideMode='preserve',hidden=new Set(),packCollisions=false){
   const g={cols:clamp(cols,1,configured.cols),rows:configured.rows},map=new Map(),used=new Set();
   const reserve=(id,p)=>{map.set(id,p);bottom=Math.max(bottom,p.y+p.h-1);cells(p).forEach(k=>used.add(k));};
   let bottom=0;const seek=(w,h)=>{for(let y=1;y<=bottom+1;y++)for(let x=1;x<=g.cols-w+1;x++){const p={x,y,w,h};if(cells(p).every(k=>!used.has(k)))return p;}return null;};
@@ -65,7 +65,7 @@ function outerLayout(items,configured,cols,hideMode='preserve',hidden=new Set())
     const p=rect(b.position,configured);const w=Math.max(1,Math.min(g.cols,Math.round(p.w*g.cols/configured.cols)));
     const x=Math.min(g.cols-w+1,Math.floor((p.x-1)*g.cols/configured.cols)+1);
     const target={x,y:p.y,w,h:p.h};
-    if(b.position?.mode==='auto'||hideMode==='reflow'||(g.cols!==configured.cols&&cells(target).some(k=>used.has(k))))pending.push({b,w,h:p.h});
+    if(b.position?.mode==='auto'||hideMode==='reflow'||((packCollisions||g.cols!==configured.cols)&&cells(target).some(k=>used.has(k))))pending.push({b,w,h:p.h});
     else reserve(b.id,target);
   }
   for(const {b,w,h} of pending){const p=seek(w,h);if(p)reserve(b.id,p);}
@@ -375,7 +375,8 @@ function honeySlotDestination(p,slot,boxes,id,width,gap){
 // Their slot identity is stable across viewport resizing. Never place a
 // half cell over a manually moved or differently sized full cell.
 function halfVertices(p,side){
-  const v=side==='top'?[[0,0],[1,0],[.75,1],[.25,1]]:side==='bottom'?[[.25,0],[.75,0],[1,1],[0,1]]:hexPoints(false);
+  const inset=p.fullHeight?Math.max(0,.25-.5*p.height/p.fullHeight):0;
+  const v=side==='top'?[[inset,0],[1-inset,0],[.75,1],[.25,1]]:side==='bottom'?[[.25,0],[.75,0],[1-inset,1],[inset,1]]:hexPoints(false);
   return v.map(([x,y])=>[p.left+p.width*x,p.top+p.height*y]);
 }
 function polygonsOverlap(a,b){
@@ -394,13 +395,13 @@ function halfHoneycombSlots(c,geo,width){
   // Only edge cutouts with a full-width horizontal boundary.
   for(let col=0;col<cols;col++){
     const left=col*dx;if(left+w>width+1e-5)continue;
-    const add=(side,top)=>{const box={left,top,width:w,height:h/2,half:side,key:side+':'+col};if(full.every(q=>!polygonsOverlap(halfVertices(box,side),halfVertices(q))))out.push(box);};
+    const add=(side,top)=>{const box={left,top,width:w,height:h/2-gap/2,fullHeight:h,half:side,key:side+':'+col};if(box.height>0&&full.every(q=>!polygonsOverlap(halfVertices(box,side),halfVertices(q))))out.push(box);};
     const column=full.filter(q=>Math.abs(q.left-left)<1e-5);if(!column.length)continue;
     const firstTop=Math.min(...column.map(p=>p.top)),lastBottom=Math.max(...column.map(p=>p.top+p.height));
-    if(col%2===1&&Math.abs(firstTop-(h+gap)/2)<1e-5)add('top',-gap/2);
+    if(col%2===1&&Math.abs(firstTop-(h+gap)/2)<1e-5)add('top',0);
     // The short column can be even OR odd, depending on the last row count.
     // Offer a half at the next cell's upper half wherever it fits the bottom edge.
-    if(lastBottom+gap+h/2<=bottom+gap/2+1e-5)add('bottom',lastBottom+gap);
+    if(Math.abs(lastBottom+gap+(h-gap)/2-bottom)<1e-5)add('bottom',lastBottom+gap);
   }
   return out;
 }

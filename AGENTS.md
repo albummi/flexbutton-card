@@ -337,3 +337,7 @@ Magnetraster ohne zusätzliche Klappe unter erweiterten Layout-Einstellungen. Ge
 ### Schriftstärke vereinfachen
 
 Keine numerische Schriftstärke im Editor. Normal (400) als Standard, Checkbox Fett (700) neben Schriftgröße für Elemente und Alarmtexte. Alte font_weight-Werte ab 600 als fett interpretieren, darunter normal; bei Bearbeitung durch bold ersetzen. Lokalisierung DE/EN/ES/IT.
+
+## Wabenabstände, Scrollposition und Style (29.12.2026)
+
+Bei regulären gleichgroßen Waben den eingestellten Abstand als tatsächlichen senkrechten Abstand gerader Polygonkanten verwenden, auch zwischen halben und ganzen. Halbe Randwaben als geometrisch exakten Ausschnitt virtueller voller Waben berechnen; flache Schnittkante exakt mit äußerer Gesamtkante ausrichten, gleiche Schrägen. Gemeinsame Geometrie in Editor und Runtime; keine Rundung auf ganze CSS-Pixel. Abgerundete Ecken bleiben absichtlich gerundet. Abstände bei verschiedenen Breiten und 0/1/2/8 px testen. Beim Antippen eines Hauptbuttons auch bei geöffnetem Gesamtlayout Scrollposition und offene Abschnitte halten. Icon-Farbe und Deckkraft unter Allgemein, übriges Aussehen in Erweitert > Style. Kollisionsfreie Größenänderung weiterhin garantieren, während bewusst gesetzte Überlappungen zur Laufzeit erlaubt bleiben. Fehler aus PR 25 (core.test.cjs:310) beheben; Node-20-Actions-Warnung separat behandeln. Freigabe erst nach vollständiger CI und Prüfung auf tatsächlichem HA.

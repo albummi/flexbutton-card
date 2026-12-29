@@ -6,7 +6,7 @@ installMethods(FlexButtonCard, {
     if(this._layoutKey!==key){
       this._layoutKey=key;const geo=compactGeometry(c,this.views.map(v=>v.b),width,hidden);this._packedGeometry=geo;
       this.wrap.classList.add('fb-honeycomb','fb-compact');this.wrap.style.height=geo.height+'px';this.wrap.style.gap='0';this.wrap.style.gridTemplateColumns='';this.wrap.style.gridTemplateRows='';
-      for(const v of this.views){const box=geo.boxes.get(v.b.id);v.tile.hidden=!box;if(!box)continue;Object.assign(v.tile.style,{gridArea:'',left:box.left+'px',top:box.top+'px',width:box.width+'px',height:box.height+'px',maxWidth:'none',maxHeight:'none',alignSelf:'auto',justifySelf:'auto',aspectRatio:'auto'});}
+      for(const v of this.views){const box=geo.boxes.get(v.b.id);v.tile.hidden=!box;if(!box)continue;if(box.half)v.tile.style.clipPath='polygon('+halfVertices(box,box.half).map(([x,y])=>((x-box.left)/box.width*100)+'% '+((y-box.top)/box.height*100)+'%').join(',')+')';Object.assign(v.tile.style,{gridArea:'',left:box.left+'px',top:box.top+'px',width:box.width+'px',height:box.height+'px',maxWidth:'none',maxHeight:'none',alignSelf:'auto',justifySelf:'auto',aspectRatio:'auto'});}
     }
     const g=outerGrid(c.grid);for(const n of this.wrap.querySelectorAll('.fb-global-alarm'))if(n._configuredPosition){const p=rect(n._configuredPosition,g);Object.assign(n.style,{gridArea:'',left:(p.x-1)/g.cols*100+'%',top:(p.y-1)/g.rows*100+'%',width:p.w/g.cols*100+'%',height:p.h/g.rows*100+'%'});}
   },

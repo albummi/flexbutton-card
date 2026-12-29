@@ -584,3 +584,28 @@ assert.equal(c.alarmText(alarmValues,{entity:'sensor.a',text_mode:'value',value:
 assert.equal(c.alarmText(alarmValues,{entity:'sensor.a',text_mode:'value',attribute:'volume_level',decimals:0}),'42 %');
 assert.equal(c.alarmText(alarmValues,{entity:'sensor.off',text_mode:'value'}),'—');
 assert.equal(c.alarmText(alarmValues,{entity:'sensor.a',text:'Value: {value} / {limit}',value:55}),'Value: 62.345 / 55');
+
+for(const width of [320,768,1200])for(const gap of [0,1,2,8]){
+  const buttons=Array.from({length:15},(_,i)=>({id:'uniform'+i}));
+  const cfg={outer_layout:'honeycomb',layout_preset:'honeycomb',compact_honeycomb_columns:5,half_honeycomb_enabled:true,button_size:{},gap,buttons};
+  const geo=c.compactGeometry(cfg,buttons,width),full=[...geo.boxes.values()],h=full[0].height;
+  const top=geo.halfSlots.find(p=>p.half==='top');assert.ok(top);
+  assert.ok(Math.abs(top.top)<1e-6);
+  assert.ok(Math.abs(top.height-(h-gap)/2)<1e-6);
+  const below=full.find(p=>Math.abs(p.left-top.left)<1e-6);assert.ok(Math.abs(below.top-top.height-gap)<1e-6);
+  const bottom=Math.max(...full.map(p=>p.top+p.height));
+  for(const p of geo.halfSlots.filter(p=>p.half==='bottom'))assert.ok(Math.abs(p.top+p.height-bottom)<1e-6);
+  for(const p of geo.halfSlots){
+    const verts=c.halfVertices(p,p.half);
+    for(const q of full)assert.equal(c.polygonsOverlap(verts,c.halfVertices(q)),false);
+    const same=full.filter(q=>Math.abs(q.left-p.left)<1e-6);const nearest=Math.min(...same.map(q=>Math.max(q.top-p.top-p.height,p.top-q.top-q.height)));
+    assert.ok(Math.abs(nearest-gap)<1e-5);
+    const dx=.75*full[0].width+Math.sqrt(3)/2*gap;
+    for(const q of full.filter(q=>Math.abs(Math.abs(q.left-p.left)-dx)<1e-5&&q.top<p.top+p.height&&q.top+q.height>p.top)){
+      const a=c.halfVertices(q),axes=[[Math.sqrt(3)/2,.5],[Math.sqrt(3)/2,-.5]];
+      const distances=axes.map(([nx,ny])=>{const x=verts.map(([x,y])=>x*nx+y*ny),y=a.map(([x,y])=>x*nx+y*ny);return Math.max(Math.min(...x)-Math.max(...y),Math.min(...y)-Math.max(...x));});
+      assert.ok(Math.abs(Math.max(...distances)-gap)<1e-5);
+    }
+  }
+}
+console.log('Full and half honeycomb edge alignment and normal clearance passed');

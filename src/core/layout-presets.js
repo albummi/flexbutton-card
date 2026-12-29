@@ -81,7 +81,7 @@ function sizeLayout(config,size,onlyId=null,mode='inherit'){
     changed.add(b.id);
   }
   const ordered=[...next.buttons.filter(b=>!changed.has(b.id)),...next.buttons.filter(b=>changed.has(b.id))];
-  const positions=outerLayout(ordered,g,g.cols),rows=Math.max(old.rows,...[...positions.values()].map(p=>p.y+p.h-1));
+  const positions=outerLayout(ordered,g,g.cols,'preserve',new Set(),true),rows=Math.max(old.rows,...[...positions.values()].map(p=>p.y+p.h-1));
   if(positions.size!==next.buttons.length)return null;
   next.grid={cols:g.cols,rows};
   for(const b of next.buttons){const p=positions.get(b.id);b.position={...p,...(b.position?.mode==='auto'?{mode:'auto'}:{})};}

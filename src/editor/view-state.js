@@ -6,7 +6,7 @@ installMethods(FlexButtonEditor, {
   viewParent(n){return n.parentElement||n.getRootNode()?.host||null;},
   viewNodeKey(n,root){
     const path=[];
-    const token=e=>[e.localName,e.dataset?.editorKey||'',e.dataset?.section||'',e.dataset?.elementGroup||'',e.dataset?.sortId||'',e.dataset?.innerGridSettings||''].join('|');
+    const token=e=>[e.localName,e.dataset?.editorKey||'',e.dataset?.section||'',e.dataset?.elementGroup||'',e.dataset?.sortId||'',e.dataset?.innerGridSettings||'',e.dataset?.buttonId||'',e.dataset?.elementId||''].join('|');
     while(n&&n!==root){
       const p=n.parentElement;if(!p)return null;
       const key=token(n),siblings=[...p.children].filter(e=>token(e)===key);
@@ -61,7 +61,7 @@ installMethods(FlexButtonEditor, {
     const {win}=state;
     const byKey=new Map();
     for(const n of root.querySelectorAll('*')){
-      if(n.localName!=='details'&&!n.matches('input,select,textarea,button,ha-entity-picker,ha-area-picker,ha-icon-picker,ha-selector')&&!state.scrolls.some(s=>s.internal))continue;
+      if(n.localName!=='details'&&!n.matches('input,select,textarea,button,[data-element-id],[data-button-id],ha-entity-picker,ha-area-picker,ha-icon-picker,ha-selector')&&!state.scrolls.some(s=>s.internal))continue;
       const key=this.viewNodeKey(n,root);if(key)byKey.set(key,n);
     }
     for(const [key,open] of state.nested){const d=byKey.get(key);if(d?.localName==='details')d.open=open;}

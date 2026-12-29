@@ -441,5 +441,6 @@
   "light_on_animation": "Animazione luce accesa",
   "main_opacity_percent": "Opacità icona (%)",
   "background_opacity_percent": "Opacità sfondo (%)",
-  "bold": "Grassetto"
+  "bold": "Grassetto",
+  "style": "Stile"
 }
