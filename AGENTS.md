@@ -1,8 +1,8 @@
 # AGENTS.md – FlexButton
 
-**Stand:** 28.12.2026 — konsolidierte, verbindliche Produktspezifikation aus den ursprünglichen Entscheidungen 1–34 und den nachfolgenden Teilgesprächen „Button Anpassen“ / „Buttons planen“. Referenzimplementierung: `main` bei `08ee824c80a9546435891965c4e5937cfb501a30` (Merge #20). Anforderungen sind keine automatische Abnahme. Aktuelle Nachweise und offene Punkte siehe Abschnitt 16, `STATUS.md` und `ACCEPTANCE.md`.
+**Stand:** 29.12.2026 — konsolidierte, verbindliche Produktspezifikation aus den ursprünglichen Entscheidungen 1–34 und den nachfolgenden Teilgesprächen „Button Anpassen“ / „Buttons planen“. Referenzimplementierung: `main` bei `08ee824c80a9546435891965c4e5937cfb501a30` (Merge #20). Anforderungen sind keine automatische Abnahme. Aktuelle Nachweise und offene Punkte siehe Abschnitt 16, `STATUS.md` und `ACCEPTANCE.md`.
 
-**Priorität:** Die jeweils jüngste ausdrückliche Nutzerentscheidung hat Vorrang. Die 34 ursprünglichen Entscheidungen bleiben nachvollziehbar; die nachfolgenden, konsolidierten Abschnitte präzisieren oder ersetzen ältere Bedienkonzepte. Keine widersprüchlichen Altanforderungen erneut implementieren. Insbesondere gelten jetzt fünf Layoutvorlagen, kompakte Größen, ein gemeinsamer visueller Editor und der vollständige Standard-Reset gemäß Abschnitt 3.
+**Priorität:** Die jeweils jüngste ausdrückliche Nutzerentscheidung hat Vorrang. Die 34 ursprünglichen Entscheidungen bleiben nachvollziehbar; die nachfolgenden, konsolidierten Abschnitte präzisieren oder ersetzen ältere Bedienkonzepte. Keine widersprüchlichen Altanforderungen erneut implementieren. Insbesondere gelten die am 29.12. freigegebenen modernen Layouts (siehe spätere Abschnitte), kompakte Größen, ein gemeinsamer visueller Editor und der vollständige Standard-Reset gemäß Abschnitt 3. Historische Layoutanzahlen und PR-Stände sind keine aktuellen Sollvorgaben.
 
 Vor Entwicklungsbeginn die `AGENTS.md` und den tatsächlichen aktuellen Stand des Referenz-Repositories `albummi/roompilot-card` lesen. Diese Spezifikation ersetzt den ursprünglichen MiniView-Entwurf. FlexButton ist inspiriert von `custom:button-card` (RomRider) und RoomPilot (albummi); beide in README und Code-Kopf nennen. Keine fremden Implementierungen ohne Beachtung ihrer Lizenz übernehmen. RoomPilot nicht verändern. Neue technische Detailentscheidungen dokumentieren.
 
@@ -353,3 +353,31 @@ PR 27 ist der gemeinsame Integrationszweig; PR 26 wird als ersetzt geschlossen. 
 ## Randbuttons und visuelle Editor-Regressionen
 
 Diamond: optionale halbe Rauten an den Außenkanten, Staggered: optionale halbe Rechtecke links und rechts in versetzten Reihen. Wie Wabe: Doppeltipp auf freie Randzelle erzeugt Button, individuell konfigurierbar, keine Änderung der bestehenden Vollbuttons. Gemeinsame Geometrie, bündige Außenkanten und eingestellter Kantenabstand; bei Größen-/Layoutwechsel keine stillschweigende Datenlöschung. Ghost Preview muss in Main und Sub bei tatsächlicher Ziehgeste klar sichtbar sein und darf nicht vom bewegten Button verdeckt werden. Scrollposition und offene Abschnitte bei allen Änderungen erhalten, auch nach verzögerter HA-Vorschauaktualisierung. Testpflicht: Chromium/WebKit, echte Scroll-Container, Ziehen und Größenänderungen; keine Freigabe vor Abnahme.
+
+
+## Konsolidierte Abnahmeprioritäten aus den FlexButton-Chats (29.12.2026)
+
+Diese Zusammenfassung ist ein verbindlicher Regressionstest-Katalog, keine Behauptung über den aktuellen Implementierungsstand. Bei Widersprüchen gelten die jüngsten ausdrücklichen Nutzerentscheidungen in dieser Datei. Historische PR- und SHA-Angaben vor jeder Arbeit live verifizieren.
+
+| Schwerpunkt | Verbindliches Abnahmekriterium |
+|---|---|
+| Layoutauswahl | Raster, Wabe, Big Center, Diamond, Bento, Staggered, Hub, Orbit, Arc, freie Platzierung, Capsule und Radial gemäß obiger Freigabe. Keine redundanten 2-/3-Spalten- oder horizontalen/vertikalen Presets. Mosaik als Legacy-Eingabe weiterhin lesbar. |
+| Geometrie | Dichtes Diamond; halbe Rauten an geeigneten Randplätzen; halbe Rechtecke links/rechts in Staggered; halbe Waben oben/unten. Gleiche echte Kantenabstände, keine künstlichen Zwischenräume. |
+| Standard verwenden | Kartweiter vollständiger Reset sämtlicher äußerer individueller Overrides unabhängig von YAML, Editor und Vorlagen; Inhalt, IDs, inneres Raster, Regeln und Aktionen erhalten. |
+| Editor | Eine eindeutige Layoutauswahl; Vorschau sofort, Anwenden/Abbrechen ausdrücklich; kein Zurückspringen auf Raster; keine Scrollsprünge bei Auswahl, Eingabe oder verzögertem Update; offene Menüs und Fokus erhalten. |
+| Drag/Resize | Sichtbare Ghost Preview im Main- und Sub-Editor, magnetische Zielpositionen mit Feedback, konsistente Geometrie in Editor und Dashboard, Touch ohne unbeabsichtigtes Verschieben beim Scrollen außerhalb der visuellen Fläche. |
+| Gestaltung | Alle freigegebenen modernen Designfunktionen umsetzen; keine neuen Layoutanimationen. Bestehende Zustands-/Alarmanimationen bleiben erhalten. |
+| Bedienbarkeit | Keine doppelten oder wirkungslosen Einstellungen, keine unbeschrifteten Dropdown-Pfeile; typspezifische Menüs, Ziehgriff zur Sortierung, X zum Löschen, Aufklappen zur Bearbeitung. |
+| Kapazität | Keine künstliche 20er-Grenze für Hauptbuttons oder äußeres Raster; Fehler „buttons: 1–20“ darf bei gültiger Konfiguration nicht auftreten. Innere Grenzen bleiben wie spezifiziert. |
+
+### Reale YAML-Anwendungsfälle als zusätzliche Regressionen
+
+- Personenbuttons Martin/Lydia: transparente Main-Ebene, frei positionierte Bilder, zustandsabhängiger Bildwechsel (z. B. home/away/Focus), weitere Entitätswerte und Aktionen direkt in FlexButton. Keine zusätzlichen Template-Sensoren als Voraussetzung. Bestehende Bildregeln, Prioritäten und Opazität erhalten.
+- Einen bereits vorhandenen vollen WLAN-Button auf den Platz einer halben Wabe verschieben bzw. in eine halbe Wabe umwandeln können, ohne dessen Inhalt, ID und Aktionen zu verlieren. Keine zweite unbeabsichtigte Kopie und keine unsichtbare Randzelle.
+- Andere halbe Wabe als Wetterbutton: `weather.openme`, aktuelle Temperatur und Wetterzustand sichtbar, Tap-Navigation `#wetter`; kein Forecast erforderlich. Beispielkonfiguration des Nutzers: `outer_layout: honeycomb`, `layout_preset: honeycomb`, äußeres Raster 4×4, `gap: 2`, `row_aspect_ratio: 1.7647058823529411`, `responsive: false`, inneres Raster 5×5, `shape: rounded_hexagon`. Diese Werte sind ein Testfall, keine neuen globalen Defaults.
+- Nutzer meldete nach Behebung des Validierungsfehlers einen weiterhin unsichtbaren Button. Sichtbarkeit der tatsächlichen Randzelle, Platzzuordnung, Clipping und Rendering prüfen; keine Ursache oder Behebung ohne Nachweis behaupten.
+- Bei YAML-Hilfe vollständige direkt einsetzbare Konfiguration im Chat liefern, sofern der Nutzer eine vollständige YAML verlangt; vorhandene Entitäten und Regeln bewahren. Keine erfundenen YAML-Felder: tatsächliches Schema und installierte Version prüfen.
+
+### Verifikation und Übergabe
+
+Offene oder erneut gemeldete Fehler (insbesondere Editor-Scrollsprünge, fehlende Ghost Preview, ungleichmäßige Abstände und unsichtbare Randbuttons) haben Vorrang vor weiteren Ideen. In ACCEPTANCE.md jeweils Soll, reproduzierbaren Test, exakten Commit und Ergebnis festhalten. CI, Screenshots und realer HA-/iPhone-Test getrennt ausweisen; unbekannt ist nicht bestanden. Aktuellen gemeinsamen Integrationszweig anhand der offenen PRs bestimmen; historische Branch-Namen nicht blind neu anlegen. Keine Änderungen an RoomPilot, keine ungefragten Releases oder Merges. Die Veröffentlichung umfasst README, Manual, echte Screenshots, Marketingmaterial, Spendenlink, HACS und reproduzierbares Bundle.
