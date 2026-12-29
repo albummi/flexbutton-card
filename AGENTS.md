@@ -312,3 +312,7 @@ Bei Änderung beliebiger Eingabewerte (insbesondere Breite/Höhe/Abstand) darf d
 ## 19. Hauptbutton- und Außenraster-Limits (Nutzerentscheidung 29.12.2026)
 
 Keine feste Höchstzahl für Hauptbuttons, äußere Spalten oder Zeilen. Mindestens ein Hauptbutton bleibt erforderlich. Raster, Wabe, Big Center, Mosaik, freie Positionen, halbe Waben, Magnetplätze, Import/Export, Duplizieren und Editor müssen auch jenseits der früheren Grenze funktionieren; keine stillschweigende Kürzung. Innere Raster bleiben auf 20×20, Elemente auf 50 und Alarme auf 10 pro Hauptbutton begrenzt. Die 20 Standardplätze je Form bleiben lediglich Vorschläge. Performance und Speicherbedarf für eine einzelne Karte mit 20/50/100/200 Hauptbuttons dokumentieren; reale Geräte begrenzen die praktisch sinnvolle Anzahl, nicht eine künstliche Produktgrenze. Keine unbeabsichtigten Serviceaufrufe und keine Aufweichung alter Tests. Neue Anforderungen haben Vorrang vor historischen Angaben zur 20er-Grenze.
+
+## Alarmdarstellung – Ergänzung 29.12.2026
+
+Bei allen Alarmen mit Textdarstellung (lokal und global) muss der Editor wahlweise individuellen Text mit Platzhaltern oder den aktuellen Entitäts-/Attributwert direkt darstellen können. Der Grenzwert bleibt davon unabhängig. Automatische Einheit, optionale individuelle Einheit und Nachkommastellen; Schriftgröße pro Alarm in px (8–90, leer = Standard), gleiche Darstellung im Dashboard und der vorhandenen Alarmvorschau. Bestehende Alarmtexte und Konfigurationen bleiben unverändert. Keine HTML-/JS-Ausführung; Text bleibt innerhalb seines Bereichs.

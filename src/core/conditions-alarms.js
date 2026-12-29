@@ -26,6 +26,13 @@ function alarmText(h,a){
   let value=a.attribute?s?.attributes?.[a.attribute]:format(s);
   if(a.attribute==='volume_level'&&numeric(value)!==null)value=Math.round(numeric(value)*1000)/10;
   else if(a.attribute&&typeof value==='number')value=Math.round(value*10)/10;
+  if(a.text_mode==='value'){
+    const raw=a.time_since===true?elapsedMinutes(s,a.attribute||'last_changed'):a.attribute?s?.attributes?.[a.attribute]:s?.state;
+    if(!validState(s)||raw===null||raw===undefined||raw==='')return '—';
+    const n=numeric(raw),unit=a.unit??(a.time_since===true?'min':a.attribute==='volume_level'?'%':a.attribute?'':s.attributes?.unit_of_measurement||'');
+    const number=n===null?String(raw):new Intl.NumberFormat(h.locale?.language||h.language||'en',{maximumFractionDigits:a.decimals===undefined?10:int(a.decimals,1,0,6),...(a.decimals===undefined?{}:{minimumFractionDigits:int(a.decimals,1,0,6)})}).format(a.attribute==='volume_level'&&!a.time_since?n*100:n);
+    return number+(unit?' '+unit:'');
+  }
   const limit=a.trigger==='outside'?[a.from??'',a.to??''].join('–'):a.value??'—';
   return String(a.text||'{name}: {value}').replace(/\{([^{}]+)\}/g,(all,k)=>{if(k==='value')return String(value??'—');if(k==='limit')return String(limit);if(k==='name')return s?.attributes?.friendly_name||a.entity||'—';const [id,attr]=k.split('|');const target=h.states[id];return String((attr?target?.attributes?.[attr]:format(target))??'—');});
 }

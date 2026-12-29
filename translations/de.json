@@ -419,5 +419,8 @@
   "honeycomb_cell_kind": "Wabenart – voll oder halbe Randwabe",
   "full": "Volle Wabe",
   "use_standard_layout": "Standard verwenden",
-  "inherit_shape_only": "Nur Standardform übernehmen"
+  "inherit_shape_only": "Nur Standardform übernehmen",
+  "alarm_text_mode": "Alarminhalt",
+  "alarm_value_hint": "Zeigt den aktuellen Zustand bzw. das gewählte Attribut an. Leere Einheit = automatisch, leere Nachkommastellen = automatisch.",
+  "alarm_text_hint": "Platzhalter: {value} aktueller Wert, {name} Entitätsname, {limit} Grenzwert."
 }

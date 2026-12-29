@@ -419,5 +419,8 @@
   "honeycomb_cell_kind": "Tipo de celda – completa o media",
   "full": "Celda completa",
   "use_standard_layout": "Usar diseño predeterminado",
-  "inherit_shape_only": "Heredar solo la forma"
+  "inherit_shape_only": "Heredar solo la forma",
+  "alarm_text_mode": "Contenido de alarma",
+  "alarm_value_hint": "Muestra el estado actual o atributo seleccionado. Unidad y decimales vacíos: formato automático.",
+  "alarm_text_hint": "Marcadores: {value} valor actual, {name} nombre, {limit} umbral."
 }

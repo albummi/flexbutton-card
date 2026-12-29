@@ -419,5 +419,8 @@
   "honeycomb_cell_kind": "Cell type – full or half edge cell",
   "full": "Full cell",
   "use_standard_layout": "Use default layout",
-  "inherit_shape_only": "Inherit shape only"
+  "inherit_shape_only": "Inherit shape only",
+  "alarm_text_mode": "Alarm content",
+  "alarm_value_hint": "Shows the current state or selected attribute. Empty unit and decimals use automatic formatting.",
+  "alarm_text_hint": "Placeholders: {value} current value, {name} entity name, {limit} threshold."
 }
