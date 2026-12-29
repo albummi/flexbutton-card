@@ -442,6 +442,7 @@
   "main_opacity_percent": "Icon opacity (%)",
   "background_opacity_percent": "Background opacity (%)",
   "bold": "Bold",
+  "style": "Style",
   "diamond": "Diamond",
   "bento": "Bento",
   "staggered": "Staggered",
