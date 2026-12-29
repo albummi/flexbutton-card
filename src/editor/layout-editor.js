@@ -89,7 +89,7 @@ installMethods(FlexButtonEditor, {
     let slots=[];
     const width=()=>stage.clientWidth||320;
     const moveTo=(item,p,destination,swap=false)=>{
-      const w=width(),all=live._packedGeometry?.boxes;if(!all)return;
+      const w=width(),all=live._packedGeometry?.boxes;if(!all)return;if(cfg.layout_preset==='octagon'&&destination.slot?.octagonSlot){setOctagonSlot(cfg,item.id,destination.slot.octagonSlot,w);return;}
       if(swap){const target=destination.slot||destination,cx=target.left+target.width/2,cy=target.top+target.height/2;
         const occupied=items.find(b=>b!==item&&all.has(b.id)&&Math.hypot(all.get(b.id).left+all.get(b.id).width/2-cx,all.get(b.id).top+all.get(b.id).height/2-cy)<.5);
         if(occupied){const q=all.get(occupied.id);if(regularHoney&&p.snapSlot&&destination.slot?.snapSlot&&!item[manualKey]){occupied.honeycomb_snap_slot={...p.snapSlot};delete occupied[manualKey];}else{delete occupied.honeycomb_snap_slot;occupied[manualKey]={x:clamp(p.left+(p.width-q.width)/2,0,Math.max(0,w-q.width))/w,y:Math.max(0,p.top+(p.height-q.height)/2)/w};}}
@@ -98,6 +98,7 @@ installMethods(FlexButtonEditor, {
     };
     const align=(item,p,dx,dy)=>{
       const raw={...p,left:clamp(p.left+dx,0,Math.max(0,width()-p.width)),top:Math.max(0,p.top+dy)};
+      if(cfg.layout_preset==='octagon'&&snap){const cx=p.left+p.width/2+dx,cy=p.top+p.height/2+dy;let best=null;for(const q of live._packedGeometry?.octagonSlots||[]){const distance=Math.hypot(cx-q.left-q.width/2,cy-q.top-q.height/2);if(!best||distance<best.distance)best={...q,slot:q,distance};}if(best&&best.distance<Math.max(16,best.width*.65))return best;}
       if(!snap)return raw;
       if(regularHoney){const boxes=live._packedGeometry.boxes,gap=live._packedGeometry.gap;const allowed=slots.filter(slot=>honeySlotDestination(p,slot,boxes,item.id,width(),gap));const slot=nearestSnapSlot(raw,allowed,width());if(slot)return slot;return {...p,guideX:null,guideY:null};}
       const others=[...live._packedGeometry.boxes].filter(([id])=>id!==item.id).map(([,p])=>p);

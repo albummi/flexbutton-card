@@ -274,7 +274,7 @@ function manualGeometry(c,items,width,geo){
   const key=manualPositionKey(c);if(!key)return geo;
   for(const b of items){
     const p=b[key],box=geo.boxes.get(b.id);if(!box||!p||numeric(p.x)===null||numeric(p.y)===null)continue;
-    box.left=clamp(p.x*width,0,Math.max(0,width-box.width));box.top=Math.max(0,p.y*width);
+    box.left=clamp(p.x*width,0,Math.max(0,width-box.width));box.top=Math.max(0,p.y*width);delete box.snapSlot;
   }
   geo.height=Math.max(0,...[...geo.boxes.values()].map(b=>b.top+b.height));return geo;
 }

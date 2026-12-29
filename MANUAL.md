@@ -30,3 +30,5 @@ The four source dictionaries are `translations/en.json`, `de.json`, `it.json`, `
 ### Octagon and Chevron
 
 Octagon arranges large eight-sided buttons with interstitial diamond buttons. Chevron uses nested arrow-shaped tiles. Select either layout in the visual editor. The layout determines the contour; individual content remains configurable. See the rendered screenshot gallery for examples.
+
+Octagon: select a button, then choose its **Octagon position** (large octagon or diamond between octagons). Choosing an occupied position swaps the buttons without changing their IDs or contents; double tap a free diamond to add a button. Logical slot positions persist across viewport changes. Standard reset clears overrides.
