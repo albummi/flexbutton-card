@@ -349,3 +349,7 @@ Bei regulären gleichgroßen Waben den eingestellten Abstand als tatsächlichen 
 ## Zusammenführung PR 26 / 27
 
 PR 27 ist der gemeinsame Integrationszweig; PR 26 wird als ersetzt geschlossen. Beide Commit-Historien bleiben erhalten. Alle bisherigen Akzeptanzkriterien gelten gemeinsam; kein Merge in main vor Freigabe und vollständiger Validierung.
+
+## Randbuttons und visuelle Editor-Regressionen
+
+Diamond: optionale halbe Rauten an den Außenkanten, Staggered: optionale halbe Rechtecke links und rechts in versetzten Reihen. Wie Wabe: Doppeltipp auf freie Randzelle erzeugt Button, individuell konfigurierbar, keine Änderung der bestehenden Vollbuttons. Gemeinsame Geometrie, bündige Außenkanten und eingestellter Kantenabstand; bei Größen-/Layoutwechsel keine stillschweigende Datenlöschung. Ghost Preview muss in Main und Sub bei tatsächlicher Ziehgeste klar sichtbar sein und darf nicht vom bewegten Button verdeckt werden. Scrollposition und offene Abschnitte bei allen Änderungen erhalten, auch nach verzögerter HA-Vorschauaktualisierung. Testpflicht: Chromium/WebKit, echte Scroll-Container, Ziehen und Größenänderungen; keine Freigabe vor Abnahme.
