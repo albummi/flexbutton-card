@@ -271,8 +271,8 @@ console.log('RoomPilot automatic light group preference and explicit target pres
 
 const previewSource={grid:{cols:4,rows:2},buttons:Array.from({length:5},(_,i)=>({id:'p'+i,position:{x:1,y:1,w:1,h:1}}))};
 const untouched=JSON.stringify(previewSource),mosaicDraft=c.layoutDraft(previewSource,'mosaic');
-assert.equal(JSON.stringify(previewSource),untouched);assert.equal(c.layoutPresetName(mosaicDraft),'mosaic');assert.equal(mosaicDraft.buttons[0].position.w,2);
-assert.equal(c.layoutPresetName({...mosaicDraft,layout_preset:undefined}),'mosaic');
+assert.equal(JSON.stringify(previewSource),untouched);assert.equal(c.layoutPresetName(mosaicDraft),'bento');const bentoGeo=c.compactGeometry(mosaicDraft,mosaicDraft.buttons,640);assert.ok(bentoGeo.boxes.get('p0').width>bentoGeo.boxes.get('p1').width);
+const legacyMosaic=c.outerPreset(previewSource.buttons,'mosaic',previewSource.grid);assert.equal(c.layoutPresetName({...legacyMosaic,layout_preset:undefined}),'mosaic');
 assert.equal(c.layoutPresetName(c.layoutDraft(mosaicDraft,'honeycomb')),'honeycomb');
 const orderItems=[{id:'one',position:{x:2,y:3,w:1,h:1}},{id:'two',position:{mode:'auto'}}];
 assert.equal(c.reorderList(orderItems,0,1),true);assert.equal(orderItems[1].position.x,2);assert.equal(c.reorderList(orderItems,1,1),false);
