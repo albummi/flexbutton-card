@@ -533,5 +533,9 @@
   "copy": "Copiar",
   "paste": "Pegar",
   "show_min_max": "Mínimo y máximo",
-  "thresholds": "Umbrales"
+  "thresholds": "Umbrales",
+  "alarm_marquee": "Texto de alarma desplazable",
+  "alarm_marquee_speed": "Velocidad de desplazamiento (px/s)",
+  "performance": "Rendimiento",
+  "low_performance_mode": "Modo de bajo consumo"
 }

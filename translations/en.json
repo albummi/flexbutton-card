@@ -533,5 +533,9 @@
   "copy": "Copy",
   "paste": "Paste",
   "show_min_max": "Minimum and maximum",
-  "thresholds": "Thresholds"
+  "thresholds": "Thresholds",
+  "alarm_marquee": "Alarm marquee",
+  "alarm_marquee_speed": "Scroll speed (px/s)",
+  "performance": "Performance",
+  "low_performance_mode": "Low performance mode"
 }

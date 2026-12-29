@@ -533,5 +533,9 @@
   "copy": "Kopieren",
   "paste": "Einfügen",
   "show_min_max": "Minimum und Maximum",
-  "thresholds": "Grenzwerte"
+  "thresholds": "Grenzwerte",
+  "alarm_marquee": "Alarm-Laufschrift",
+  "alarm_marquee_speed": "Laufgeschwindigkeit (px/s)",
+  "performance": "Performance",
+  "low_performance_mode": "Ressourcensparmodus"
 }

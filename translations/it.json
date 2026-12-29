@@ -533,5 +533,9 @@
   "copy": "Copia",
   "paste": "Incolla",
   "show_min_max": "Minimo e massimo",
-  "thresholds": "Soglie"
+  "thresholds": "Soglie",
+  "alarm_marquee": "Testo allarme scorrevole",
+  "alarm_marquee_speed": "Velocità scorrimento (px/s)",
+  "performance": "Prestazioni",
+  "low_performance_mode": "Modalità risparmio risorse"
 }
