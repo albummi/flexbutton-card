@@ -38,6 +38,8 @@ function honeycombMove(items,cols,id,target){
 /* Explicit layout templates create editable geometry, not restrictive runtime modes.
    The original configuration is retained in editor undo history. */
 function effectiveButtonShape(config,button){
+  if(config.layout_preset==='octagon')return 'octagon';
+  if(config.layout_preset==='chevron')return 'chevron';
   if(config.layout_preset==='diamond')return 'diamond';
   if(['orbit','radial','arc'].includes(config.layout_preset))return 'circle';
   if(config.layout_preset==='capsule')return 'oval';

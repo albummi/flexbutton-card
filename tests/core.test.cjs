@@ -518,7 +518,7 @@ console.log('Full layout reset, template inheritance and exact regular/half hone
   assert.ok(choices.some(p=>p.key==='bottom:0'));
   assert.ok(c.setHalfSlot(c0,'s4','bottom:0',320));
   const result=c.compactGeometry(c0,c0.buttons,320);assert.equal(result.boxes.get('s4').half,'bottom');
-  assert.equal(result.boxes.get('s4').height,result.boxes.get('s0').height/2);
+  assert.ok(Math.abs(result.boxes.get('s4').height-(result.boxes.get('s0').height-result.gap)/2)<1e-6);
   assert.ok(c.setHalfSlot(c0,'s4',null,320));assert.equal(c0.buttons[4].half_slot,undefined);
   assert.equal(c0.buttons[4].elements[0].text,'Keep');
 }
@@ -585,7 +585,7 @@ assert.equal(c.alarmText(alarmValues,{entity:'sensor.a',text_mode:'value',attrib
 assert.equal(c.alarmText(alarmValues,{entity:'sensor.off',text_mode:'value'}),'—');
 assert.equal(c.alarmText(alarmValues,{entity:'sensor.a',text:'Value: {value} / {limit}',value:55}),'Value: 62.345 / 55');
 
-for(const kind of ['diamond','bento','staggered','hub','orbit','arc','capsule','radial'])for(const width of [320,768,1200])for(const count of [1,9,25,100]){
+for(const kind of ['diamond','bento','staggered','hub','orbit','arc','capsule','radial','octagon','chevron'])for(const width of [320,768,1200])for(const count of [1,9,25,100]){
   const buttons=Array.from({length:count},(_,i)=>({id:'modern'+i}));
   const cfg=c.layoutDraft({buttons,grid:{cols:4,rows:4}},kind);
   assert.equal(cfg.layout_preset,kind);assert.ok(c.compactEnabled(cfg));
@@ -635,3 +635,14 @@ for(const kind of ['diamond','staggered'])for(const width of [320,768,1200])for(
  for(const p of geo.boxes.values())assert.ok(p.left>=-1e-6&&p.top>=-1e-6&&p.left+p.width<=width+1e-6);
 }
 console.log('Modern optional edge cells and assignment checks passed');
+
+for(const kind of ['octagon','chevron'])for(const width of [320,768,1200])for(const gap of [0,1,2,8]){
+  const buttons=Array.from({length:25},(_,i)=>({id:'polygon'+i}));
+  const cfg={layout_preset:kind,outer_layout:'rectangular',button_size:{},compact_columns:4,gap,buttons};
+  const geo=c.compactGeometry(cfg,buttons,width);
+  assert.equal(geo.boxes.size,buttons.length);
+  assert.equal(c.effectiveButtonShape(cfg,buttons[0]),kind);
+  if(kind==='octagon')assert.ok([...geo.boxes.values()].some(p=>p.shape==='diamond'));
+  for(const p of geo.boxes.values())assert.ok(p.left>=0&&p.top>=0&&p.left+p.width<=width+1e-6);
+}
+console.log('Octagon and Chevron layout and capacity checks passed');

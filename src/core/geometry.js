@@ -40,6 +40,8 @@ function hexPoints(rounded=false){
 }
 function shapeContains(shape,x,y,radius=.12){
   if(x<0||x>1||y<0||y>1)return false;
+  if(shape==='octagon')return Math.abs(x-.5)+Math.abs(y-.5)<=Math.SQRT1_2+1e-8;
+  if(shape==='chevron'){const inset=.25*(1-Math.abs(2*y-1));return x>=inset-1e-8&&x<=.75+inset+1e-8;}
   if(shape==='diamond')return Math.abs(x-.5)+Math.abs(y-.5)<=.5+1e-8;
   if(shape==='circle'||shape==='oval')return (x-.5)**2+(y-.5)**2<=.25+1e-8;
   if(['hexagon','rounded_hexagon','honeycomb_cell'].includes(shape)){
@@ -175,6 +177,20 @@ function modernGeometry(c,items,width,gap){
       for(let j=0;j<count&&i<n;j++){const x=offset&&cols===1?0:j*pitch+offset*pitch/2;put(i,x,row*pitch/2,d,d);boxes.get(items[i].id).latticeRow=row;i++;}
       row++;
     }
+  }else if(kind==='octagon'){
+    const cut=1-1/Math.SQRT2,pitch=unit+g,small=Math.max(0,2*cut*unit-(Math.SQRT2-1)*g);
+    let i=0,row=0;
+    while(i<n){
+      for(let j=0;j<cols&&i<n;j++)put(i++,j*pitch,row*pitch,unit,unit);
+      if(cols>1&&small>0&&i<n)for(let j=0;j<cols-1&&i<n;j++){
+        const cx=(j+.5)*pitch+unit/2,cy=(row+.5)*pitch+unit/2;
+        put(i,cx-small/2,cy-small/2,small,small);boxes.get(items[i].id).shape='diamond';i++;
+      }
+      row++;
+    }
+  }else if(kind==='chevron'){
+    const extra=g*Math.SQRT2,w=(width-(cols-1)*extra)/(1+.75*(cols-1)),h=w/2,pitch=.75*w+extra;
+    for(let i=0;i<n;i++)put(i,(i%cols)*pitch,Math.floor(i/cols)*(h+g),w,h);
   }else if(kind==='bento'){
     const used=new Set();
     for(let i=0;i<n;i++){
