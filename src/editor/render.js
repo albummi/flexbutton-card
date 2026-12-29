@@ -30,6 +30,22 @@ installMethods(FlexButtonEditor,{
   const editJSON=(panel,key,owner)=>{const label=node('label');label.textContent=this.t(key);const input=node('textarea');input.rows=5;input.value=JSON.stringify(owner[key]||[],null,2);label.append(input);panel.append(label);this.action(panel,'apply',()=>{try{const v=JSON.parse(input.value);if(!Array.isArray(v))throw Error();this.change(()=>{owner[key]=v;});}catch(_){input.setCustomValidity(this.t('invalid_import'));input.reportValidity();}});input.addEventListener('input',()=>input.setCustomValidity(''));};
   if(!inner){const p=this.section(root,'responsive_profiles');editJSON(p,'responsive_profiles',this.config);const q=this.section(root,'dynamic_buttons');editJSON(q,'dynamic_buttons',this.config);}
   else if(b){const p=this.section(root,'state_layouts');editJSON(p,'state_layouts',b);const q=this.section(root,'dynamic_elements');editJSON(q,'dynamic_elements',b);}
+  const batch=this.section(root,'batch_tools');this.batchTools(batch,b,inner);
   const panel=this.section(root,'diagnostics');const cfg=this.config,card=this.layoutPreview||this.preview;const show=()=>{const values=node('div');const data={build:customElements.get('flexbutton-card')?.flexbuttonBuild||'—',buttons:cfg.buttons.length,elements:cfg.buttons.reduce((n,x)=>n+(x.elements||[]).length,0),entities:card?.watch?.length??0,unavailable:(card?.watch||[]).filter(id=>!validState(this._hass?.states?.[id])).join(', ')||'—'};for(const [k,v] of Object.entries(data)){const row=node('div');row.textContent=this.t(k)+': '+v;values.append(row);}panel.querySelector('.fb-diagnostic-values')?.remove();values.className='fb-diagnostic-values';panel.append(values);};this.action(panel,'refresh',show);if(panel.open)show();panel.addEventListener('toggle',()=>{if(panel.open)show();});
+ }
+});
+
+installMethods(FlexButtonEditor,{
+ batchTools(panel,b,inner){
+  const items=inner?(b?.elements||[]):this.config.buttons,selected=new Set();const wrap=node('div');panel.append(wrap);
+  for(const item of items){const label=node('label'),check=node('input');check.type='checkbox';check.addEventListener('change',()=>check.checked?selected.add(item.id):selected.delete(item.id));label.append(check,document.createTextNode(item.name||item.id));wrap.append(label);}
+  const chosen=()=>items.filter(x=>selected.has(x.id));
+  const mutate=fn=>this.change(()=>{const a=chosen();if(a.length)fn(a);});
+  for(const [key,axis,delta] of [['move_left','x',-1],['move_right','x',1],['move_up','y',-1],['move_down','y',1]])this.action(panel,key,()=>mutate(a=>{for(const x of a)x.position={...x.position,mode:'fixed',[axis]:Math.max(1,(Number(x.position?.[axis])||1)+delta)};}));
+  this.action(panel,'same_size',()=>mutate(a=>{const p=a[0].position||{};for(const x of a)x.position={...x.position,w:p.w||1,h:p.h||1};}));
+  for(const [key,axis] of [['align_horizontal','y'],['align_vertical','x']])this.action(panel,key,()=>mutate(a=>{const value=Number(a[0].position?.[axis])||1;for(const x of a)x.position={...x.position,mode:'fixed',[axis]:value};}));
+  this.action(panel,'copy_style',()=>mutate(a=>{const first=a[0];for(const x of a.slice(1))for(const k of ['design','color','background','radius','font_size','bold','shape','scaling'])if(first[k]!==undefined)x[k]=structuredClone(first[k]);}));
+  this.action(panel,'duplicate',()=>mutate(a=>{for(const x of a){if(!inner)items.push(duplicateButton(x,items,this.config.templates));else if(items.length<50)items.push({...structuredClone(x),id:stableId(items,'element'),position:{...x.position,mode:'auto'}});}}));
+  this.action(panel,'delete',()=>{if(!selected.size||!window.confirm(this.t('delete')))return;mutate(a=>{const ids=new Set(a.map(x=>x.id));if(inner)b.elements=items.filter(x=>!ids.has(x.id));else if(items.length>ids.size)this.config.buttons=items.filter(x=>!ids.has(x.id));});});
  }
 });

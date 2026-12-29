@@ -153,6 +153,7 @@ function queryDynamicEntities(h,q={}){
   return rows;
 }
 function advancedConfig(c,h,width,height){
+  if(!(c.responsive_profiles?.length||c.dynamic_buttons?.length||c.buttons.some(b=>b.state_layouts?.length||b.dynamic_elements?.length)))return c;
   const next=structuredClone(c),p=responsiveProfile(c,width,height);
   if(p){
     for(const k of ['layout_preset','outer_layout','compact_columns','compact_honeycomb_columns','gap','button_size','grid','inner_grid','free_canvas'])if(p[k]!==undefined)next[k]=structuredClone(p[k]);
