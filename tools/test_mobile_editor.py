@@ -130,7 +130,8 @@ def main():
             before=page.evaluate("JSON.stringify(window.editor.config)")
             ed.get_by_label("Layout-Vorlage").select_option("mosaic")
             ed.get_by_label("Layout-Vorlage").select_option("rectangular")
-            ed.get_by_label("Buttons nebeneinander",exact=True).select_option("2")
+            ed.get_by_label("Buttons nebeneinander",exact=True).fill("2")
+            ed.get_by_label("Buttons nebeneinander",exact=True).press("Tab")
             assert page.evaluate("JSON.stringify(window.editor.config)")==before
             assert ed.locator(".fb-layout-preview").evaluate("(n)=>n.config.compact_columns")==2
             assert not ed.get_by_label("Kartenlayout",exact=True).count()
@@ -145,7 +146,8 @@ def main():
             page.evaluate("window.editor.render()")
             assert ed.get_by_label("Layout-Vorlage").input_value()=="mosaic"
             ed.get_by_label("Layout-Vorlage").select_option("rectangular")
-            ed.get_by_label("Buttons nebeneinander",exact=True).select_option("1")
+            ed.get_by_label("Buttons nebeneinander",exact=True).fill("1")
+            ed.get_by_label("Buttons nebeneinander",exact=True).press("Tab")
             assert ed.locator(".fb-layout-preview").evaluate("(n)=>n.config.compact_columns")==1
             ed.locator(".fb-layout-commit").get_by_role("button",name="Abbrechen",exact=True).click()
             assert ed.get_by_label("Layout-Vorlage").input_value()=="mosaic"
@@ -315,11 +317,13 @@ def main():
             assert abs(a["y"]-c["y"])<2 and d["y"]>a["y"]+1,(a,b,c,d)
             assert abs(b["x"]-a["x"]-a["width"]-8)<2,(a,b)
             ed.get_by_label("Layout-Vorlage").select_option("rectangular")
-            ed.get_by_label("Buttons nebeneinander",exact=True).select_option("2")
+            ed.get_by_label("Buttons nebeneinander",exact=True).fill("2")
+            ed.get_by_label("Buttons nebeneinander",exact=True).press("Tab")
             a,b,c=[tiles.nth(i).bounding_box() for i in range(3)]
             assert abs(a["y"]-b["y"])<2 and c["y"]>a["y"]+1,(a,b,c)
             ed.get_by_label("Layout-Vorlage").select_option("honeycomb")
-            ed.get_by_label("Buttons nebeneinander",exact=True).select_option("3")
+            ed.get_by_label("Buttons nebeneinander",exact=True).fill("3")
+            ed.get_by_label("Buttons nebeneinander",exact=True).press("Tab")
             a,b,c,d=[tiles.nth(i).bounding_box() for i in range(4)]
             assert abs(a["y"]-c["y"])<2 and b["y"]>a["y"]+1,(a,b,c)
             gap=8

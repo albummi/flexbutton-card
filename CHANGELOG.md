@@ -2,6 +2,8 @@
 
 ## 0.0.4-dev
 
+- Remove the fixed main-button and outer grid dimension limits; retain per-button inner grid, element and alarm limits and add single-card 20/50/100/200-button regression tests.
+
 - Preserve editor scroll position and nested open sections across field changes, including preview resizing inside a scrollable Home Assistant dialog.
 
 - Clear remaining legacy position and border overrides on reset; derive bottom half-cell availability from actual column occupancy and allow explicit full/half conversion.

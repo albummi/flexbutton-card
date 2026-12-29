@@ -111,11 +111,10 @@ function restoreTemplateBackup(button){
 /* Group members are separate dialog rows, never implicit service targets. */
 function placeImportedButton(config,value){
   const list=config.buttons||[];
-  if(list.length>=20)return null;
-  const g=grid(config.grid),item=structuredClone(value);
+  const g=outerGrid(config.grid),item=structuredClone(value);
   item.id=stableId(list,'button');
   const source=item.position||{w:Math.max(1,Math.floor(g.cols/2)),h:Math.min(2,g.rows)};
-  const p=rect(source,item.size_mode==='inherit'&&config.default_button_size?{...g,rows:20}:g);
+  const p=rect(source,item.size_mode==='inherit'&&config.default_button_size?{...g,rows:Math.max(g.rows,int(source.h,1,1,Number.MAX_SAFE_INTEGER))}:g);
   item.position={mode:'auto',w:p.w,h:p.h};
   delete item.honeycomb_position;for(const key of ['free_position','honeycomb_free_position','center_free_position','honeycomb_snap_slot','half_slot'])delete item[key];
   const proposed=[...list,item];
@@ -128,8 +127,7 @@ function placeImportedButton(config,value){
   const positions=outerLayout(proposed,{...g,rows:Math.max(g.rows,p.h)},g.cols);
   if(!positions.has(item.id))return null;
   const rows=Math.max(g.rows,...[...positions.values()].map(q=>q.y+q.h-1));
-  if(rows>20)return null;
-  return {item,grid:{cols:g.cols,rows:Math.min(20,rows)}};
+  return {item,grid:{cols:g.cols,rows}};
 }
 function portableTemplate(button,templates=[]){
   const copy=structuredClone(resolveButton(button,templates));
