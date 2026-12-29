@@ -32,3 +32,9 @@ The four source dictionaries are `translations/en.json`, `de.json`, `it.json`, `
 Octagon arranges large eight-sided buttons with interstitial diamond buttons. Chevron uses nested arrow-shaped tiles. Select either layout in the visual editor. The layout determines the contour; individual content remains configurable. See the rendered screenshot gallery for examples.
 
 Octagon: select a button, then choose its **Octagon position** (large octagon or diamond between octagons). Choosing an occupied position swaps the buttons without changing their IDs or contents; double tap a free diamond to add a button. Logical slot positions persist across viewport changes. Standard reset clears overrides.
+
+## Advanced configuration (development preview)
+
+The advanced editor provides JSON configuration sections for `responsive_profiles`, `dynamic_buttons`, `dynamic_elements` and `state_layouts`. Profiles can override layout and per-button/per-element properties by viewport width and orientation. Dynamic queries filter domains, areas, labels and states, sort/group results, and generate stable entity-based IDs. State layouts replace properties for the first matching highest-priority variant. New element types: `dial`, `vertical_slider`, `sparkline`, `mode_selector`, `countdown`, `aggregate`. Batch tools and collapsible diagnostics are available. This is an initial implementation: visual profile builders, full gesture controls, advanced chart options, context menu and complete acceptance remain pending.
+
+Example responsive profile: `responsive_profiles: [{min_width: 0, max_width: 600, layout_preset: rectangular, compact_columns: 2}]`. Dynamic query example: `dynamic_buttons: [{id: windows, domain: binary_sensor, state: 'on', sort: alpha}]`. Use a domain, area or label restriction to avoid unintentionally generating an entire installation's entities.

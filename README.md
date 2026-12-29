@@ -69,3 +69,7 @@ Run `python tools/build.py` to build the standalone resource from the modular so
 If FlexButton helps you, star this repository or [buy me a coffee](https://www.paypal.com/donate/?hosted_button_id=QBFETK4U74HK4). Contributions and reproducible bug reports are welcome.
 
 [MIT license](LICENSE)
+
+## Advanced configuration (development preview)
+
+The advanced editor provides JSON configuration sections for `responsive_profiles`, `dynamic_buttons`, `dynamic_elements` and `state_layouts`. Profiles can override layout and per-button/per-element properties by viewport width and orientation. Dynamic queries filter domains, areas, labels and states, sort/group results, and generate stable entity-based IDs. State layouts replace properties for the first matching highest-priority variant. New element types: `dial`, `vertical_slider`, `sparkline`, `mode_selector`, `countdown`, `aggregate`. Batch tools and collapsible diagnostics are available. This is an initial implementation: visual profile builders, full gesture controls, advanced chart options, context menu and complete acceptance remain pending.
