@@ -98,3 +98,26 @@ installMethods(FlexButtonEditor,{
   const stop=()=>{clearTimeout(timer);timer=null;};root.addEventListener('pointermove',ev=>{if(origin&&Math.hypot(ev.clientX-origin[0],ev.clientY-origin[1])>10)stop();},{capture:true});for(const name of ['pointerup','pointercancel'])root.addEventListener(name,stop,{capture:true});
  }
 });
+
+installMethods(FlexButtonEditor,{
+ refreshEditorChange(before){
+  const root=this.shadowRoot.querySelector('.fb-panel'),anchor=this._editorAnchor;
+  if(!root||!anchor||!root.contains(anchor)||this._renderedViewContext!==this.viewContext())return false;
+  // Only scalar presentation changes leave the existing field schema and
+  // its event closures valid. Structural edits use the full safe renderer.
+  const allowed=new Set(['color','background','font_size','font_weight','bold','icon_size','text_shadow','opacity','radius','border','text','name','icon','align','graph_color','frame_color','frame_width','frame_duration','frame_length','frame_glow','frame_animated','page_interval','page_indicator','page_navigation','decimals','dialog_timeout','low_performance_mode']);
+  const changes=[];const diff=(a,b,path=[])=>{if(a===b)return true;if(a&&b&&typeof a==='object'&&typeof b==='object'&&Array.isArray(a)===Array.isArray(b)){const keys=new Set([...Object.keys(a),...Object.keys(b)]);for(const k of keys)if(!diff(a[k],b[k],[...path,k]))return false;return true;}if(!allowed.has(path.at(-1))||a&&typeof a==='object'||b&&typeof b==='object')return false;changes.push(path);return true;};
+  if(!diff(before,this.config)||!changes.length)return false;
+  // Retain forms only when the mutation is confined to the currently
+  // selected element; other controls may display inherited values.
+  const buttonIndex=this.config.buttons.findIndex(b=>b.id===this.selectedButton),button=this.config.buttons[buttonIndex],elementIndex=button?.elements?.findIndex(e=>e.id===this.selectedElement);
+  if(this.scope!=='inner'||elementIndex==null||elementIndex<0||!this.preview||!changes.every(p=>p[0]==='buttons'&&Number(p[1])===buttonIndex&&p[2]==='elements'&&Number(p[3])===elementIndex&&p.length===5&&['color','font_size','icon_size','text_shadow','bold','text','align','graph_color'].includes(p[4])))return false;
+  const cfg=structuredClone(this.preview._sourceConfig||this.preview.config),target=cfg.buttons.find(b=>b.id===button.id);if(!target)return false;
+  const element=target.elements?.find(e=>e.id===this.selectedElement);if(!element)return false;
+  Object.assign(element,structuredClone(button.elements[elementIndex]));this.preview.setConfig(cfg);if(this._hass)this.preview.hass=this._hass;
+  // Other forms are left mounted. Their callbacks still refer to the same
+  // live element object, rather than a detached cloned configuration.
+  const undo=root.querySelector('[data-editor-key="action:undo"]'),redo=root.querySelector('[data-editor-key="action:redo"]');if(undo)undo.disabled=!this.undoStack.length;if(redo)redo.disabled=!this.redoStack.length;
+  this.refreshRasterVisibility();this._incrementalRenderCount=(this._incrementalRenderCount||0)+1;return true;
+ }
+});

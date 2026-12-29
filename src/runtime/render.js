@@ -131,7 +131,7 @@ installMethods(FlexButtonCard,{
  replaceAdvancedTiles(next){
    const previous=this.config,withoutButtons=x=>{const {buttons,...rest}=x;return rest;};if(!previous||JSON.stringify(withoutButtons(previous))!==JSON.stringify(withoutButtons(next))||previous.buttons.length!==next.buttons.length||this.views.length!==next.buttons.length)return false;
    const changed=[];for(let i=0;i<next.buttons.length;i++){const a=previous.buttons[i],b=next.buttons[i];if(a.id!==b.id)return false;if(JSON.stringify(a)===JSON.stringify(b))continue;const structural=x=>JSON.stringify([x.position,x.modern_position,x.free_position,x.honeycomb_position,x.honeycomb_snap_slot,x.half_slot,x.octagon_slot,x.button_size,x.size_mode,x.shape,x.honeycomb_shape,x.visibility,x.condition]);if(structural(a)!==structural(b))return false;changed.push(i);}
-   if(!changed.length)return false;
+   if(!changed.length)return true;
    const g=outerGrid(next.grid),compact=compactEnabled(next),honey=next.outer_layout==='honeycomb';this.config=next;for(const i of changed){const old=this.views[i],resolved=resolveButton(next.buttons[i],next.templates),b={...resolved,scaling:effectiveScaling(next,resolved),shape:effectiveButtonShape(next,resolved)},p=compact||honey?null:rect(next.buttons[i].position,g),view=this.buildTile(b,i,next.buttons.length,this.wrap,g,p,compact,honey);if(!view)return false;this.clearAlarmFrame(old.tile);old.tile.replaceWith(view.tile);this.views[i]=view;}
    this._layoutKey=null;this.reflow();this.queueAlarmFrames();this._partialBuildCount=(this._partialBuildCount||0)+changed.length;return true;
  }
