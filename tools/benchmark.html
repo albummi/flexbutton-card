@@ -75,6 +75,6 @@ window.advancedBenchmark=async()=>{
  const frame_intervals_ms=[];let last=performance.now();for(let i=0;i<60;i++)await new Promise(resolve=>requestAnimationFrame(t=>{if(i>4)frame_intervals_ms.push(t-last);last=t;resolve();}));
  root.replaceChildren();const editor=document.createElement('flexbutton-card-editor');editor.setConfig(fixture.flex);editor.hass=hass;root.append(editor);
  const editor_render_ms=await sample(()=>editor.render(),10);const editor_update_ms=await sample(i=>{editor.hass={...hass,states:{...hass.states,[specs[0].humidity]:{...hass.states[specs[0].humidity],state:String(50+i)}}};},15);
- return {page_switch_ms,dynamic_unrelated_ms,dynamic_relevant_ms,frame_intervals_ms,editor_render_ms,editor_update_ms,frames};
+ const geometry_reuse_ms=await sample(()=>{card._layoutKey=null;card.reflow();},20);return {page_switch_ms,dynamic_unrelated_ms,dynamic_relevant_ms,frame_intervals_ms,editor_render_ms,editor_update_ms,geometry_reuse_ms,frames};
 };
 </script></body></html>

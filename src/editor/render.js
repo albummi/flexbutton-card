@@ -21,7 +21,7 @@ installMethods(FlexButtonEditor, {
     const support=node('div','fb-support');const heart=node('ha-icon');heart.setAttribute('icon','mdi:heart-outline');support.append(heart);
     const copy=node('div','fb-support-copy'),heading=node('strong'),description=node('small');heading.textContent=this.t('support_heading');description.textContent=this.t('support_description');copy.append(heading,description);support.append(copy);
     const links=node('div','fb-support-links');for(const [key,url,mdi] of [['donate','https://www.paypal.com/donate/?hosted_button_id=QBFETK4U74HK4','mdi:coffee-outline'],['support_github','https://github.com/albummi/flexbutton-card','mdi:github']]){const a=node('a');a.href=url;a.target='_blank';a.rel='noopener noreferrer';const i=node('ha-icon');i.setAttribute('icon',mdi);a.append(i,document.createTextNode(this.t(key)));links.append(a);}support.append(links);root.append(support);
-    if(previousRoot){previousRoot.remove();}this._renderedViewContext=this.viewContext();this.restoreEditorView(viewState,root);
+    if(previousRoot){previousRoot.remove();}this._fullRenderCount=(this._fullRenderCount||0)+1;this._renderedViewContext=this.viewContext();this.restoreEditorView(viewState,root);
   }
 });
 
