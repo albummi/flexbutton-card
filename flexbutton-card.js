@@ -61,6 +61,8 @@ function hexPoints(rounded=false){
 }
 function shapeContains(shape,x,y,radius=.12){
   if(x<0||x>1||y<0||y>1)return false;
+  if(shape==='octagon')return Math.abs(x-.5)+Math.abs(y-.5)<=Math.SQRT1_2+1e-8;
+  if(shape==='chevron'){const inset=.25*(1-Math.abs(2*y-1));return x>=inset-1e-8&&x<=.75+inset+1e-8;}
   if(shape==='diamond')return Math.abs(x-.5)+Math.abs(y-.5)<=.5+1e-8;
   if(shape==='circle'||shape==='oval')return (x-.5)**2+(y-.5)**2<=.25+1e-8;
   if(['hexagon','rounded_hexagon','honeycomb_cell'].includes(shape)){
@@ -196,6 +198,32 @@ function modernGeometry(c,items,width,gap){
       for(let j=0;j<count&&i<n;j++){const x=offset&&cols===1?0:j*pitch+offset*pitch/2;put(i,x,row*pitch/2,d,d);boxes.get(items[i].id).latticeRow=row;i++;}
       row++;
     }
+  }else if(kind==='octagon'){
+    const cut=1-1/Math.SQRT2,pitch=unit+g,small=Math.max(0,2*(cut*unit-(Math.SQRT2-1)*g));
+    const slots=[],reserved=new Set(),pending=[];
+    const make=(key)=>{
+      const m=/^(octagon|diamond):(\d+):(\d+)$/.exec(key||'');if(!m)return null;
+      const row=Number(m[2]),col=Number(m[3]),diamond=m[1]==='diamond';
+      if(!Number.isSafeInteger(row)||row>n+1||col>=cols-(diamond?1:0)||diamond&&small<=0)return null;
+      const size=diamond?small:unit;
+      return {key,octagonSlot:key,shape:diamond?'diamond':'octagon',left:col*pitch+(diamond?(pitch+unit-small)/2:0),top:row*pitch+(diamond?(pitch+unit-small)/2:0),width:size,height:size};
+    };
+    for(const b of items){const q=make(b.octagon_slot);if(q&&!reserved.has(q.key)){boxes.set(b.id,q);reserved.add(q.key);}else pending.push(b);}
+    let row=0;
+    while(pending.length){
+      for(const kind of ['octagon','diamond'])for(let j=0;j<cols-(kind==='diamond'?1:0)&&pending.length;j++){
+        const q=make(kind+':'+row+':'+j);if(q&&!reserved.has(q.key)){boxes.set(pending.shift().id,q);reserved.add(q.key);}
+      }
+      row++;
+    }
+    const last=Math.max(0,...[...boxes.values()].map(q=>Number(q.key.split(':')[1])));
+    for(let r=0;r<=last+1;r++)for(const type of ['octagon','diamond'])for(let j=0;j<cols-(type==='diamond'?1:0);j++){
+      const q=make(type+':'+r+':'+j);if(q)slots.push(q);
+    }
+    return {boxes,height:Math.max(0,...[...boxes.values()].map(q=>q.top+q.height)),gap:g,columns:cols,octagonSlots:slots};
+  }else if(kind==='chevron'){
+    const extra=g*Math.SQRT2,w=(width-(cols-1)*extra)/(1+.75*(cols-1)),h=w/2,pitch=.75*w+extra;
+    for(let i=0;i<n;i++)put(i,(i%cols)*pitch,Math.floor(i/cols)*(h+g),w,h);
   }else if(kind==='bento'){
     const used=new Set();
     for(let i=0;i<n;i++){
@@ -267,7 +295,7 @@ function manualGeometry(c,items,width,geo){
   const key=manualPositionKey(c);if(!key)return geo;
   for(const b of items){
     const p=b[key],box=geo.boxes.get(b.id);if(!box||!p||numeric(p.x)===null||numeric(p.y)===null)continue;
-    box.left=clamp(p.x*width,0,Math.max(0,width-box.width));box.top=Math.max(0,p.y*width);
+    box.left=clamp(p.x*width,0,Math.max(0,width-box.width));box.top=Math.max(0,p.y*width);delete box.snapSlot;
   }
   geo.height=Math.max(0,...[...geo.boxes.values()].map(b=>b.top+b.height));return geo;
 }
@@ -375,7 +403,7 @@ function resetManualPosition(config,id,width){
 // elements. The global size, column count, shape and gap remain authoritative.
 // Standard refers to the outer layout, not the contents or actions.
 // Inherited template styles must not silently restore a local shape or scale.
-const OUTER_PLACEMENT_KEYS=['position','button_size','honeycomb_size','size_mode','modern_position','free_position','honeycomb_free_position','center_free_position','honeycomb_position','honeycomb_snap_slot','half_slot'];
+const OUTER_PLACEMENT_KEYS=['octagon_slot','position','button_size','honeycomb_size','size_mode','modern_position','free_position','honeycomb_free_position','center_free_position','honeycomb_position','honeycomb_snap_slot','half_slot'];
 const OUTER_APPEARANCE_KEYS=['shape','honeycomb_shape','scaling','radius','border'];
 function resetOuterOverrides(b){
   for(const key of [...OUTER_PLACEMENT_KEYS,...OUTER_APPEARANCE_KEYS])delete b[key];
@@ -383,7 +411,7 @@ function resetOuterOverrides(b){
   if(b.template_backup)resetOuterOverrides(b.template_backup);
 }
 function hasOuterOverrides(b){
-  return (b.position!=null&&b.position.mode!=='auto')||['button_size','honeycomb_size','free_position','honeycomb_free_position','center_free_position','honeycomb_snap_slot','half_slot'].some(k=>b[k]!=null)||b.honeycomb_position&&b.honeycomb_position.mode!=='auto'||b.size_mode==='custom'||['shape','honeycomb_shape','scaling'].some(k=>b[k]&&b[k]!=='inherit')||b.radius!=null||!!b.border;
+  return (b.position!=null&&b.position.mode!=='auto')||['octagon_slot','button_size','honeycomb_size','free_position','honeycomb_free_position','center_free_position','honeycomb_snap_slot','half_slot'].some(k=>b[k]!=null)||b.honeycomb_position&&b.honeycomb_position.mode!=='auto'||b.size_mode==='custom'||['shape','honeycomb_shape','scaling'].some(k=>b[k]&&b[k]!=='inherit')||b.radius!=null||!!b.border;
 }
 function resetStandardButton(c,id,width=320){
   const b=c.buttons.find(x=>x.id===id);if(!b)return false;const d=standardOuterSpan(c);
@@ -522,6 +550,17 @@ function setHalfSlot(c,id,key,width){
   if(!key){delete b.half_slot;return true;}
   if(!availableHalfSlots(c,id,width).some(p=>p.key===key))return false;
   resetOuterOverrides(b);b.half_slot=key;return true;
+}
+
+// Pin existing lattice assignments before swapping; no content or ID is replaced.
+function setOctagonSlot(c,id,key,width){
+  const b=c.buttons.find(x=>x.id===id);if(!b)return false;
+  if(!key){delete b.octagon_slot;delete b.modern_position;return true;}
+  const geo=compactGeometry(c,c.buttons.map(x=>resolveButton(x,c.templates)),width),target=geo.octagonSlots?.find(q=>q.key===key),old=geo.boxes.get(id);
+  if(!target||!old?.octagonSlot)return false;
+  for(const item of c.buttons){const q=geo.boxes.get(item.id);if(q?.octagonSlot){item.octagon_slot=q.octagonSlot;delete item.modern_position;}}
+  const occupied=c.buttons.find(x=>x.id!==id&&x.octagon_slot===key);if(occupied)occupied.octagon_slot=old.octagonSlot;
+  b.octagon_slot=key;return true;
 }
 
 /* FlexButton core: entities. */
@@ -775,7 +814,7 @@ function clockDependent(config){
 /* FlexButton core: configuration. */
 function duplicateButton(button,all,templates=[]){
   const copy=structuredClone(resolveButton(button,templates));delete copy.template_id;
-  copy.id=stableId(all,'button');copy.position={...copy.position,mode:'auto'};delete copy.honeycomb_position;for(const key of ['free_position','honeycomb_free_position','center_free_position','honeycomb_snap_slot','half_slot'])delete copy[key];delete copy.template_backup;
+  copy.id=stableId(all,'button');copy.position={...copy.position,mode:'auto'};delete copy.honeycomb_position;for(const key of ['free_position','honeycomb_free_position','center_free_position','honeycomb_snap_slot','half_slot','octagon_slot'])delete copy[key];delete copy.template_backup;
   const map=new Map();copy.elements=(copy.elements||[]).map((e,i)=>{const id=copy.id+'-element'+(i+1);map.set(e.id,id);return {...e,id};});
   copy.alarms=(copy.alarms||[]).map((a,i)=>({...a,id:copy.id+'-alarm'+(i+1),...(a.element_id&&map.has(a.element_id)?{element_id:map.get(a.element_id)}:{})}));
   return copy;
@@ -874,7 +913,7 @@ function migrateRoomPilot(c){
 function linkTemplate(button,template,templates){
   const original=structuredClone(resolveButton(button,templates));delete original.template_id;delete original.template_backup;
   const linked={id:button.id,template_id:template.id,template_backup:original};
-  for(const key of ['name','area','entity','light_entity','light_entities','position','honeycomb_position','size_mode','honeycomb_size','button_size','free_position','honeycomb_free_position','center_free_position','honeycomb_snap_slot','half_slot'])if(button[key]!==undefined)linked[key]=structuredClone(button[key]);
+  for(const key of ['name','area','entity','light_entity','light_entities','position','honeycomb_position','size_mode','honeycomb_size','button_size','free_position','honeycomb_free_position','center_free_position','honeycomb_snap_slot','half_slot','octagon_slot'])if(button[key]!==undefined)linked[key]=structuredClone(button[key]);
   return linked;
 }
 function restoreTemplateBackup(button){
@@ -890,7 +929,7 @@ function placeImportedButton(config,value){
   const source=item.position||{w:Math.max(1,Math.floor(g.cols/2)),h:Math.min(2,g.rows)};
   const p=rect(source,item.size_mode==='inherit'&&config.default_button_size?{...g,rows:Math.max(g.rows,int(source.h,1,1,Number.MAX_SAFE_INTEGER))}:g);
   item.position={mode:'auto',w:p.w,h:p.h};
-  delete item.honeycomb_position;for(const key of ['free_position','honeycomb_free_position','center_free_position','honeycomb_snap_slot','half_slot'])delete item[key];
+  delete item.honeycomb_position;for(const key of ['free_position','honeycomb_free_position','center_free_position','honeycomb_snap_slot','half_slot','octagon_slot'])delete item[key];
   const proposed=[...list,item];
   if(compactEnabled(config))return {item,grid:{...g}};
   if(config.outer_layout==='honeycomb'){
@@ -1006,6 +1045,8 @@ function honeycombMove(items,cols,id,target){
 /* Explicit layout templates create editable geometry, not restrictive runtime modes.
    The original configuration is retained in editor undo history. */
 function effectiveButtonShape(config,button){
+  if(config.layout_preset==='octagon')return 'octagon';
+  if(config.layout_preset==='chevron')return 'chevron';
   if(config.layout_preset==='diamond')return 'diamond';
   if(['orbit','radial','arc'].includes(config.layout_preset))return 'circle';
   if(config.layout_preset==='capsule')return 'oval';
@@ -1053,7 +1094,7 @@ function outerPreset(items,kind,oldGrid){
 /* Default layout fills continuous horizontal bands, including the center.
    Every band is split into contiguous, contour-safe slots; side slots can
    have a different width where the shape narrows. */
-const MODERN_PRESETS=['diamond','bento','staggered','hub','orbit','arc','capsule','radial'];
+const MODERN_PRESETS=['diamond','bento','staggered','hub','orbit','arc','capsule','radial','octagon','chevron'];
 const OUTER_PRESETS=['rectangular','honeycomb','honeycomb_big_center','horizontal','vertical','two_columns','three_columns','mosaic','free',...MODERN_PRESETS];
 const EDITOR_PRESETS=['rectangular','honeycomb','honeycomb_big_center',...MODERN_PRESETS,'free'];
 function legacyRasterCount(c){const k=layoutPresetName(c);return k==='two_columns'?2:k==='three_columns'?3:k==='vertical'?1:k==='horizontal'?Math.max(1,c.buttons.filter(b=>!b.half_slot).length):null;}
@@ -1074,7 +1115,7 @@ function layoutDraft(config,kind){
   if(!result)return null;
   Object.assign(draft,result);
   if(kind!==layoutPresetName(config))draft.buttons=draft.buttons.map(b=>{const q={...b};if(q.half_slot?.split(':').length===3)delete q.half_slot;return q;});
-  if(MODERN_PRESETS.includes(kind)){draft.button_size=config.button_size||{};draft.buttons=draft.buttons.map(b=>{const q={...b};delete q.modern_position;delete q.half_slot;return q;});}
+  if(MODERN_PRESETS.includes(kind)){draft.button_size=config.button_size||{};draft.buttons=draft.buttons.map(b=>{const q={...b};delete q.modern_position;delete q.half_slot;if(kind!=='octagon')delete q.octagon_slot;return q;});}
   if(['free','honeycomb_big_center'].includes(kind))draft.button_size=config.button_size||{};
   if(result.grid){
     const g=outerGrid(result.grid);
