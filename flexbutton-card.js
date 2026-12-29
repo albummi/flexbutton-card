@@ -1541,8 +1541,8 @@ installMethods(FlexButtonEditor, {
     const preset=layoutPresetName(cfg),honey=cfg.outer_layout==='honeycomb';
     if(['rectangular','honeycomb'].includes(preset)||legacyRasterCount(cfg)!==null){
       const key=honey?'compact_honeycomb_columns':'compact_columns',current=legacyRasterCount(cfg)??cfg[key]??(honey?cfg.honeycomb_columns??3:enabled?'auto':outerGrid(cfg.grid).cols);
-      this.field(sizePanel,'buttons_per_row',String(current),v=>this.layoutEdit(()=>{activate();if(legacyRasterCount(cfg)!==null)cfg.layout_preset='rectangular';cfg[key]=v==='auto'||v.trim()===''?'auto':int(v,3,1,Number.MAX_SAFE_INTEGER);}),{options:['auto',...Array.from({length:Math.max(20,Math.min(200,cfg.buttons.length),Number(current)||0)},(_,i)=>String(i+1))]});
-      if(current!=='auto')this.field(sizePanel,'cols',Number(current),v=>this.layoutEdit(()=>{cfg[key]=int(v,3,1,Number.MAX_SAFE_INTEGER);activate();if(legacyRasterCount(cfg)!==null)cfg.layout_preset='rectangular';}),{type:'number',min:1});
+      const colInput=this.field(sizePanel,'buttons_per_row',String(current),v=>{const value=v.trim().toLowerCase();if(value!==''&&value!=='auto'&&(!/^\d+$/.test(value)||!Number.isSafeInteger(Number(value))||Number(value)<1)){colInput.setCustomValidity(this.t('invalid_size'));colInput.reportValidity();return;}this.layoutEdit(()=>{activate();if(legacyRasterCount(cfg)!==null)cfg.layout_preset='rectangular';cfg[key]=value==='auto'||value===''?'auto':Number(value);});},{type:'text'});
+      colInput.placeholder=this.t('auto');colInput.addEventListener('input',()=>colInput.setCustomValidity(''));const suggestions=node('datalist');suggestions.id='fb-columns-list';for(const value of ['auto','1','2','3','4','5','6','8','10','12','20','30','50']){const opt=node('option');opt.value=value;suggestions.append(opt);}colInput.setAttribute('list',suggestions.id);sizePanel.append(suggestions);
     }else if(enabled&&['two_columns','three_columns','horizontal','vertical'].includes(preset)){
       const count=compactColumnCount(cfg,320,8),note=node('small');note.textContent=this.t('buttons_per_row')+': '+count+' · '+this.t('columns_from_preset');sizePanel.append(note);
     }

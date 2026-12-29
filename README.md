@@ -59,3 +59,7 @@ The published resource remains one standalone `flexbutton-card.js`. Source modul
 ### Compact sizing
 
 Use `button_size: {width: '120px', height: '80px'}` at card level. Both fields accept px, percentage of available card width, or an empty value for automatic sizing. A button can set its own `button_size` to override either dimension. The main layout preview repacks real button dimensions with a fixed gap; legacy grid YAML remains supported and the old grid controls are collapsed. Regular hexagons use exact side separation in compact honeycomb mode. No additional HACS resources are required.
+
+### Card capacity
+
+There is no fixed main-button count or outer-grid dimension limit. The inner grid remains limited to 20 × 20, with up to 50 additional elements and 10 alarms per main button. Practical card size depends on the device; large-card regression benchmarks cover 20, 50, 100 and 200 buttons within a single card.
