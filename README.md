@@ -8,11 +8,26 @@ Independent Lovelace card for Home Assistant, inspired by [button-card](https://
 
 The initial editor supports visual grid occupancy, drag/resize, numeric positions, basic button/element management and preview. Initial state/average/count display, actions, group power, light controls, dialogs and alarms are now present, but not feature-complete. Review STATUS.md before testing. Browser tests and mock screenshot generation are part of CI. Full acceptance is pending.
 
+## Features at a glance
+
+- Visual outer and inner layout editor with drag and resize, transactional layout preview, templates and JSON import/export.
+- Raster, Honeycomb, Big Center, Diamond, Bento, Staggered, Hub, Orbit, Arc, Capsule, Radial and Free layouts; optional half-edge cells where supported.
+- Configurable lighting, sensor values, presence, media, climate, vacuum, switches, covers, windows, doors, battery and availability indicators.
+- Custom text, images, icons, progress bars, rings, conditional visibility and alarms; per-element actions and dialogs.
+- Glass, shadow, gradient, accent border and theme presets; global numeric precision and per-button styling.
+- English, German, Italian and Spanish editor translations. No fixed main-button count; inner grid up to 20 × 20, 50 elements and 10 alarms per button.
+
+Read the [feature manual](docs/index.html) and [configuration guide](MANUAL.md). Features listed are development functionality, not a certification of complete HA compatibility.
+
 ## Mock screenshot
 
 ![FlexButton dark mode – captured from the mock browser harness](https://raw.githubusercontent.com/albummi/flexbutton-card/main/docs/screenshots/card-dark-preview.png)
 
 *Reduced preview captured by the browser workflow. Full-size card, editor, dialog and marketing screenshots in light and dark are included in the CI manual artifact.*
+
+## Installation and updates
+
+For HACS development testing, use the repository as a dashboard custom repository and select the intended version if available. Use the HACS-managed `/hacsfiles/flexbutton-card/flexbutton-card.js` resource; do not register the same card twice. After updating, reload the browser or Companion app frontend. In YAML resource mode reload dashboard resources if their definitions changed. No HA server restart is normally required. For manual replacement remove a stale `.gz` variant and reload the frontend.
 
 ## Developer preview
 

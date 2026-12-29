@@ -27,5 +27,11 @@ def screenshots():
             page.locator("flexbutton-card .tile").nth(3).locator(".item button").nth(1).click()
             page.locator("flexbutton-card dialog").wait_for(state="visible")
             page.screenshot(path=str(dest/f"dialog-{theme}.png"),animations="disabled");page.close()
+        for layout in ('rectangular','honeycomb','honeycomb_big_center','diamond','bento','staggered','hub','orbit','arc','capsule','radial','free'):
+            for theme in ('light','dark'):
+                page=browser.new_page(viewport={'width':900,'height':1000},device_scale_factor=1)
+                page.goto(f'{url}?theme={theme}');page.wait_for_function('window.ready')
+                page.evaluate('''kind=>{const c=structuredClone(window.demoConfig);c.layout_preset=kind;c.outer_layout=kind.startsWith('honeycomb')?'honeycomb':'rectangular';c.button_size={};c.compact_columns=4;c.free_canvas=kind==='free';window.card.setConfig(c);}''',layout)
+                page.screenshot(path=str(dest/f'layout-{layout}-{theme}.png'),full_page=True,animations='disabled');page.close()
         browser.close()
 if __name__=="__main__":screenshots()
