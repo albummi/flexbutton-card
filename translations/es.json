@@ -469,5 +469,7 @@
   "gradient_end": "Color final",
   "gradient_angle": "Ángulo (°)",
   "design_accent": "Color de acento",
-  "ghost_preview": "Vista previa de destino"
+  "ghost_preview": "Vista previa de destino",
+  "reload_notice": "FlexButton se ha actualizado. Recarga la interfaz.",
+  "reload_now": "Recargar"
 }

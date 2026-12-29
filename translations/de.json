@@ -469,5 +469,7 @@
   "gradient_end": "Endfarbe",
   "gradient_angle": "Winkel (°)",
   "design_accent": "Akzentfarbe",
-  "ghost_preview": "Zielvorschau beim Ziehen"
+  "ghost_preview": "Zielvorschau beim Ziehen",
+  "reload_notice": "FlexButton wurde aktualisiert. Bitte Oberfläche neu laden.",
+  "reload_now": "Neu laden"
 }

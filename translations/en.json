@@ -469,5 +469,7 @@
   "gradient_end": "End color",
   "gradient_angle": "Angle (°)",
   "design_accent": "Accent color",
-  "ghost_preview": "Drag destination preview"
+  "ghost_preview": "Drag destination preview",
+  "reload_notice": "FlexButton has been updated. Reload the interface to use the new version.",
+  "reload_now": "Reload"
 }
