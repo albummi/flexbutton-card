@@ -8,6 +8,7 @@ function newButtonPlacement(config,kind,name){
 function outerPreset(items,kind,oldGrid){
   const n=items.length;
   if(kind==='honeycomb'||kind==='honeycomb_big_center')return {outer_layout:'honeycomb',layout_preset:kind,...(kind==='honeycomb_big_center'?{button_size:{}}:{}),buttons:items.map(b=>({...b,honeycomb_position:{mode:'auto'}}))};
+  if(MODERN_PRESETS.includes(kind))return {outer_layout:'rectangular',layout_preset:kind,button_size:{}};
   if(kind==='free')return {outer_layout:'rectangular',layout_preset:kind,free_canvas:true};
   const cols=kind==='horizontal'?Math.max(1,n):kind==='vertical'?1:kind==='two_columns'?2:kind==='three_columns'?3:kind==='rectangular'?outerGrid(oldGrid).cols:4;
   const used=new Set(),buttons=[];
@@ -22,8 +23,9 @@ function outerPreset(items,kind,oldGrid){
 /* Default layout fills continuous horizontal bands, including the center.
    Every band is split into contiguous, contour-safe slots; side slots can
    have a different width where the shape narrows. */
-const OUTER_PRESETS=['rectangular','honeycomb','honeycomb_big_center','horizontal','vertical','two_columns','three_columns','mosaic','free'];
-const EDITOR_PRESETS=['rectangular','honeycomb','honeycomb_big_center','mosaic','free'];
+const MODERN_PRESETS=['diamond','bento','staggered','hub','orbit','arc','capsule','radial'];
+const OUTER_PRESETS=['rectangular','honeycomb','honeycomb_big_center','horizontal','vertical','two_columns','three_columns','mosaic','free',...MODERN_PRESETS];
+const EDITOR_PRESETS=['rectangular','honeycomb','honeycomb_big_center',...MODERN_PRESETS,'free'];
 function legacyRasterCount(c){const k=layoutPresetName(c);return k==='two_columns'?2:k==='three_columns'?3:k==='vertical'?1:k==='horizontal'?Math.max(1,c.buttons.filter(b=>!b.half_slot).length):null;}
 function layoutPresetName(config){
   if(config.outer_layout==='honeycomb')return config.layout_preset==='honeycomb_big_center'?'honeycomb_big_center':'honeycomb';
@@ -36,10 +38,12 @@ function layoutPresetName(config){
   return 'rectangular';
 }
 function layoutDraft(config,kind){
+  if(kind==='mosaic')kind='bento';
   if(!OUTER_PRESETS.includes(kind))return null;
   const draft=structuredClone(config),old=outerGrid(draft.grid),result=outerPreset(draft.buttons,kind,old);
   if(!result)return null;
   Object.assign(draft,result);
+  if(MODERN_PRESETS.includes(kind)){draft.button_size=config.button_size||{};draft.buttons=draft.buttons.map(b=>{const q={...b};delete q.modern_position;delete q.half_slot;return q;});}
   if(['free','honeycomb_big_center'].includes(kind))draft.button_size=config.button_size||{};
   if(result.grid){
     const g=outerGrid(result.grid);
@@ -81,7 +85,7 @@ function sizeLayout(config,size,onlyId=null,mode='inherit'){
     changed.add(b.id);
   }
   const ordered=[...next.buttons.filter(b=>!changed.has(b.id)),...next.buttons.filter(b=>changed.has(b.id))];
-  const positions=outerLayout(ordered,g,g.cols),rows=Math.max(old.rows,...[...positions.values()].map(p=>p.y+p.h-1));
+  const positions=outerLayout(ordered,g,g.cols,'preserve',new Set(),true),rows=Math.max(old.rows,...[...positions.values()].map(p=>p.y+p.h-1));
   if(positions.size!==next.buttons.length)return null;
   next.grid={cols:g.cols,rows};
   for(const b of next.buttons){const p=positions.get(b.id);b.position={...p,...(b.position?.mode==='auto'?{mode:'auto'}:{})};}

@@ -55,7 +55,7 @@ function cellOutside(shape,p,g){
   // A cell touching the clipped contour is a warning, not a rejection.
   return [[0,0],[0,1],[1,0],[1,1]].some(([dx,dy])=>!shapeContains(shape,(p.x-1+dx)/g.cols,(p.y-1+dy)/g.rows));
 }
-function outerLayout(items,configured,cols,hideMode='preserve',hidden=new Set()){
+function outerLayout(items,configured,cols,hideMode='preserve',hidden=new Set(),packCollisions=false){
   const g={cols:clamp(cols,1,configured.cols),rows:configured.rows},map=new Map(),used=new Set();
   const reserve=(id,p)=>{map.set(id,p);bottom=Math.max(bottom,p.y+p.h-1);cells(p).forEach(k=>used.add(k));};
   let bottom=0;const seek=(w,h)=>{for(let y=1;y<=bottom+1;y++)for(let x=1;x<=g.cols-w+1;x++){const p={x,y,w,h};if(cells(p).every(k=>!used.has(k)))return p;}return null;};
@@ -65,7 +65,7 @@ function outerLayout(items,configured,cols,hideMode='preserve',hidden=new Set())
     const p=rect(b.position,configured);const w=Math.max(1,Math.min(g.cols,Math.round(p.w*g.cols/configured.cols)));
     const x=Math.min(g.cols-w+1,Math.floor((p.x-1)*g.cols/configured.cols)+1);
     const target={x,y:p.y,w,h:p.h};
-    if(b.position?.mode==='auto'||hideMode==='reflow'||(g.cols!==configured.cols&&cells(target).some(k=>used.has(k))))pending.push({b,w,h:p.h});
+    if(b.position?.mode==='auto'||hideMode==='reflow'||((packCollisions||g.cols!==configured.cols)&&cells(target).some(k=>used.has(k))))pending.push({b,w,h:p.h});
     else reserve(b.id,target);
   }
   for(const {b,w,h} of pending){const p=seek(w,h);if(p)reserve(b.id,p);}
@@ -161,12 +161,49 @@ function compactRows(c,items,width,gap,columns,honey,fitScale=null){
   if(fitScale===null&&commonScale<1-eps)return compactRows(c,items,width,gap,columns,honey,commonScale);
   return {boxes,height,gap,columns};
 }
+// Shared deterministic geometry, including large multi-cluster dashboards.
+function modernGeometry(c,items,width,gap){
+  const kind=c.layout_preset,boxes=new Map(),n=items.length;
+  if(!n)return {boxes,height:0,gap,columns:0};
+  const cols=Math.max(1,Math.min(50,int(c.compact_columns,4,1,50))),g=Math.min(gap,width/(cols*4)),unit=(width-(cols-1)*g)/cols;
+  const put=(i,x,y,w,h)=>{if(i<n)boxes.set(items[i].id,{left:x,top:y,width:w,height:h});};
+  if(kind==='diamond'){
+    const pitch=(width+g*Math.SQRT2)/(cols+.5),d=pitch-g*Math.SQRT2;
+    for(let i=0;i<n;i++){const row=Math.floor(i/cols),col=i%cols;put(i,col*pitch+(row%2)*pitch/2,row*pitch/2,d,d);}
+  }else if(kind==='bento'){
+    const used=new Set();
+    for(let i=0;i<n;i++){
+      const w=cols>=2&&(i%7===0||i%7===3)?2:1,h=i%7===0?2:1;let p;
+      for(let y=0;!p;y++)for(let x=0;x<=cols-w&&!p;x++){const q={x:x+1,y:y+1,w,h};if(cells(q).every(k=>!used.has(k)))p=q;}
+      cells(p).forEach(k=>used.add(k));put(i,(p.x-1)*(unit+g),(p.y-1)*(unit+g),w*unit+(w-1)*g,h*unit+(h-1)*g);
+    }
+  }else if(kind==='staggered'||kind==='capsule'){
+    const h=kind==='capsule'?unit*.46:unit*.67;
+    let i=0,row=0;while(i<n){const count=kind==='staggered'&&row%2&&cols>1?cols-1:cols,offset=kind==='staggered'&&row%2&&cols>1?(unit+g)/2:0;for(let j=0;j<count&&i<n;j++)put(i++,offset+j*(unit+g),row*(h+g),unit,h);row++;}
+  }else if(kind==='hub'){
+    const cell=(width-4*g)/5,pitch=cell+g;let i=0,block=0;
+    while(i<n){const y=block*5*pitch;put(i++,pitch,y+pitch,3*cell+2*g,3*cell+2*g);for(const [x,r] of [[1,0],[2,0],[3,0],[4,1],[4,2],[4,3],[3,4],[2,4],[1,4],[0,3],[0,2],[0,1],[0,0],[4,0],[4,4],[0,4]])if(i<n)put(i++,x*pitch,y+r*pitch,cell,cell);block++;}
+  }else{
+    const arc=kind==='arc',radial=kind==='radial';let i=0,block=0;
+    const max=arc?7:9;
+    while(i<n){const count=Math.min(max,n-i),w=width,small=w*.18,center=w*.31,r=w*.38,cy=arc?w*.53:w*.5,base=block*(arc?w*.72:w);
+      put(i++,w/2-center/2,base+cy-center/2,center,center);
+      for(let j=0;j<count-1;j++){
+        const a=arc?Math.PI+(count===2?Math.PI/2:j*Math.PI/Math.max(1,count-2)):-Math.PI/2+j*2*Math.PI/(count-1);
+        put(i++,w/2+r*Math.cos(a)-small/2,base+cy+r*Math.sin(a)-small/2,small,small);
+      }block++;
+    }
+  }
+  for(const b of items){const p=boxes.get(b.id);if(!p||!b.button_size)continue;const w=Math.min(width,sizePixels(b.button_size.width,width,p.width)),h=sizePixels(b.button_size.height,width,p.height);p.width=w;p.height=['diamond','orbit','radial','arc'].includes(kind)?w:h;p.left=Math.min(p.left,width-p.width);}
+  return {boxes,height:Math.max(0,...[...boxes.values()].map(p=>p.top+p.height)),gap:g,columns:cols};
+}
 function compactFullGeometry(c,items,width,hidden=new Set()){
   width=Math.max(1,Number(width)||1);
   const honey=c.outer_layout==='honeycomb',configuredGap=int(honey?c.honeycomb_gap??c.gap:c.gap,2,0,40);
   const columns=compactColumnCount(c,width,configuredGap);
   const gap=columns>1?Math.min(configuredGap,width/(2*(columns-1))):configuredGap;
   const visible=items.filter(b=>c.hide_mode!=='reflow'||!hidden.has(b.id));
+  if(MODERN_PRESETS.includes(c.layout_preset))return manualGeometry(c,visible,width,modernGeometry(c,visible,width,gap));
   if(c.layout_preset==='honeycomb_big_center')return manualGeometry(c,visible,width,centerHoneycomb(c,visible,width,gap));
   if(honey&&columns&&visible.length){
     const sizes=visible.map(b=>compactDimensions(c,b,width,gap)),first=sizes[0];
@@ -194,6 +231,7 @@ function compactFullGeometry(c,items,width,hidden=new Set()){
 // Manual coordinates are fractions of card width, including the vertical axis.
 // Keep the layout's automatic starting positions for all unmodified buttons.
 function manualPositionKey(c){
+  if(MODERN_PRESETS.includes(c.layout_preset))return 'modern_position';
   if(c.layout_preset==='free'&&c.free_canvas)return 'free_position';
   if(c.layout_preset==='honeycomb_big_center')return 'center_free_position';
   if(c.outer_layout==='honeycomb')return 'honeycomb_free_position';
@@ -311,7 +349,7 @@ function resetManualPosition(config,id,width){
 // elements. The global size, column count, shape and gap remain authoritative.
 // Standard refers to the outer layout, not the contents or actions.
 // Inherited template styles must not silently restore a local shape or scale.
-const OUTER_PLACEMENT_KEYS=['position','button_size','honeycomb_size','size_mode','free_position','honeycomb_free_position','center_free_position','honeycomb_position','honeycomb_snap_slot','half_slot'];
+const OUTER_PLACEMENT_KEYS=['position','button_size','honeycomb_size','size_mode','modern_position','free_position','honeycomb_free_position','center_free_position','honeycomb_position','honeycomb_snap_slot','half_slot'];
 const OUTER_APPEARANCE_KEYS=['shape','honeycomb_shape','scaling','radius','border'];
 function resetOuterOverrides(b){
   for(const key of [...OUTER_PLACEMENT_KEYS,...OUTER_APPEARANCE_KEYS])delete b[key];
@@ -375,7 +413,8 @@ function honeySlotDestination(p,slot,boxes,id,width,gap){
 // Their slot identity is stable across viewport resizing. Never place a
 // half cell over a manually moved or differently sized full cell.
 function halfVertices(p,side){
-  const v=side==='top'?[[0,0],[1,0],[.75,1],[.25,1]]:side==='bottom'?[[.25,0],[.75,0],[1,1],[0,1]]:hexPoints(false);
+  const inset=p.fullHeight?Math.max(0,.25-.5*p.height/p.fullHeight):0;
+  const v=side==='top'?[[inset,0],[1-inset,0],[.75,1],[.25,1]]:side==='bottom'?[[.25,0],[.75,0],[1-inset,1],[inset,1]]:hexPoints(false);
   return v.map(([x,y])=>[p.left+p.width*x,p.top+p.height*y]);
 }
 function polygonsOverlap(a,b){
@@ -394,13 +433,13 @@ function halfHoneycombSlots(c,geo,width){
   // Only edge cutouts with a full-width horizontal boundary.
   for(let col=0;col<cols;col++){
     const left=col*dx;if(left+w>width+1e-5)continue;
-    const add=(side,top)=>{const box={left,top,width:w,height:h/2,half:side,key:side+':'+col};if(full.every(q=>!polygonsOverlap(halfVertices(box,side),halfVertices(q))))out.push(box);};
+    const add=(side,top)=>{const box={left,top,width:w,height:h/2-gap/2,fullHeight:h,half:side,key:side+':'+col};if(box.height>0&&full.every(q=>!polygonsOverlap(halfVertices(box,side),halfVertices(q))))out.push(box);};
     const column=full.filter(q=>Math.abs(q.left-left)<1e-5);if(!column.length)continue;
     const firstTop=Math.min(...column.map(p=>p.top)),lastBottom=Math.max(...column.map(p=>p.top+p.height));
-    if(col%2===1&&Math.abs(firstTop-(h+gap)/2)<1e-5)add('top',-gap/2);
+    if(col%2===1&&Math.abs(firstTop-(h+gap)/2)<1e-5)add('top',0);
     // The short column can be even OR odd, depending on the last row count.
     // Offer a half at the next cell's upper half wherever it fits the bottom edge.
-    if(lastBottom+gap+h/2<=bottom+gap/2+1e-5)add('bottom',lastBottom+gap);
+    if(Math.abs(lastBottom+gap+(h-gap)/2-bottom)<1e-5)add('bottom',lastBottom+gap);
   }
   return out;
 }

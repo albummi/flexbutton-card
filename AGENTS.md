@@ -337,3 +337,15 @@ Magnetraster ohne zusätzliche Klappe unter erweiterten Layout-Einstellungen. Ge
 ### Schriftstärke vereinfachen
 
 Keine numerische Schriftstärke im Editor. Normal (400) als Standard, Checkbox Fett (700) neben Schriftgröße für Elemente und Alarmtexte. Alte font_weight-Werte ab 600 als fett interpretieren, darunter normal; bei Bearbeitung durch bold ersetzen. Lokalisierung DE/EN/ES/IT.
+
+## Moderne Layouts und Design (29.12.2026)
+
+Nutzerfreigabe: Raster, Wabe, Wabe Big Center, Diamond (dicht), Bento als Nachfolger von Mosaik, Staggered, Hub, Orbit, Arc, freie Platzierung; zusätzlich Capsule und Radial aus ursprünglicher Auswahl. Alte 2/3-Spalten-, Horizontal-/Vertikal- und Mosaik-Presets bleiben lesbar, nicht als separate Auswahl. Alle Layouts responsive, reale Vorschau, freie Positionierung/Größe und sichere Migration. Design global und individuell: Glass/Frosted, Soft Shadow, Gradient, Accent Border, bestehende adaptive Formen/Radien, Themes iOS/Minimal/Neon/Dark/Warm. Keine zusätzlichen Animationen. Ghost Preview und magnetisches Andocken konfigurierbar, keine Geräteaktion im Editor. Tests für schmale/breite Ansichten, viele Buttons, Geometrie, Touch, HACS, DE/EN/ES/IT, vollständiges Manual mit echten Screenshots. Keine Freigabe vor grüner CI und Abnahme.
+
+## Wabenabstände, Scrollposition und Style (29.12.2026)
+
+Bei regulären gleichgroßen Waben den eingestellten Abstand als tatsächlichen senkrechten Abstand gerader Polygonkanten verwenden, auch zwischen halben und ganzen. Halbe Randwaben als geometrisch exakten Ausschnitt virtueller voller Waben berechnen; flache Schnittkante exakt mit äußerer Gesamtkante ausrichten, gleiche Schrägen. Gemeinsame Geometrie in Editor und Runtime; keine Rundung auf ganze CSS-Pixel. Abgerundete Ecken bleiben absichtlich gerundet. Abstände bei verschiedenen Breiten und 0/1/2/8 px testen. Beim Antippen eines Hauptbuttons auch bei geöffnetem Gesamtlayout Scrollposition und offene Abschnitte halten. Icon-Farbe und Deckkraft unter Allgemein, übriges Aussehen in Erweitert > Style. Kollisionsfreie Größenänderung weiterhin garantieren, während bewusst gesetzte Überlappungen zur Laufzeit erlaubt bleiben. Fehler aus PR 25 (core.test.cjs:310) beheben; Node-20-Actions-Warnung separat behandeln. Freigabe erst nach vollständiger CI und Prüfung auf tatsächlichem HA.
+
+## Zusammenführung PR 26 / 27
+
+PR 27 ist der gemeinsame Integrationszweig; PR 26 wird als ersetzt geschlossen. Beide Commit-Historien bleiben erhalten. Alle bisherigen Akzeptanzkriterien gelten gemeinsam; kein Merge in main vor Freigabe und vollständiger Validierung.
