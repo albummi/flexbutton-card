@@ -1,6 +1,6 @@
 # AGENTS.md – FlexButton
 
-**Stand:** 29.12.2026 — konsolidierte, verbindliche Produktspezifikation aus den ursprünglichen Entscheidungen 1–34 und den nachfolgenden Teilgesprächen „Button Anpassen“ / „Buttons planen“. Referenzimplementierung: `main` bei `08ee824c80a9546435891965c4e5937cfb501a30` (Merge #20). Anforderungen sind keine automatische Abnahme. Aktuelle Nachweise und offene Punkte siehe Abschnitt 16, `STATUS.md` und `ACCEPTANCE.md`.
+**Stand:** 29.12.2026 — konsolidierte Produktspezifikation und Entwicklungsstand; geprüfter PR #30 Head `46c76b61f7d50698dc7aaf9ebaac8cc2c9e98551`. Die ursprünglichen 34 Entscheidungen bleiben erhalten; jüngste ausdrückliche Nutzerentscheidungen haben Vorrang. Aktuelle Abnahme und Fehler siehe abschließenden Statusabschnitt.
 
 **Priorität:** Die jeweils jüngste ausdrückliche Nutzerentscheidung hat Vorrang. Die 34 ursprünglichen Entscheidungen bleiben nachvollziehbar; die nachfolgenden, konsolidierten Abschnitte präzisieren oder ersetzen ältere Bedienkonzepte. Keine widersprüchlichen Altanforderungen erneut implementieren. Insbesondere gelten die am 29.12. freigegebenen modernen Layouts (siehe spätere Abschnitte), kompakte Größen, ein gemeinsamer visueller Editor und der vollständige Standard-Reset gemäß Abschnitt 3. Historische Layoutanzahlen und PR-Stände sind keine aktuellen Sollvorgaben.
 
@@ -381,3 +381,60 @@ Diese Zusammenfassung ist ein verbindlicher Regressionstest-Katalog, keine Behau
 ### Verifikation und Übergabe
 
 Offene oder erneut gemeldete Fehler (insbesondere Editor-Scrollsprünge, fehlende Ghost Preview, ungleichmäßige Abstände und unsichtbare Randbuttons) haben Vorrang vor weiteren Ideen. In ACCEPTANCE.md jeweils Soll, reproduzierbaren Test, exakten Commit und Ergebnis festhalten. CI, Screenshots und realer HA-/iPhone-Test getrennt ausweisen; unbekannt ist nicht bestanden. Aktuellen gemeinsamen Integrationszweig anhand der offenen PRs bestimmen; historische Branch-Namen nicht blind neu anlegen. Keine Änderungen an RoomPilot, keine ungefragten Releases oder Merges. Die Veröffentlichung umfasst README, Manual, echte Screenshots, Marketingmaterial, Spendenlink, HACS und reproduzierbares Bundle.
+
+
+## Konsolidierter Entwicklungsstand – PR #30 (29.12.2026)
+
+### Aktuelles Funktionsinventar / verbindlicher Sollumfang
+
+- Eigenständige HACS-Lovelace-Karte mit modularen Quellen, reproduzierbarem JS-Bundle und visueller Konfiguration ohne zusätzliche Template-Sensoren. Inspiration RoomPilot und button-card; keine Laufzeitabhängigkeit.
+- 14 Layoutvorlagen: Raster, Honeycomb, Honeycomb Big Center, Diamond, Bento, Staggered, Hub, Orbit, Arc, Capsule, Radial, Octagon, Chevron, freie Platzierung. Mosaik und alte Spaltenpresets nur als Legacy-Konfiguration. Andere neue Layoutideen abgelehnt. Keine zusätzlichen Layoutanimationen.
+- Äußeres Layout ohne künstliche Produktgrenze; inneres Raster bis 20×20, bis 50 Elemente und 10 Alarme je Button. Responsive/feste Spalten, kompakte Größen px/%/Auto, individuelle Overrides, transparente Außenfläche, echte Halbzellen und geometrische Kantenabstände.
+- Octagon: große Achtecke und kleine Zwischenrauten als eigenständige belegbare logische Positionen. Auswahl am Hauptbutton, Tausch belegter Positionen, Doppeltipp zum Anlegen auf freier Raute, magnetisches Andocken, stabile IDs und Standard-Reset. Chevron: verschachtelte Pfeilkonturen. Beide sind im PR-Quellcode implementiert, nicht auf main; vollständige Browser-/Geometrieabnahme offen.
+- Visueller Editor: ein Layoutmenü, direkte Vorschau, Anwenden/Abbrechen, Drag/Resize, numerische Positionen, Belegungsanzeige, magnetische Hilfen, Ghost als echte gerenderte Kopie, Touch/Double-Tap, sortierbare Listen, kontextabhängige Felder. Keine wirkungslosen Formauswahlen.
+- Inhalte: Name, freier Text, Bilder, Icons, Trennlinie, Spacer, Fortschritt/Ring, Entitäts-/Attributwerte, Raum-/Licht-/Heizungs-/Feuchte-/CO₂-/Fenster-/Tür-/Anwesenheits-/Batterie-/Medien-/Staubsaugerdarstellung; Zustands-/Bildregeln, Sichtbarkeit und native Zeitwerte. Lichtgruppen, Farbe/Helligkeit/Farbtemperatur, Power-Aktionen, Dialoge/Untermenüs und Bestätigungen.
+- Design: unabhängig konfigurierbare Main-/Hintergrundebene, Lichtfarbe und Helligkeit, Deckkraft, Glass, Shadow, Gradient, Accent, Themes iOS/Minimal/Neon/Dark/Warm, proportional/fest, normale/fette Schrift. Lokale/globale Alarme mit Priorität, Icon/Text/Entitätswert, Platzhaltern, Einheiten, Nachkommastellen und Schriftgröße.
+- Wiederverwendung: Vorlagen, Duplikate, Import/Export, RoomPilot-Migration. Vier Sprachdateien DE/EN/IT/ES, universelle zentrale Übersetzungsschlüssel und Fallback; Vollständigkeit weiterhin auditieren. README, MANUAL.md, HTML-Manual, Screenshot-Workflow, Marketing, HACS und Performancevergleich. Update-Erkennung bei abweichendem geladenen Build mit lokalisiertem Reload-Hinweis; keine Garantie bei ausschließlich altem Cache.
+
+### Probleme, Lösungswege und Nachweisstatus
+
+| Problem | Lösung / aktueller Nachweis |
+|---|---|
+| Elemente außerhalb Hauptbutton, unübersichtliche Menüs | Gemeinsames inneres Raster und kontextbezogene Editorgruppen; alte Prototyp-PRs dokumentiert. |
+| Layout springt auf Raster zurück / doppelte Auswahl | Transaktionaler Entwurf, eine Layoutauswahl, Vorschau vor Anwenden. Reale Regression weiter prüfen. |
+| Ungleiche Wabenabstände und Drift bei Bildschirmwechsel | Gemeinsame Geometrie, senkrechter Kantenabstand, stabile honeycomb_snap_slot-Koordinaten; PR #19 übernommen und Mehrbreiten-Test angepasst. |
+| Standard-Reset unvollständig | Alle äußeren individuellen YAML-/UI-/Template-Overrides und Backups bereinigen; Inhalt erhalten. |
+| Halbe Waben fehlen oder sind unsichtbar | Logische Randzellen aus tatsächlicher Belegung, explizite Umwandlung; echte HA-Abnahme offen. |
+| Halbe Rauten/versetzte Rechtecke fehlen | Optionale Randzellen in Diamond/Staggered; Tests im Quellcode, reale Anzeige prüfen. |
+| Scrollsprünge | Scrollcontainer über Shadow-DOM, Anker/Fokus/offene Menüs sichern; wieder gemeldete Regression noch real prüfen. |
+| Ghost zeigt Text/falsche Form | Render-Replik mit kopierten Styles/Shadow-DOM, tatsächlichem Clip-Path; 1:1-Vergleich und Touch-Regression noch offen. |
+| Wirkungslose Standardform | Auswahl bei layoutgebundener Kontur ausblenden; erhaltene alte YAML-Werte prüfen. |
+| 20er Hauptbutton-Grenze | Produktgrenze entfernt; Kapazitäts-/Performance-Tests weiterführen; moderne Geometrie auf verbleibende Spaltenlimits prüfen. |
+| Alte Mosaic-Tests | Bento als neuer Standard, Legacy-Mosaic separat testen. |
+| Halbzellenhöhe Test Zeile 521 (33.641 statt 34.641) | Erwartung auf (Vollhöhe minus Gap)/2 korrigiert, bestehende Kanten-/Bündigkeitstests beibehalten; vollständige CI noch nicht nachgewiesen. |
+| Neuester CI-Blocker Zeile 450: 14 !== 12 | Historische Layoutanzahl steht im Widerspruch zu den zwei genehmigten neuen Layouts. Test auf exakte Menge aller 14 freigegebenen Presets aktualisieren, anschließend sämtliche weiteren Tests ausführen; kein Erfolg vor grüner CI behaupten. |
+| Update ohne sichtbaren Versionswechsel | Build-ID und lokalisierter Reload-Hinweis implementiert; echter HACS-/iOS-Update-Test offen. |
+| Alarmtext außerhalb Bereich | Begrenzung/Wrapping, ältere PR-19-Korrektur in aktuellen Code integriert; visuell prüfen. |
+
+### Änderungshistorie seit letzter Konsolidierung
+
+PR #19: stabile Wabenkoordinaten, Alarmtextbegrenzung und Mehrbreiten-Regression; PR #29: Ghost/Layoutsteuerung, Manual und Screenshot-Erzeugung. Beide am 29.12. in PR #30 integriert und geschlossen (Commit c9402f5, beide alten Heads sind Vorfahren des gemeinsamen Branches). PR #30 enthält außerdem Reload-Erkennung, Lokalisierung, README/Manual und neue Layouts:
+- f842421: Octagon-/Chevron-Geometrie, Rendering, Halbzellen-Test.
+- d385991: Editor-Auswahl, Sprachlabels, Manual/Screenshot-Workflow, Ghost-Kontur.
+- 792dbfc: explizite Octagon-Rautenpositionen und Slot-Tausch.
+- c9402f5: konsolidierte Historie und Waben-Regression, Octagon-Andocken.
+- 15c4624: aktualisiertes Bundle und Build-ID.
+- 46c76b6: zuletzt geprüfter aktueller PR-Head vor diesem Dokumentationscommit.
+
+### Tatsächliche Abnahme
+
+Einziger offener PR: https://github.com/albummi/flexbutton-card/pull/30, Branch fix/docs-ghost-localization-reload, offen, non-Draft, technisch mergefähig, nicht gemergt. PR-Beschreibung ist teilweise veraltet und muss mit tatsächlichem Umfang abgeglichen werden. main (0290e98) enthält Octagon/Chevron noch nicht. Für Head 46c76b6: HACS erfolgreich, Validate prototype fehlgeschlagen (https://github.com/albummi/flexbutton-card/actions/runs/52591929148), Manual Build erfolgreich (https://github.com/albummi/flexbutton-card/actions/runs/52591929453), Performance-Vergleich erfolgreich (https://github.com/albummi/flexbutton-card/actions/runs/52591929201). Screenshot-Artefakte nicht persönlich visuell abgenommen; kein Nachweis echter HA-/iPhone-Tests. Der Dokumentationscommit ändert den Head, daher CI erneut zuordnen. Kein Merge/Release allein wegen technischer Mergefähigkeit oder non-Draft-Status.
+
+### Nächste Schritte in Reihenfolge
+
+1. Fehler in tests/core.test.cjs:450 mit vollständigem 14-Preset-Vertrag beheben; nachfolgende Fehler einzeln untersuchen.
+2. Exakte Geometrie/Abstände, Slot-Auswahl und -Tausch, Ghost-Fidelity, Scrollstabilität, Reset, Migration und Touch in Chromium/WebKit prüfen; alle 14 Layouts und große Karten testen.
+3. Vollständiges Übersetzungsaudit, README/Manual mit echten aktuellen Screenshots und funktionierenden Links; RoomPilot-Vorbild beachten.
+4. Bundle ausschließlich reproduzierbar aus Quellen bauen, CI für finalen SHA prüfen und reale HACS-/HA-/iPhone-Abnahme getrennt dokumentieren. ACCEPTANCE.md/STATUS.md/CHANGELOG und PR-Beschreibung synchronisieren.
+5. Keine neuen parallelen PRs, keine ungefragte Veröffentlichung. Erst nach vollständiger Prüfung als fertig melden.
+

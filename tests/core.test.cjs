@@ -1,5 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const c=vm.createContext({structuredClone});vm.runInContext(JSON.parse(fs.readFileSync('src/manifest.json','utf8')).core.map(p=>fs.readFileSync(p,'utf8')).join('\n')+'\nObject.assign(globalThis,{grid,outerGrid,rect,layout,resizeRect,lightAppearance,resizeItems,stableId,ensureIds,cellOutside,conditionActive,summaryValue,entitiesFor,activeAlarms,alarmText,resolveButton,starter,outerLayout,matchingStyle,exportObject,importObject,migrateRoomPilot,dialogEntries,alarmPlan,duplicateButton,resolveAction,shapeContains,hexPoints,resizeAlarmPositions,linkTemplate,restoreTemplateBackup,buttonLightIds,powerPlan,compatibleLight,lightTemperatureRange,dialogTree,dialogTreeKey,ownCondition,displayVisible,mainLightIds,centerRect,alarmDependencies,normalizeEditorConfig,vacuumSupports,vacuumStyle,confirmationMode,submenuEntries,submenuState,lightHS,averageHS,lightDialogTypes,newButtonPlacement,newElementPlacement,honeycombSlots,honeycombGeometry,honeycombMove,honeycombShape,outerPreset,standardSlots,freeStandardSlot,areaProposal,ROOM_AREA_ORDER,placeImportedButton,portableTemplate,layoutDraft,layoutPresetName,reorderList,effectiveButtonShape,valueGradient,viewportVisible,honeycombSize,scaledHoneycombBox,defaultButtonSize,inheritsButtonSize,sizeLayout,compactEnabled,sizeValue,compactDimensions,compactGeometry,compactColumnCount,manualPositionKey,centerHoneycomb,snapPosition,honeycombSnapSlots,nearestSnapSlot,resetManualPosition,resetStandardLayout,hexOverlap,honeySlotDestination,sameSlot,alarmPosition,alarmLayer,halfHoneycombSlots,halfVertices,polygonsOverlap,legacyRasterCount,EDITOR_PRESETS,elapsedMinutes,elapsedLabel,entityText,clockDependent,resetStandardButton,hasOuterOverrides,effectiveScaling,availableHalfSlots,setHalfSlot});',c);
+const c=vm.createContext({structuredClone});vm.runInContext(JSON.parse(fs.readFileSync('src/manifest.json','utf8')).core.map(p=>fs.readFileSync(p,'utf8')).join('\n')+'\nObject.assign(globalThis,{grid,outerGrid,rect,layout,resizeRect,lightAppearance,resizeItems,stableId,ensureIds,cellOutside,conditionActive,summaryValue,entitiesFor,activeAlarms,alarmText,resolveButton,starter,outerLayout,matchingStyle,exportObject,importObject,migrateRoomPilot,dialogEntries,alarmPlan,duplicateButton,resolveAction,shapeContains,hexPoints,resizeAlarmPositions,linkTemplate,restoreTemplateBackup,buttonLightIds,powerPlan,compatibleLight,lightTemperatureRange,dialogTree,dialogTreeKey,ownCondition,displayVisible,mainLightIds,centerRect,alarmDependencies,normalizeEditorConfig,vacuumSupports,vacuumStyle,confirmationMode,submenuEntries,submenuState,lightHS,averageHS,lightDialogTypes,newButtonPlacement,newElementPlacement,honeycombSlots,honeycombGeometry,honeycombMove,honeycombShape,outerPreset,standardSlots,freeStandardSlot,areaProposal,ROOM_AREA_ORDER,placeImportedButton,portableTemplate,layoutDraft,layoutPresetName,reorderList,effectiveButtonShape,valueGradient,viewportVisible,honeycombSize,scaledHoneycombBox,defaultButtonSize,inheritsButtonSize,sizeLayout,compactEnabled,sizeValue,compactDimensions,compactGeometry,compactColumnCount,manualPositionKey,centerHoneycomb,snapPosition,honeycombSnapSlots,nearestSnapSlot,resetManualPosition,resetStandardLayout,hexOverlap,honeySlotDestination,sameSlot,alarmPosition,alarmLayer,halfHoneycombSlots,halfVertices,polygonsOverlap,legacyRasterCount,EDITOR_PRESETS,elapsedMinutes,elapsedLabel,entityText,clockDependent,resetStandardButton,hasOuterOverrides,effectiveScaling,availableHalfSlots,setHalfSlot,setOctagonSlot});',c);
 const g=c.grid({cols:3,rows:2});const l=c.layout([{id:'fixed',position:{x:2,y:1,w:2,h:1}},{id:'overlap',position:{x:2,y:1}},{id:'auto',position:{mode:'auto'}}],g);assert.equal(l.collisions.length,1);assert.equal(l.positions.get('auto').x,1);assert.equal(l.positions.get('auto').y,1);
 const p=c.resizeRect({x:3,y:3,w:2,h:2},{cols:10,rows:10},{cols:20,rows:20});assert.equal(p.x,5);assert.equal(p.w,4);
 const s=[{state:'on',attributes:{brightness:128,rgb_color:[255,0,0]}},{state:'off',attributes:{}}];assert.equal(c.lightAppearance(s).color,'rgb(255,0,0)');assert.ok(c.lightAppearance(s).opacity<.4);assert.equal(c.lightAppearance(s,{follow_brightness:false}).opacity,1);assert.equal(c.lightAppearance(s,{follow_color:false,color:'blue'}).color,'blue');assert.equal(c.lightAppearance([{state:'unavailable'}]).opacity,1);assert.equal(c.lightAppearance([{state:'off'}]).opacity,.15);
@@ -271,8 +271,8 @@ console.log('RoomPilot automatic light group preference and explicit target pres
 
 const previewSource={grid:{cols:4,rows:2},buttons:Array.from({length:5},(_,i)=>({id:'p'+i,position:{x:1,y:1,w:1,h:1}}))};
 const untouched=JSON.stringify(previewSource),mosaicDraft=c.layoutDraft(previewSource,'mosaic');
-assert.equal(JSON.stringify(previewSource),untouched);assert.equal(c.layoutPresetName(mosaicDraft),'mosaic');assert.equal(mosaicDraft.buttons[0].position.w,2);
-assert.equal(c.layoutPresetName({...mosaicDraft,layout_preset:undefined}),'mosaic');
+assert.equal(JSON.stringify(previewSource),untouched);assert.equal(c.layoutPresetName(mosaicDraft),'bento');const bentoGeo=c.compactGeometry(mosaicDraft,mosaicDraft.buttons,640);assert.ok(bentoGeo.boxes.get('p0').width>bentoGeo.boxes.get('p1').width);
+const legacyMosaic=c.outerPreset(previewSource.buttons,'mosaic',previewSource.grid);assert.equal(c.layoutPresetName({...legacyMosaic,layout_preset:undefined}),'mosaic');
 assert.equal(c.layoutPresetName(c.layoutDraft(mosaicDraft,'honeycomb')),'honeycomb');
 const orderItems=[{id:'one',position:{x:2,y:3,w:1,h:1}},{id:'two',position:{mode:'auto'}}];
 assert.equal(c.reorderList(orderItems,0,1),true);assert.equal(orderItems[1].position.x,2);assert.equal(c.reorderList(orderItems,1,1),false);
@@ -518,7 +518,7 @@ console.log('Full layout reset, template inheritance and exact regular/half hone
   assert.ok(choices.some(p=>p.key==='bottom:0'));
   assert.ok(c.setHalfSlot(c0,'s4','bottom:0',320));
   const result=c.compactGeometry(c0,c0.buttons,320);assert.equal(result.boxes.get('s4').half,'bottom');
-  assert.equal(result.boxes.get('s4').height,result.boxes.get('s0').height/2);
+  assert.ok(Math.abs(result.boxes.get('s4').height-(result.boxes.get('s0').height-result.gap)/2)<1e-6);
   assert.ok(c.setHalfSlot(c0,'s4',null,320));assert.equal(c0.buttons[4].half_slot,undefined);
   assert.equal(c0.buttons[4].elements[0].text,'Keep');
 }
@@ -585,7 +585,7 @@ assert.equal(c.alarmText(alarmValues,{entity:'sensor.a',text_mode:'value',attrib
 assert.equal(c.alarmText(alarmValues,{entity:'sensor.off',text_mode:'value'}),'—');
 assert.equal(c.alarmText(alarmValues,{entity:'sensor.a',text:'Value: {value} / {limit}',value:55}),'Value: 62.345 / 55');
 
-for(const kind of ['diamond','bento','staggered','hub','orbit','arc','capsule','radial'])for(const width of [320,768,1200])for(const count of [1,9,25,100]){
+for(const kind of ['diamond','bento','staggered','hub','orbit','arc','capsule','radial','octagon','chevron'])for(const width of [320,768,1200])for(const count of [1,9,25,100]){
   const buttons=Array.from({length:count},(_,i)=>({id:'modern'+i}));
   const cfg=c.layoutDraft({buttons,grid:{cols:4,rows:4}},kind);
   assert.equal(cfg.layout_preset,kind);assert.ok(c.compactEnabled(cfg));
@@ -635,3 +635,35 @@ for(const kind of ['diamond','staggered'])for(const width of [320,768,1200])for(
  for(const p of geo.boxes.values())assert.ok(p.left>=-1e-6&&p.top>=-1e-6&&p.left+p.width<=width+1e-6);
 }
 console.log('Modern optional edge cells and assignment checks passed');
+
+for(const kind of ['octagon','chevron'])for(const width of [320,768,1200])for(const gap of [0,1,2,8]){
+  const buttons=Array.from({length:25},(_,i)=>({id:'polygon'+i}));
+  const cfg={layout_preset:kind,outer_layout:'rectangular',button_size:{},compact_columns:4,gap,buttons};
+  const geo=c.compactGeometry(cfg,buttons,width);
+  assert.equal(geo.boxes.size,buttons.length);
+  assert.equal(c.effectiveButtonShape(cfg,buttons[0]),kind);
+  if(kind==='octagon')assert.ok([...geo.boxes.values()].some(p=>p.shape==='diamond'));
+  for(const p of geo.boxes.values())assert.ok(p.left>=0&&p.top>=0&&p.left+p.width<=width+1e-6);
+}
+console.log('Octagon and Chevron layout and capacity checks passed');
+
+{
+ const buttons=Array.from({length:8},(_,i)=>({id:'o'+i,name:'Keep '+i})),cfg={layout_preset:'octagon',outer_layout:'rectangular',button_size:{},compact_columns:4,gap:2,buttons};
+ const before=c.compactGeometry(cfg,buttons,320),old=before.boxes.get('o0').octagonSlot,target=before.boxes.get('o4').octagonSlot;
+ assert.ok(target.startsWith('diamond:'));assert.ok(c.setOctagonSlot(cfg,'o0',target,320));
+ for(const width of [320,768,1200]){const geo=c.compactGeometry(cfg,buttons,width);assert.equal(geo.boxes.get('o0').shape,'diamond');assert.equal(geo.boxes.get('o4').octagonSlot,old);assert.equal(geo.boxes.size,buttons.length);}
+ assert.equal(buttons[0].name,'Keep 0');c.resetStandardLayout(cfg);assert.ok(buttons.every(b=>!b.octagon_slot));
+}
+
+{
+ const cfg={outer_layout:'honeycomb',layout_preset:'honeycomb',compact_honeycomb_columns:5,button_size:{width:'100%'},gap:2,buttons:Array.from({length:12},(_,i)=>({id:'stable'+i}))};
+ cfg.buttons[10].honeycomb_snap_slot={x:4,y:3};cfg.buttons[11].honeycomb_snap_slot={x:3,y:3};
+ for(const width of [180,320,480,900]){
+  const geo=c.compactGeometry(cfg,cfg.buttons,width),p=geo.boxes.get('stable0'),dx=.75*p.width+Math.sqrt(3)/2*geo.gap,dy=p.height+geo.gap;
+  for(const box of geo.boxes.values()){const x=Math.round(box.left/dx);assert.ok(Math.abs(box.left-x*dx)<1e-5);const y=(box.top-(x%2)*dy/2)/dy;assert.ok(Math.abs(y-Math.round(y))<1e-5);}
+  assert.equal(geo.boxes.get('stable10').snapSlot.x,4);assert.equal(geo.boxes.get('stable11').snapSlot.x,3);
+ }
+ c.resetStandardLayout(cfg);
+ for(const width of [180,320,900]){const geo=c.compactGeometry(cfg,cfg.buttons,width);for(const [i,b] of cfg.buttons.entries()){const p=geo.boxes.get(b.id);assert.equal(p.snapSlot.x,i%5+1);assert.equal(p.snapSlot.y,Math.floor(i/5)+1);}}
+}
+console.log('PR 19 snapped honeycomb positions remain on exact lattice across viewport widths');

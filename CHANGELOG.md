@@ -110,3 +110,5 @@
 - All remaining features tracked in STATUS.md and AGENTS.md.
 
 - Shared visual alarm and element preview, independent toggles, layer override, compact overlapping-button selection, half honeycomb boundary cells, and simplified layout choices.
+
+- Consolidate PR #19 lattice regression and alarm wrapping and PR #29 manual/ghost/editor work into #30; add Octagon and Chevron, selectable interstitial diamond slots.

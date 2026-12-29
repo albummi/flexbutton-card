@@ -111,3 +111,5 @@ Owner requests authoritative Standard action after main 6942506. Reset all outer
 Owner reports the editor jumps to the top after changing a field, especially main-button sizes. Capture/restore composed scroll ancestors and edited-field anchor across the synchronous editor rebuild, retain nested open sections and selection, and cancel delayed correction on new input/navigation. Added actual scrolled shadow-dialog mobile regression for consecutive width, height, gap and inner element edits. Exact-head CI and actual HA/iPhone verification pending.
 
 Owner decision 29.12: remove main-button and outer-grid count limits; keep inner grid 20×20, 50 elements and 10 alarms. New single-card regression measurements at 20/50/100/200 buttons; prior maximum-per-button stress test retained. Exact-head CI and actual HA performance verification pending.
+
+PR #30 consolidation: preserve current honeycomb snap-slot implementation (successor of #19), port #19 multi-width regression and alarm wrapping, retain #29 manual and newer ghost/editor changes. Octagon selectable slots and Chevron included. Full CI and actual screenshots remain to be verified.

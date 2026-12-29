@@ -2,68 +2,70 @@
 
 **Your Buttons. Your Layout. Your Rules.**
 
-Independent Lovelace card for Home Assistant, inspired by [button-card](https://github.com/custom-cards/button-card) and [RoomPilot](https://github.com/albummi/roompilot-card).
+A configurable visual dashboard card for Home Assistant, inspired by [button-card](https://github.com/custom-cards/button-card) and [RoomPilot](https://github.com/albummi/roompilot-card).
 
-> Development prototype 0.0.4-dev. Not a complete or published HACS release. See [STATUS.md](STATUS.md) for implemented and pending features, and [AGENTS.md](AGENTS.md) for the approved product specification.
+[Feature manual](docs/index.html) · [Markdown manual](MANUAL.md) · [Acceptance matrix](ACCEPTANCE.md) · [Issues](https://github.com/albummi/flexbutton-card/issues)
 
-The initial editor supports visual grid occupancy, drag/resize, numeric positions, basic button/element management and preview. Initial state/average/count display, actions, group power, light controls, dialogs and alarms are now present, but not feature-complete. Review STATUS.md before testing. Browser tests and mock screenshot generation are part of CI. Full acceptance is pending.
+![FlexButton browser preview](docs/screenshots/card-dark-preview.png)
 
-## Mock screenshot
+> Development status: [STATUS.md](STATUS.md). Screenshots use a simulated HA frontend. The feature list is not a claim of full release acceptance.
 
-![FlexButton dark mode – captured from the mock browser harness](https://raw.githubusercontent.com/albummi/flexbutton-card/main/docs/screenshots/card-dark-preview.png)
+## Features
 
-*Reduced preview captured by the browser workflow. Full-size card, editor, dialog and marketing screenshots in light and dark are included in the CI manual artifact.*
+| Category | Options |
+|---|---|
+| Layouts | Raster, Honeycomb, Big Center, Diamond, Bento, Staggered, Hub, Orbit, Arc, Capsule, Radial, Octagon, Chevron, Free; optional half edge cells on supported layouts |
+| Visual editor | Drag, resize, numeric positions, occupied cells, standard slots, ghost destination, snapping, undo/redo, single-button or entire-card preview |
+| Shapes and sizing | Global and local shapes where supported, compact px/%/auto dimensions, responsive layout, transparent exterior |
+| Capacity | No fixed main-button count limit; inner grid 20 × 20, 50 elements and 10 alarms per button |
+| Smart home | Area discovery, entity selection, light groups, power, brightness, color, temperature, humidity, openings, presence, CO₂, battery, media and sensors |
+| Content | Text, name, images, icons, lines, spacers, progress bars and rings; conditional appearance and visibility |
+| Design | Light color/brightness following, opacity, glass, soft shadows, gradient, accent border; iOS, Minimal, Neon, Dark, Warm themes |
+| Actions | Tap, double tap, hold, navigation, more-info, service actions, dialogs, submenus and confirmation |
+| Alarms | Local/global conditions, thresholds, text or current value, icons, size, bold and effects |
+| Reuse | Templates, JSON import/export, RoomPilot migration retaining unmapped fields for review |
+| Languages | English, German, Italian, Spanish |
 
-## Developer preview
+## Installation
 
-Build with `python tools/build.py`. Run `python tools/test.py`. The generated `flexbutton-card.js` is the standalone resource. For manual testing only, copy it into Home Assistant's `www` directory, register `/local/flexbutton-card.js` as a JavaScript module and add a manual card. No live HA validation yet.
+In HACS add this repository as a custom Dashboard repository if necessary, install an available version and reload the frontend. Check that the JavaScript module uses the HACS-managed resource; do not register duplicate copies.
+
+Manual installation: copy `flexbutton-card.js` into `www`, register `/local/flexbutton-card.js?v=YOUR_VERSION` as a JavaScript module, and reload the frontend. Change the version query when replacing the file. A Home Assistant restart is normally unnecessary. If the old frontend persists, reset the companion app frontend cache.
+
+## Quick start
 
 ```yaml
 type: custom:flexbutton-card
-grid: {cols: 4, rows: 2}
+layout_preset: honeycomb
+outer_layout: honeycomb
+button_size: {}
+compact_honeycomb_columns: 3
+gap: 2
 buttons:
   - id: living
     name: Living room
     icon: mdi:sofa
-    position: {x: 1, y: 1, w: 2, h: 2}
+    area: living
     light_entities: [light.living_room]
     main: {follow_brightness: true, follow_color: true}
     elements:
       - id: name
         type: name
-        position: {x: 1, y: 9, w: 10, h: 2}
+        position: {x: 2, y: 8, w: 7, h: 2}
 ```
 
-[Development manual](docs/index.html) · [Support FlexButton](https://www.paypal.com/donate/?hosted_button_id=QBFETK4U74HK4)
+Open the visual editor. Configure the overall layout, select a main button or double tap to edit its elements. Layout drafts require Apply. See the [manual](docs/index.html) for individual settings.
 
-## Mock browser checks and screenshots
+## Screenshot gallery
 
-Run `pip install playwright`, `python -m playwright install chromium`, `python tools/test_browser.py` and `python tools/run.py`. The CI artifact `flexbutton-mock-screenshots` contains reproducible screenshots; these are not screenshots of a live Home Assistant instance. The [development feature manual](docs/index.html) is automatically checked. The [marketing drafts](docs/marketing.md) are development previews only.
+The feature-manual CI workflow generates full-size rendered light/dark screenshots of all fourteen layouts, four design styles, five themes, mobile and desktop editors, dialogs and marketing views. Find the full gallery in the workflow artifact and Pages output. Generated screenshots are not automatically committed to the source repository; the preview above is the existing checked-in image.
 
-Templates and JSON import/export are now implemented on the integration branch. The RoomPilot importer preserves the original and reports unmapped fields for review; do not assume complete migration compatibility. See STATUS.md for remaining acceptance gaps.
+## Development
 
-## Templates and license
+Run `python tools/build.py` to build the standalone resource from the modular sources and four translation files. Run `python tools/test.py`, install Playwright browsers and run the browser/mobile suites and `python tools/run.py` to regenerate the screenshots. See [AGENTS.md](AGENTS.md) for requirements.
 
-Linking a button to a shared template retains its local name, area, entity and light assignments, as well as a restorable copy of its previous configuration. Inherited elements and alarms must be overridden before editing them locally. The editor preview grid is not part of the stored dashboard layout. Card-level alarm coordinates follow the outer grid and are remapped at narrower responsive widths.
+## Support
 
-[MIT license](LICENSE) · [Acceptance matrix](ACCEPTANCE.md). `python tools/check_package.py` checks the local package; official HACS validation and live HA verification remain separate outstanding gates.
+If FlexButton helps you, star this repository or [buy me a coffee](https://www.paypal.com/donate/?hosted_button_id=QBFETK4U74HK4). Contributions and reproducible bug reports are welcome.
 
-## Validation and release preparation
-
-The official HACS action, maximum-capacity browser check and Pages-compatible documentation artifact are included in CI. The manual artifact contains the mock screenshot gallery; the Pages deployment workflow is manually triggered on main and gated by explicit release approval. No release is published automatically from the integration branch.
-
-### Development source layout
-
-The published resource remains one standalone `flexbutton-card.js`. Source modules are listed in `src/manifest.json`: `core/` contains pure configuration, geometry, discovery, presets, conditions and state helpers; `runtime/` contains the custom card, actions, dialogs and rendering; `editor/` contains the editor and its focused panels, layout gestures and preview; `shared/` and `styles/` contain DOM helpers and styles. Run `python tools/build.py` to regenerate the bundle and `python tools/test.py` to check reproducibility and core behavior. No additional HACS resources are required.
-
-### Compact sizing
-
-Use `button_size: {width: '120px', height: '80px'}` at card level. Both fields accept px, percentage of available card width, or an empty value for automatic sizing. A button can set its own `button_size` to override either dimension. The main layout preview repacks real button dimensions with a fixed gap; legacy grid YAML remains supported and the old grid controls are collapsed. Regular hexagons use exact side separation in compact honeycomb mode. No additional HACS resources are required.
-
-### Card capacity
-
-There is no fixed main-button count or outer-grid dimension limit. The inner grid remains limited to 20 × 20, with up to 50 additional elements and 10 alarms per main button. Practical card size depends on the device; large-card regression benchmarks cover 20, 50, 100 and 200 buttons within a single card.
-
-### Modern layouts and design
-
-Choose Raster, Honeycomb, Big Center, Diamond, Bento, Staggered, Hub, Orbit, Arc, Capsule, Radial or Free. Older horizontal/vertical/two-/three-column and mosaic YAML remains supported. Optional glass, shadow, gradient and accent styling and five visual themes can be applied per card or button. Drag destination previews and magnetic guides are optional. No new animations.
+[MIT license](LICENSE)

@@ -128,7 +128,7 @@ def main():
             page.screenshot(path=str(ROOT/"docs/screenshots"/("honeycomb-editor-"+engine+".png")))
             page.evaluate("""() => {const e=window.editor;e.setConfig({grid:{cols:4,rows:2},buttons:Array.from({length:5},(_,i)=>({id:'layout'+i,name:'Layout '+i,shape:'oval',position:{x:1,y:1,w:1,h:1},elements:[]}))});e.scope='outer';e._opened.add('layout');e.render();}""")
             before=page.evaluate("JSON.stringify(window.editor.config)")
-            ed.get_by_label("Layout-Vorlage").select_option("mosaic")
+            ed.get_by_label("Layout-Vorlage").select_option("bento")
             ed.get_by_label("Layout-Vorlage").select_option("rectangular")
             ed.get_by_label("Buttons nebeneinander",exact=True).fill("2")
             ed.get_by_label("Buttons nebeneinander",exact=True).press("Tab")
@@ -138,19 +138,19 @@ def main():
             ed.get_by_role("button",name="Layout anwenden",exact=True).click()
             assert page.evaluate("window.editor.config.compact_columns")==2
             before=page.evaluate("JSON.stringify(window.editor.config)")
-            ed.get_by_label("Layout-Vorlage").select_option("mosaic")
+            ed.get_by_label("Layout-Vorlage").select_option("bento")
             assert page.evaluate("JSON.stringify(window.editor.config)")==before
             assert ed.locator(".fb-layout-preview").evaluate("(n)=>n.config.buttons[0].position.w")==2
             ed.get_by_role("button",name="Layout anwenden",exact=True).click()
-            assert ed.get_by_label("Layout-Vorlage").input_value()=="mosaic"
+            assert ed.get_by_label("Layout-Vorlage").input_value()=="bento"
             page.evaluate("window.editor.render()")
-            assert ed.get_by_label("Layout-Vorlage").input_value()=="mosaic"
+            assert ed.get_by_label("Layout-Vorlage").input_value()=="bento"
             ed.get_by_label("Layout-Vorlage").select_option("rectangular")
             ed.get_by_label("Buttons nebeneinander",exact=True).fill("1")
             ed.get_by_label("Buttons nebeneinander",exact=True).press("Tab")
             assert ed.locator(".fb-layout-preview").evaluate("(n)=>n.config.compact_columns")==1
             ed.locator(".fb-layout-commit").get_by_role("button",name="Abbrechen",exact=True).click()
-            assert ed.get_by_label("Layout-Vorlage").input_value()=="mosaic"
+            assert ed.get_by_label("Layout-Vorlage").input_value()=="bento"
             assert page.evaluate("window.editor.config.buttons[0].position.w")==2
             assert ed.locator(".fb-layout-preview .tile.oval").count()==5
             # Resize an oval main button with the visual outer-grid handle.
@@ -337,7 +337,7 @@ def main():
             assert len(page.evaluate("window.calls"))==0
             # Big center, mosaic and manually overlapping fractional positions.
             page.evaluate("""() => {const e=window.editor;e.scope='outer';e.selectedButton='b0';e.setConfig({layout_preset:'rectangular',button_size:{width:'100px',height:'80px'},grid:{cols:4,rows:2},buttons:Array.from({length:8},(_,i)=>({id:'b'+i,name:'B'+i,elements:[]}))});e._opened.add('layout');e.render();window.calls=[];}""")
-            ed.get_by_label("Layout-Vorlage").select_option("mosaic")
+            ed.get_by_label("Layout-Vorlage").select_option("bento")
             tiles=ed.locator(".fb-layout-preview .tile")
             a,b=[tiles.nth(i).bounding_box() for i in range(2)]
             assert a["width"]>b["width"]*1.8,(a,b)
