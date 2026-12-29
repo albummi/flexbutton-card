@@ -11,8 +11,8 @@ installMethods(FlexButtonEditor, {
   posFields(parent,item,g,commit=fn=>this.change(fn),resize=null){
     const p=rect(item.position,g),row=node('div','fb-fields');parent.append(row);
     this.field(row,'position_mode',item.position?.mode||'fixed',v=>commit(()=>{item.position={...p,...(v==='auto'?{mode:'auto'}:{})};}),{options:['fixed','auto']});
-    for(const k of ['x','y','w','h'])this.field(row,k,p[k],v=>{if(resize&&['w','h'].includes(k)){resize({...p,[k]:v});return;}commit(()=>{item.position={...rect({...p,[k]:v},g),...(item.position?.mode==='auto'?{mode:'auto'}:{})};});},{type:'number',min:1,max:k==='x'||k==='w'?g.cols:k==='h'&&resize?20:g.rows});
+    for(const k of ['x','y','w','h'])this.field(row,k,p[k],v=>{if(resize&&['w','h'].includes(k)){resize({...p,[k]:v});return;}commit(()=>{item.position={...rect({...p,[k]:v},g),...(item.position?.mode==='auto'?{mode:'auto'}:{})};});},{type:'number',min:1,max:k==='x'||k==='w'?g.cols:k==='h'&&resize?undefined:g.rows});
     if(this.scope==='inner')for(const axis of ['x','y','both'])this.action(row,'center_'+axis,()=>commit(()=>{item.position=centerRect(p,g,axis);}));if(this.scope==='inner')this.field(row,'layer',item.z??1,v=>commit(()=>{item.z=int(v,1,-100,100);}),{type:'number',min:-100,max:100});
   },
-  resizeGrid(parent,g,fn,commit=cb=>this.change(cb)){const row=node('div','fb-fields');parent.append(row);for(const k of ['cols','rows'])this.field(row,k,g[k],v=>commit(()=>fn(grid({...g,[k]:v}))),{type:'number',min:1,max:20});}
+  resizeGrid(parent,g,fn,commit=cb=>this.change(cb),outer=false){const row=node('div','fb-fields');parent.append(row);for(const k of ['cols','rows'])this.field(row,k,g[k],v=>commit(()=>fn((outer?outerGrid:grid)({...g,[k]:v}))),{type:'number',min:1,max:outer?undefined:20});}
 });

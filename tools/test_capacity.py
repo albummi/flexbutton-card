@@ -33,6 +33,23 @@ def main():
         assert result["unaffected_element_retained"] and result["affected_element_updated"],result
         assert result["build_ms"]<5000 and max(result["updates_ms"])<1000,result
         assert not errors,errors
+        # Large single-card workloads; retain the existing maximum per-button stress case.
+        result["large_cards"]=page.evaluate("""() => {
+          const samples=[];
+          for(const count of [20,50,100,200]){
+            const buttons=Array.from({length:count},(_,i)=>({id:'large'+i,position:{mode:'auto',w:1,h:1},elements:[{id:'value',type:'sensor',entity:'sensor.large_'+i,position:{x:1,y:1,w:4,h:2}}]}));
+            const states={...window.mockHass.states};for(let i=0;i<count;i++)states['sensor.large_'+i]={state:'1',attributes:{}};
+            window.card.hass={...window.mockHass,states};
+            const t=performance.now();window.card.setConfig({grid:{cols:5,rows:Math.ceil(count/5)},buttons});const build_ms=performance.now()-t;
+            const rendered=window.card.shadowRoot.querySelectorAll('.tile').length;
+            const u=performance.now();window.card.hass={...window.mockHass,states:{...states,['sensor.large_'+(count-1)]:{state:'2',attributes:{}}}};
+            samples.push({count,rendered,build_ms,update_ms:performance.now()-u});
+          }
+          return samples;
+        }""")
+        for sample in result["large_cards"]:
+            assert sample["rendered"]==sample["count"],sample
+        assert not errors,errors
         dest=ROOT/"docs"/"capacity-results.json";dest.write_text(json.dumps(result,indent=2)+"\n")
         print(json.dumps(result,indent=2));browser.close()
 if __name__=="__main__":main()

@@ -1,5 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const c=vm.createContext({structuredClone});vm.runInContext(JSON.parse(fs.readFileSync('src/manifest.json','utf8')).core.map(p=>fs.readFileSync(p,'utf8')).join('\n')+'\nObject.assign(globalThis,{grid,rect,layout,resizeRect,lightAppearance,resizeItems,stableId,ensureIds,cellOutside,conditionActive,summaryValue,entitiesFor,activeAlarms,alarmText,resolveButton,starter,outerLayout,matchingStyle,exportObject,importObject,migrateRoomPilot,dialogEntries,alarmPlan,duplicateButton,resolveAction,shapeContains,hexPoints,resizeAlarmPositions,linkTemplate,restoreTemplateBackup,buttonLightIds,powerPlan,compatibleLight,lightTemperatureRange,dialogTree,dialogTreeKey,ownCondition,displayVisible,mainLightIds,centerRect,alarmDependencies,normalizeEditorConfig,vacuumSupports,vacuumStyle,confirmationMode,submenuEntries,submenuState,lightHS,averageHS,lightDialogTypes,newButtonPlacement,newElementPlacement,honeycombSlots,honeycombGeometry,honeycombMove,honeycombShape,outerPreset,standardSlots,freeStandardSlot,areaProposal,ROOM_AREA_ORDER,placeImportedButton,portableTemplate,layoutDraft,layoutPresetName,reorderList,effectiveButtonShape,valueGradient,viewportVisible,honeycombSize,scaledHoneycombBox,defaultButtonSize,inheritsButtonSize,sizeLayout,compactEnabled,sizeValue,compactDimensions,compactGeometry,compactColumnCount,manualPositionKey,centerHoneycomb,snapPosition,honeycombSnapSlots,nearestSnapSlot,resetManualPosition,resetStandardLayout,hexOverlap,honeySlotDestination,sameSlot,alarmPosition,alarmLayer,halfHoneycombSlots,halfVertices,polygonsOverlap,legacyRasterCount,EDITOR_PRESETS,elapsedMinutes,elapsedLabel,entityText,clockDependent,resetStandardButton,hasOuterOverrides,effectiveScaling,availableHalfSlots,setHalfSlot});',c);
+const c=vm.createContext({structuredClone});vm.runInContext(JSON.parse(fs.readFileSync('src/manifest.json','utf8')).core.map(p=>fs.readFileSync(p,'utf8')).join('\n')+'\nObject.assign(globalThis,{grid,outerGrid,rect,layout,resizeRect,lightAppearance,resizeItems,stableId,ensureIds,cellOutside,conditionActive,summaryValue,entitiesFor,activeAlarms,alarmText,resolveButton,starter,outerLayout,matchingStyle,exportObject,importObject,migrateRoomPilot,dialogEntries,alarmPlan,duplicateButton,resolveAction,shapeContains,hexPoints,resizeAlarmPositions,linkTemplate,restoreTemplateBackup,buttonLightIds,powerPlan,compatibleLight,lightTemperatureRange,dialogTree,dialogTreeKey,ownCondition,displayVisible,mainLightIds,centerRect,alarmDependencies,normalizeEditorConfig,vacuumSupports,vacuumStyle,confirmationMode,submenuEntries,submenuState,lightHS,averageHS,lightDialogTypes,newButtonPlacement,newElementPlacement,honeycombSlots,honeycombGeometry,honeycombMove,honeycombShape,outerPreset,standardSlots,freeStandardSlot,areaProposal,ROOM_AREA_ORDER,placeImportedButton,portableTemplate,layoutDraft,layoutPresetName,reorderList,effectiveButtonShape,valueGradient,viewportVisible,honeycombSize,scaledHoneycombBox,defaultButtonSize,inheritsButtonSize,sizeLayout,compactEnabled,sizeValue,compactDimensions,compactGeometry,compactColumnCount,manualPositionKey,centerHoneycomb,snapPosition,honeycombSnapSlots,nearestSnapSlot,resetManualPosition,resetStandardLayout,hexOverlap,honeySlotDestination,sameSlot,alarmPosition,alarmLayer,halfHoneycombSlots,halfVertices,polygonsOverlap,legacyRasterCount,EDITOR_PRESETS,elapsedMinutes,elapsedLabel,entityText,clockDependent,resetStandardButton,hasOuterOverrides,effectiveScaling,availableHalfSlots,setHalfSlot});',c);
 const g=c.grid({cols:3,rows:2});const l=c.layout([{id:'fixed',position:{x:2,y:1,w:2,h:1}},{id:'overlap',position:{x:2,y:1}},{id:'auto',position:{mode:'auto'}}],g);assert.equal(l.collisions.length,1);assert.equal(l.positions.get('auto').x,1);assert.equal(l.positions.get('auto').y,1);
 const p=c.resizeRect({x:3,y:3,w:2,h:2},{cols:10,rows:10},{cols:20,rows:20});assert.equal(p.x,5);assert.equal(p.w,4);
 const s=[{state:'on',attributes:{brightness:128,rgb_color:[255,0,0]}},{state:'off',attributes:{}}];assert.equal(c.lightAppearance(s).color,'rgb(255,0,0)');assert.ok(c.lightAppearance(s).opacity<.4);assert.equal(c.lightAppearance(s,{follow_brightness:false}).opacity,1);assert.equal(c.lightAppearance(s,{follow_color:false,color:'blue'}).color,'blue');assert.equal(c.lightAppearance([{state:'unavailable'}]).opacity,1);assert.equal(c.lightAppearance([{state:'off'}]).opacity,.15);
@@ -253,7 +253,7 @@ const importCfg={grid:{cols:2,rows:2},buttons:[{id:'existing',position:{x:1,y:1,
 const beforeImport=JSON.stringify(importCfg), imported=c.placeImportedButton(importCfg,{...sourceInstance,position:{w:2,h:2}});
 assert.equal(imported.grid.rows,4);assert.equal(imported.item.honeycomb_position,undefined);
 assert.equal(JSON.stringify(importCfg),beforeImport);
-assert.equal(c.placeImportedButton({grid:{cols:1,rows:20},buttons:[{id:'full',position:{x:1,y:1,w:1,h:20}}]},sourceInstance),null);
+assert.ok(c.placeImportedButton({grid:{cols:1,rows:20},buttons:[{id:'full',position:{x:1,y:1,w:1,h:20}}]},sourceInstance).grid.rows>20);
 assert.ok(c.placeImportedButton({outer_layout:'honeycomb',honeycomb_columns:2,grid:{cols:1,rows:20},buttons:[{id:'full',position:{x:1,y:1,w:1,h:20}}]},sourceInstance));
 console.log('Portable templates and safe destination placement passed');
 
@@ -559,3 +559,22 @@ console.log('Standard reset defeats conflicting YAML and template values after s
   }
 }
 console.log('Authoritative standard reset and responsive lattice slot regression passed');
+
+assert.equal(c.grid({cols:200,rows:200}).cols,20,'inner grid limit retained');
+assert.equal(c.outerGrid({cols:200,rows:200}).rows,200);
+for(const n of [20,50,100,200]){
+  const items=Array.from({length:n},(_,i)=>({id:'scale'+i,position:{mode:'auto',w:1,h:1}}));
+  const g=c.outerGrid({cols:1,rows:1});
+  assert.equal(c.outerLayout(items,g,1).size,n);
+  const preset=c.outerPreset(items,'vertical',g);assert.equal(preset.grid.rows,n);
+  assert.equal(c.outerPreset(items,'horizontal',g).grid.cols,n);
+  assert.equal(c.honeycombSlots(items,1).get(items[n-1].id).y,n);
+  const cfg={buttons:items,grid:{cols:1,rows:n},outer_layout:'rectangular'};
+  assert.ok(c.newButtonPlacement(cfg,'empty','Additional').grid.rows>n);
+  assert.ok(c.placeImportedButton(cfg,{position:{w:1,h:1}}).grid.rows>n);
+  assert.ok(c.placeImportedButton(cfg,c.duplicateButton(items[0],items)).grid.rows>n);
+  const honey={...cfg,outer_layout:'honeycomb',layout_preset:'honeycomb',compact_honeycomb_columns:1,button_size:{width:'80px'}};
+  assert.equal(c.compactGeometry(honey,items,320).boxes.size,n);
+  assert.ok(c.honeycombSnapSlots(honey,items,320).some(p=>p.snapSlot?.y===n+1));
+}
+console.log('Unbounded main-button counts, outer dimensions, import and honeycomb placement passed');

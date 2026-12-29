@@ -1,5 +1,7 @@
 /* FlexButton core: geometry. */
 const grid = (v = {}) => ({cols:int(v.cols,10,1,20), rows:int(v.rows,10,1,20)});
+// Outer dimensions have no product cap; inner grids retain their 20-cell limit.
+const outerGrid = (v = {}) => ({cols:int(v.cols,10,1,Number.MAX_SAFE_INTEGER), rows:int(v.rows,10,1,Number.MAX_SAFE_INTEGER)});
 function rect(v={}, g=grid()) {
   const w=int(v.w,1,1,g.cols), h=int(v.h,1,1,g.rows);
   return {x:int(v.x,1,1,g.cols-w+1),y:int(v.y,1,1,g.rows-h+1),w,h};
@@ -55,8 +57,8 @@ function cellOutside(shape,p,g){
 }
 function outerLayout(items,configured,cols,hideMode='preserve',hidden=new Set()){
   const g={cols:clamp(cols,1,configured.cols),rows:configured.rows},map=new Map(),used=new Set();
-  const reserve=(id,p)=>{map.set(id,p);cells(p).forEach(k=>used.add(k));};
-  const seek=(w,h)=>{for(let y=1;y<=g.rows+items.length*20;y++)for(let x=1;x<=g.cols-w+1;x++){const p={x,y,w,h};if(cells(p).every(k=>!used.has(k)))return p;}return null;};
+  const reserve=(id,p)=>{map.set(id,p);bottom=Math.max(bottom,p.y+p.h-1);cells(p).forEach(k=>used.add(k));};
+  let bottom=0;const seek=(w,h)=>{for(let y=1;y<=bottom+1;y++)for(let x=1;x<=g.cols-w+1;x++){const p={x,y,w,h};if(cells(p).every(k=>!used.has(k)))return p;}return null;};
   const list=items.filter(b=>hideMode!=='reflow'||!hidden.has(b.id));
   const pending=[];
   for(const b of list){
@@ -91,12 +93,12 @@ function compactColumnCount(c,width,gap){
   if(!honey){if(preset==='vertical')return 1;if(preset==='horizontal')return Math.max(1,c.buttons.length);if(preset==='two_columns')return 2;if(preset==='three_columns')return 3;}
   if(honey){
     const value=c.compact_honeycomb_columns??c.honeycomb_columns??3;
-    if(value!=='auto')return int(value,3,1,20);
+    if(value!=='auto')return int(value,3,1,Number.MAX_SAFE_INTEGER);
     const wanted=sizePixels(c.button_size?.width,width,140);
-    return Math.max(1,Math.min(20,Math.floor((width-wanted)/Math.max(1,.75*wanted+Math.sqrt(3)/2*gap))+1));
+    return Math.max(1,Math.floor((width-wanted)/Math.max(1,.75*wanted+Math.sqrt(3)/2*gap))+1);
   }
   const value=preset==='mosaic'||preset==='free'?'auto':c.compact_columns??'auto';
-  return value==='auto'?0:int(value,0,1,20);
+  return value==='auto'?0:int(value,0,1,Number.MAX_SAFE_INTEGER);
 }
 function compactDimensions(c,b,width,gap){
   const preset=c.layout_preset||'rectangular',honey=c.outer_layout==='honeycomb';
@@ -201,7 +203,7 @@ function manualGeometry(c,items,width,geo){
   const key=manualPositionKey(c);if(!key)return geo;
   for(const b of items){
     const p=b[key],box=geo.boxes.get(b.id);if(!box||!p||numeric(p.x)===null||numeric(p.y)===null)continue;
-    box.left=clamp(p.x*width,0,Math.max(0,width-box.width));box.top=clamp(p.y*width,0,Math.max(2000,width*20));
+    box.left=clamp(p.x*width,0,Math.max(0,width-box.width));box.top=Math.max(0,p.y*width);
   }
   geo.height=Math.max(0,...[...geo.boxes.values()].map(b=>b.top+b.height));return geo;
 }
@@ -265,12 +267,12 @@ function honeycombSnapSlots(c,items,width){
   if(c.layout_preset==='honeycomb_big_center'||!cols)return [];
   const key=manualPositionKey(c),clean=items.filter(b=>!b.half_slot).map(b=>{const copy={...b};delete copy[key];return copy;});
   const base=compactGeometry({...c,buttons:clean},clean,width),out=[...base.boxes.values()].map(p=>({...p}));
-  if(out.length&&out.every(p=>p.snapSlot)){const first=out[0],w=first.width,h=first.height,dx=.75*w+Math.sqrt(3)/2*base.gap,dy=h+base.gap;const maxRow=Math.max(...out.map(p=>p.snapSlot.y));const used=new Set(out.map(p=>p.snapSlot.x+':'+p.snapSlot.y));const shift=first.top-(first.snapSlot.y-1+(first.snapSlot.x-1)%2*.5)*dy;for(let y=1;y<=Math.min(20,maxRow+1);y++)for(let x=1;x<=cols;x++){if(used.has(x+':'+y))continue;out.push({left:(x-1)*dx,top:shift+(y-1+(x-1)%2*.5)*dy,width:w,height:h,snapSlot:{x,y}});}return out;}
+  if(out.length&&out.every(p=>p.snapSlot)){const first=out[0],w=first.width,h=first.height,dx=.75*w+Math.sqrt(3)/2*base.gap,dy=h+base.gap;const maxRow=Math.max(...out.map(p=>p.snapSlot.y));const used=new Set(out.map(p=>p.snapSlot.x+':'+p.snapSlot.y));const shift=first.top-(first.snapSlot.y-1+(first.snapSlot.x-1)%2*.5)*dy;for(let y=1;y<=maxRow+1;y++)for(let x=1;x<=cols;x++){if(used.has(x+':'+y))continue;out.push({left:(x-1)*dx,top:shift+(y-1+(x-1)%2*.5)*dy,width:w,height:h,snapSlot:{x,y}});}return out;}
   // For partially occupied rows derive the next positions from the actual
   // automatic row pitch. Use the first row as the standard stagger template.
   const row=out.slice(0,cols);if(!row.length)return out;
   const w=row[0].width,h=row[0].height,dx=.75*w+Math.sqrt(3)/2*base.gap,dy=h+base.gap;
-  const count=Math.min(21,Math.ceil(clean.length/cols)+1);
+  const count=Math.ceil(clean.length/cols)+1;
   for(let y=0;y<count;y++)for(let x=0;x<cols;x++){
     if(y*cols+x<clean.length)continue;
     const r=row[x]||{left:x*dx,top:row[0].top+x%2*dy/2,width:w,height:h};
@@ -330,7 +332,7 @@ function resetStandardButton(c,id,width=320){
 // A reset must never infer its standard size from individual YAML spans.
 function standardOuterSpan(c){
   if(c.default_button_size)return defaultButtonSize(c);
-  const g=grid(c.grid),preset=layoutPresetName(c);
+  const g=outerGrid(c.grid),preset=layoutPresetName(c);
   if(['mosaic','two_columns','three_columns','horizontal','vertical'].includes(preset))return {w:1,h:1};
   return {w:Math.max(1,Math.floor(g.cols/2)),h:Math.min(2,g.rows)};
 }
@@ -341,11 +343,11 @@ function resetStandardLayout(c){
   }else if(compactEnabled(c)){
     for(const b of c.buttons)resetOuterOverrides(b);
   }else{
-    const preset=layoutPresetName(c),result=outerPreset(c.buttons,preset==='free'?'rectangular':preset,grid(c.grid));
+    const preset=layoutPresetName(c),result=outerPreset(c.buttons,preset==='free'?'rectangular':preset,outerGrid(c.grid));
     if(!result)return false;
     Object.assign(c,result);
     for(const b of c.buttons){const p=b.position,mode=b.size_mode;resetOuterOverrides(b);b.position=p;b.size_mode=mode;}
-    if(preset!=='mosaic'){const normalized={...legacySize,w:Math.min(legacySize.w,grid(c.grid).cols)};for(const b of c.buttons){b.position={mode:'auto',...normalized};b.size_mode='inherit';}const fitted=sizeLayout(c,normalized);if(fitted)Object.assign(c,fitted);else{c.default_button_size=normalized;c.grid={...c.grid,rows:Math.max(c.grid.rows,normalized.h)};}}if(preset==='free')c.layout_preset='free';
+    if(preset!=='mosaic'){const normalized={...legacySize,w:Math.min(legacySize.w,outerGrid(c.grid).cols)};for(const b of c.buttons){b.position={mode:'auto',...normalized};b.size_mode='inherit';}const fitted=sizeLayout(c,normalized);if(fitted)Object.assign(c,fitted);else{c.default_button_size=normalized;c.grid={...c.grid,rows:Math.max(c.grid.rows,normalized.h)};}}if(preset==='free')c.layout_preset='free';
   }
   return true;
 }
