@@ -152,8 +152,8 @@ function queryDynamicEntities(h,q={}){
   rows.sort((a,b)=>(q.group_by==='area'?a.area.localeCompare(b.area):q.group_by==='domain'?a.id.split('.')[0].localeCompare(b.id.split('.')[0]):0)||cmp(a,b)||a.id.localeCompare(b.id));
   return rows;
 }
-function advancedConfig(c,h,width,height){
-  if(!(c.responsive_profiles?.length||c.dynamic_buttons?.length||c.buttons.some(b=>b.state_layouts?.length||b.dynamic_elements?.length)))return c;
+function advancedConfig(c,h,width,height,pageState){
+  if(!(c.responsive_profiles?.length||c.dynamic_buttons?.length||c.buttons.some(b=>b.state_layouts?.length||b.dynamic_elements?.length||b.pages?.length)))return c;
   const next=structuredClone(c),p=responsiveProfile(c,width,height);
   if(p){
     for(const k of ['layout_preset','outer_layout','compact_columns','compact_honeycomb_columns','gap','button_size','grid','inner_grid','free_canvas'])if(p[k]!==undefined)next[k]=structuredClone(p[k]);
@@ -162,6 +162,7 @@ function advancedConfig(c,h,width,height){
     next.buttons=next.buttons.filter(b=>p.buttons?.[b.id]?.hidden!==true);
   }
   if(h)for(const b of next.buttons){const variants=(b.state_layouts||[]).filter(v=>v.entity&&asList(v.state).includes(h.states?.[v.entity]?.state)).sort((a,b)=>(Number(b.priority)||0)-(Number(a.priority)||0));const v=variants[0];if(v){const {id,entity,state,priority,...rest}=v;Object.assign(b,rest,{id:b.id});}}
+  for(const b of next.buttons){if(!b.pages?.length)continue;const i=Math.min(b.pages.length-1,Math.max(0,pageState?.get(b.id)?.index||0)),page=b.pages[i];for(const k of ['name','icon','elements','grid','main','background','design','tap_action','double_tap_action','hold_action'])if(page[k]!==undefined)b[k]=structuredClone(page[k]);b._pageIndex=i;}
   if(h)for(const q of next.dynamic_buttons||[]){for(const x of queryDynamicEntities(h,q)){const id='dynamic:'+q.id+':'+x.id;if(next.buttons.some(b=>b.id===id))continue;next.buttons.push({...structuredClone(q.template||{}),id,entity:x.id,name:x.name,icon:x.s.attributes?.icon||'mdi:circle',elements:q.template?.elements||[{id:'value',type:'sensor',entity:x.id,source:'manual',position:{x:1,y:8,w:10,h:3}}]});}}
   if(h)for(const b of next.buttons)for(const q of b.dynamic_elements||[]){b.elements=b.elements||[];for(const x of queryDynamicEntities(h,q)){if(b.elements.length>=50)break;const id='dynamic:'+q.id+':'+x.id;if(b.elements.some(e=>e.id===id))continue;b.elements.push({...structuredClone(q.template||{}),id,entity:x.id,source:'manual',type:q.template?.type||'sensor',position:{mode:'auto',w:5,h:2}});}}
   return next;
