@@ -534,8 +534,16 @@
   "paste": "Paste",
   "show_min_max": "Minimum and maximum",
   "thresholds": "Thresholds",
-  "alarm_marquee": "Alarm marquee",
-  "alarm_marquee_speed": "Scroll speed (px/s)",
   "performance": "Performance",
-  "low_performance_mode": "Low performance mode"
+  "low_performance_mode": "Low performance mode",
+  "frame": "Alarm frame",
+  "frame_icon": "Frame + icon",
+  "frame_text": "Frame + text",
+  "frame_text_icon": "Frame + text + icon",
+  "frame_color": "Frame color",
+  "frame_width": "Frame width (px)",
+  "frame_duration": "Lap duration (s)",
+  "frame_length": "Segment length (%)",
+  "frame_glow": "Glow",
+  "frame_animated": "Animated frame"
 }

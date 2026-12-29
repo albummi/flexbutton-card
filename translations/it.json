@@ -534,8 +534,16 @@
   "paste": "Incolla",
   "show_min_max": "Minimo e massimo",
   "thresholds": "Soglie",
-  "alarm_marquee": "Testo allarme scorrevole",
-  "alarm_marquee_speed": "Velocità scorrimento (px/s)",
   "performance": "Prestazioni",
-  "low_performance_mode": "Modalità risparmio risorse"
+  "low_performance_mode": "Modalità risparmio risorse",
+  "frame": "Cornice di allarme",
+  "frame_icon": "Cornice + icona",
+  "frame_text": "Cornice + testo",
+  "frame_text_icon": "Cornice + testo + icona",
+  "frame_color": "Colore cornice",
+  "frame_width": "Spessore cornice (px)",
+  "frame_duration": "Durata giro (s)",
+  "frame_length": "Lunghezza segmento (%)",
+  "frame_glow": "Bagliore",
+  "frame_animated": "Cornice animata"
 }

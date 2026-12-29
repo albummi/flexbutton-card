@@ -534,8 +534,16 @@
   "paste": "Einfügen",
   "show_min_max": "Minimum und Maximum",
   "thresholds": "Grenzwerte",
-  "alarm_marquee": "Alarm-Laufschrift",
-  "alarm_marquee_speed": "Laufgeschwindigkeit (px/s)",
   "performance": "Performance",
-  "low_performance_mode": "Ressourcensparmodus"
+  "low_performance_mode": "Ressourcensparmodus",
+  "frame": "Alarmrahmen",
+  "frame_icon": "Rahmen + Icon",
+  "frame_text": "Rahmen + Text",
+  "frame_text_icon": "Rahmen + Text + Icon",
+  "frame_color": "Rahmenfarbe",
+  "frame_width": "Rahmenstärke (px)",
+  "frame_duration": "Umlaufdauer (s)",
+  "frame_length": "Segmentlänge (%)",
+  "frame_glow": "Leuchteffekt",
+  "frame_animated": "Animierter Rahmen"
 }
