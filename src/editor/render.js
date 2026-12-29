@@ -27,9 +27,8 @@ installMethods(FlexButtonEditor, {
 
 installMethods(FlexButtonEditor,{
  renderAdvancedPanels(root,b,inner){
-  const editJSON=(panel,key,owner)=>{const label=node('label');label.textContent=this.t(key);const input=node('textarea');input.rows=5;input.value=JSON.stringify(owner[key]||[],null,2);label.append(input);panel.append(label);this.action(panel,'apply',()=>{try{const v=JSON.parse(input.value);if(!Array.isArray(v))throw Error();this.change(()=>{owner[key]=v;});}catch(_){input.setCustomValidity(this.t('invalid_import'));input.reportValidity();}});input.addEventListener('input',()=>input.setCustomValidity(''));};
-  if(!inner){const p=this.section(root,'responsive_profiles');editJSON(p,'responsive_profiles',this.config);const q=this.section(root,'dynamic_buttons');editJSON(q,'dynamic_buttons',this.config);}
-  else if(b){const p=this.section(root,'state_layouts');editJSON(p,'state_layouts',b);const q=this.section(root,'dynamic_elements');editJSON(q,'dynamic_elements',b);}
+  if(!inner){this.profileFields(this.section(root,'responsive_profiles'));this.queryFields(this.section(root,'dynamic_buttons'),this.config,'dynamic_buttons');}
+  else if(b){this.variantFields(this.section(root,'state_layouts'),b);this.queryFields(this.section(root,'dynamic_elements'),b,'dynamic_elements');}
   const batch=this.section(root,'batch_tools');this.batchTools(batch,b,inner);
   const panel=this.section(root,'diagnostics');const cfg=this.config,card=this.layoutPreview||this.preview;const show=()=>{const values=node('div');const data={build:customElements.get('flexbutton-card')?.flexbuttonBuild||'—',buttons:cfg.buttons.length,elements:cfg.buttons.reduce((n,x)=>n+(x.elements||[]).length,0),entities:card?.watch?.length??0,render_time:card?._lastRenderMs==null?'—':card._lastRenderMs.toFixed(2)+' ms',collisions:(card?.views||[]).reduce((sum,v)=>sum+(layout(v.b.elements||[],v.ig).collisions?.length||0),0),unavailable:(card?.watch||[]).filter(id=>!validState(this._hass?.states?.[id])).join(', ')||'—'};for(const [k,v] of Object.entries(data)){const row=node('div');row.textContent=this.t(k)+': '+v;values.append(row);}panel.querySelector('.fb-diagnostic-values')?.remove();values.className='fb-diagnostic-values';panel.append(values);};this.action(panel,'refresh',show);if(panel.open)show();panel.addEventListener('toggle',()=>{if(panel.open)show();});
  }
@@ -48,5 +47,34 @@ installMethods(FlexButtonEditor,{
   this.action(panel,'copy_style',()=>mutate(a=>{const first=a[0];for(const x of a.slice(1))for(const k of ['design','color','background','radius','font_size','bold','shape','scaling'])if(first[k]!==undefined)x[k]=structuredClone(first[k]);}));
   this.action(panel,'duplicate',()=>mutate(a=>{for(const x of a){if(!inner)items.push(duplicateButton(x,items,this.config.templates));else if(items.length<50)items.push({...structuredClone(x),id:stableId(items,'element'),position:{...x.position,mode:'auto'}});}}));
   this.action(panel,'delete',()=>{if(!selected.size||!window.confirm(this.t('delete')))return;mutate(a=>{const ids=new Set(a.map(x=>x.id));if(inner)b.elements=items.filter(x=>!ids.has(x.id));else if(items.length>ids.size)this.config.buttons=items.filter(x=>!ids.has(x.id));});});
+ }
+});
+
+installMethods(FlexButtonEditor,{
+ recordFields(panel,owner,key,starter,draw){
+  this.action(panel,'add',()=>this.change(()=>{const list=owner[key]||[],entry=structuredClone(starter);if(entry.id)entry.id=stableId(list,key==='elements'?'element':'query');owner[key]=[...list,entry];}));
+  for(const [i,record] of (owner[key]||[]).entries()){const row=node('details');row.open=true;const summary=node('summary');summary.textContent=(record.name||record.id||this.t(key))+' '+(i+1);row.append(summary);panel.append(row);draw(row,record);this.action(row,'delete',()=>this.change(()=>{owner[key].splice(i,1);}));}
+ },
+ profileFields(panel){
+  this.recordFields(panel,this.config,'responsive_profiles',{name:'',min_width:0,max_width:600,orientation:'any',priority:0},(row,p)=>{
+   const field=(k,def,opts)=>this.field(row,k,p[k]??def,v=>this.change(()=>{p[k]=v;}),opts);
+   field('name','');for(const k of ['min_width','max_width','priority','compact_columns','gap'])field(k,k==='max_width'?600:0,{type:'number',min:0});field('orientation','any',{options:['any','portrait','landscape']});field('layout_preset','rectangular',{options:EDITOR_PRESETS});
+   const preview=node('div');preview.style.cssText='max-width:100%;overflow:auto';row.append(preview);this.action(row,'device_preview',()=>{preview.replaceChildren();const card=document.createElement('flexbutton-card'),w=Math.max(240,Math.min(1200,Number(p.max_width)||600)),cfg=advancedConfig({...this.config,responsive_profiles:[p]},this._hass,w,p.orientation==='landscape'?w*.6:w*1.5);delete cfg.responsive_profiles;card.style.display='block';card.style.width=w+'px';card.setConfig({...cfg,editor_preview:true});if(this._hass)card.hass=this._hass;preview.append(card);});
+   for(const b of this.config.buttons){const sub=node('details'),title=node('summary');title.textContent=b.name||b.id;sub.append(title);row.append(sub);const get=()=>p.buttons?.[b.id]||{},set=(k,v)=>this.change(()=>{p.buttons=p.buttons||{};p.buttons[b.id]={...get(),[k]:v};});this.field(sub,'hidden',!!get().hidden,v=>set('hidden',v),{type:'checkbox'});for(const k of ['x','y','w','h'])this.field(sub,k,get().position?.[k]??b.position?.[k]??1,v=>set('position',{...b.position,...get().position,[k]:v,mode:'fixed'}),{type:'number',min:1});for(const element of b.elements||[]){const es=node('details'),et=node('summary');et.textContent=element.name||element.id;es.append(et);sub.append(es);const override=()=>get().elements?.[element.id]||{},apply=(k,v)=>set('elements',{...get().elements,[element.id]:{...override(),[k]:v}});this.field(es,'hidden',!!override().hidden,v=>apply('hidden',v),{type:'checkbox'});this.field(es,'font_size',override().font_size??element.font_size??12,v=>apply('font_size',v),{type:'number',min:8,max:90});}}
+  });
+ },
+ queryFields(panel,owner,key){
+  this.recordFields(panel,owner,key,{id:'query',domain:['light'],sort:'alpha'},(row,q)=>{
+   const set=(k,v)=>this.change(()=>{q[k]=v;});for(const k of ['id','domain','area','label','state'])this.field(row,k,Array.isArray(q[k])?q[k].join(', '):q[k]||'',v=>set(k,k==='id'?v:v.split(',').map(s=>s.trim()).filter(Boolean)));this.field(row,'sort',q.sort||'alpha',v=>set('sort',v),{options:['alpha','active','state','value']});this.field(row,'group_by',q.group_by||'none',v=>set('group_by',v),{options:['none','area','domain']});this.field(row,'exclude_unavailable',!!q.exclude_unavailable,v=>set('exclude_unavailable',v),{type:'checkbox'});this.field(row,'type',q.template?.type||'sensor',v=>set('template',{...q.template,type:v}),{options:TYPES});const count=node('small');count.textContent=this.t('entities')+': '+queryDynamicEntities(this._hass,q).length;row.append(count);
+  });
+ },
+ variantFields(panel,b){
+  this.recordFields(panel,b,'state_layouts',{entity:b.entity||'',state:'on',priority:0},(row,v)=>{
+   const set=(k,x)=>this.change(()=>{v[k]=x;});this.field(row,'entity',v.entity||'',x=>set('entity',x));this.field(row,'state',Array.isArray(v.state)?v.state.join(', '):v.state||'',x=>set('state',x.split(',').map(s=>s.trim()).filter(Boolean)));this.field(row,'priority',v.priority||0,x=>set('priority',x),{type:'number'});for(const k of ['name','icon'])this.field(row,k,v[k]??b[k]??'',x=>set(k,x));this.action(row,'copy_elements',()=>set('elements',structuredClone(b.elements||[])));this.variantElementFields(row,v,b);this.actionFields(row,v);
+  });
+ },
+ variantElementFields(row,owner,b){
+  if(!owner.elements){this.action(row,'add',()=>this.change(()=>{owner.elements=[];}));return;}
+  this.recordFields(row,owner,'elements',{id:'element',type:'text',position:{mode:'auto',w:5,h:2}},(sub,element)=>{const set=(k,v)=>this.change(()=>{element[k]=v;});this.field(sub,'type',element.type||'text',v=>set('type',v),{options:TYPES});for(const k of ['name','entity','text','icon','color','background'])this.field(sub,k,element[k]||'',v=>set(k,v));for(const k of ['x','y','w','h'])this.field(sub,k,element.position?.[k]||1,v=>set('position',{...element.position,[k]:v,mode:'fixed'}),{type:'number',min:1});this.actionFields(sub,element);});
  }
 });
