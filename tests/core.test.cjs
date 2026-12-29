@@ -578,3 +578,9 @@ for(const n of [20,50,100,200]){
   assert.ok(c.honeycombSnapSlots(honey,items,320).some(p=>p.snapSlot?.y===n+1));
 }
 console.log('Unbounded main-button counts, outer dimensions, import and honeycomb placement passed');
+
+const alarmValues={language:'en',states:{'sensor.a':{state:'62.345',attributes:{unit_of_measurement:'%',volume_level:.42}},'sensor.off':{state:'unavailable',attributes:{}}}};
+assert.equal(c.alarmText(alarmValues,{entity:'sensor.a',text_mode:'value',value:55,decimals:1}),'62.3 %');
+assert.equal(c.alarmText(alarmValues,{entity:'sensor.a',text_mode:'value',attribute:'volume_level',decimals:0}),'42 %');
+assert.equal(c.alarmText(alarmValues,{entity:'sensor.off',text_mode:'value'}),'—');
+assert.equal(c.alarmText(alarmValues,{entity:'sensor.a',text:'Value: {value} / {limit}',value:55}),'Value: 62.345 / 55');

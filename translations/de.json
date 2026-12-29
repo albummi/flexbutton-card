@@ -419,5 +419,16 @@
   "honeycomb_cell_kind": "Wabenart – voll oder halbe Randwabe",
   "full": "Volle Wabe",
   "use_standard_layout": "Standard verwenden",
-  "inherit_shape_only": "Nur Standardform übernehmen"
+  "inherit_shape_only": "Nur Standardform übernehmen",
+  "alarm_text_mode": "Alarminhalt",
+  "alarm_value_hint": "Zeigt den aktuellen Zustand bzw. das gewählte Attribut an. Leere Einheit = automatisch, leere Nachkommastellen = automatisch.",
+  "alarm_text_hint": "Platzhalter: {value} aktueller Wert, {name} Entitätsname, {limit} Grenzwert.",
+  "overall_layout": "Gesamtes Layout",
+  "selected_button_settings": "Ausgewählter Button",
+  "advanced_layout": "Erweiterte Layout-Einstellungen",
+  "magnet_settings": "Magnetraster",
+  "touch_drag": "Touch-Verschieben aktivieren",
+  "inner_preview_mode": "Vorschau",
+  "single": "Einzelner Button",
+  "entire_card": "Gesamte Karte"
 }

@@ -445,6 +445,21 @@ def main():
             assert ed.locator(".fb-preview .item").first.is_visible()
             assert not ed.locator(".fb-alarm-box").count()
             assert len(page.evaluate("window.calls"))==0
+            # Configure value-only alarm and font size through the actual editor.
+            ed.locator('details[data-section="alarms"] > summary').click()
+            alarm_settings=ed.locator('details[data-section="alarms"] > details').first
+            alarm_settings.locator(":scope > summary").click()
+            alarm_settings.get_by_label("Alarminhalt",exact=True).select_option("value")
+            # The editor preserves the alarm configuration and the threshold.
+            assert page.evaluate("window.editor.config.buttons[0].alarms[0].text_mode")=="value"
+            alarm_settings.get_by_label("Schriftgröße",exact=True).fill("24")
+            alarm_settings.get_by_label("Schriftgröße",exact=True).press("Tab")
+            assert page.evaluate("window.editor.config.buttons[0].alarms[0].font_size")==24
+            assert page.evaluate("window.editor.config.buttons[0].alarms[0].value")==999
+            ed.get_by_label("Alarme anzeigen",exact=True).check()
+            assert ed.locator(".fb-preview .fb-alarm-text").evaluate("(n)=>getComputedStyle(n).fontSize")=="24px"
+            assert ed.locator(".fb-preview .fb-alarm-text").inner_text()!="Preview alarm"
+            assert len(page.evaluate("window.calls"))==0
             # Convert an existing full button to a lower half cell and back.
             page.evaluate("""() => {const e=window.editor;e.scope='outer';e.selectedButton='b4';e.setConfig({layout_preset:'honeycomb',outer_layout:'honeycomb',compact_honeycomb_columns:4,half_honeycomb_enabled:true,button_size:{width:'80px'},gap:2,grid:{cols:4,rows:4},buttons:Array.from({length:5},(_,i)=>({id:'b'+i,name:'B'+i,elements:[{id:'label',type:'text',text:'Keep'}]}))});e._opened.add('layout');e.render();window.calls=[];}""")
             kind=ed.get_by_label("Wabenart – voll oder halbe Randwabe",exact=True)

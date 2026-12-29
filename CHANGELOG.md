@@ -2,6 +2,8 @@
 
 ## 0.0.4-dev
 
+- Add alarm content mode for current entity/attribute values, optional unit and decimal formatting, and configurable text font size.
+
 - Remove the fixed main-button and outer grid dimension limits; retain per-button inner grid, element and alarm limits and add single-card 20/50/100/200-button regression tests.
 
 - Preserve editor scroll position and nested open sections across field changes, including preview resizing inside a scrollable Home Assistant dialog.

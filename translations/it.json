@@ -419,5 +419,16 @@
   "honeycomb_cell_kind": "Tipo di cella – intera o metà",
   "full": "Cella intera",
   "use_standard_layout": "Usa layout predefinito",
-  "inherit_shape_only": "Eredita solo la forma"
+  "inherit_shape_only": "Eredita solo la forma",
+  "alarm_text_mode": "Contenuto allarme",
+  "alarm_value_hint": "Mostra lo stato attuale o l'attributo selezionato. Unità e decimali vuoti: formato automatico.",
+  "alarm_text_hint": "Segnaposto: {value} valore attuale, {name} nome, {limit} soglia.",
+  "overall_layout": "Layout generale",
+  "selected_button_settings": "Pulsante selezionato",
+  "advanced_layout": "Impostazioni avanzate",
+  "magnet_settings": "Aggancio magnetico",
+  "touch_drag": "Attiva trascinamento touch",
+  "inner_preview_mode": "Anteprima",
+  "single": "Singolo pulsante",
+  "entire_card": "Scheda completa"
 }
