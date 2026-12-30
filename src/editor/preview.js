@@ -15,7 +15,7 @@ const preview=this.section(root,'preview');this.field(preview,'inner_preview_mod
         if(entry&&(!inheritedElements||entry._main||entry._alarm)){
           const p=entry._main||entry._alarm?rect(entry.position,ig):layout(els,ig).positions.get(entry.id)||rect(entry.position,ig);
           {const fields=node('div','fb-quick-fields');controls.append(fields);
-          for(const k of ['x','y','w','h'])this.field(fields,k,p[k],v=>this.change(()=>{const next=rect({...p,[k]:v},ig);if(entry._main||entry._alarm)entry.apply(next);else entry.position=next;}),{type:'number',min:1,max:k==='x'||k==='w'?ig.cols:ig.rows});
+          for(const k of ['x','y','w','h'])this.field(fields,k,p[k],v=>this.change(()=>{const current=entry._main||entry._alarm?rect(entry.position,ig):layout(els,ig).positions.get(entry.id)||rect(entry.position,ig);const next=rect({...current,[k]:v},ig);if(entry._main||entry._alarm)entry.apply(next);else entry.position=next;}),{type:'number',min:1,max:k==='x'||k==='w'?ig.cols:ig.rows});
           if(!entry._main&&!entry._alarm){const options=node('details','fb-position-options');const summary=node('summary');summary.textContent=this.t('position_options');options.append(summary);controls.append(options);this.field(options,'position_mode',entry.position?.mode||'fixed',v=>this.change(()=>{entry.position={...p,...(v==='auto'?{mode:'auto'}:{})};}),{options:['fixed','auto']});if(entry.position?.mode==='auto'){const note=node('small');note.textContent=this.t('auto_position_hint');controls.append(note);}}}
         }
       }
