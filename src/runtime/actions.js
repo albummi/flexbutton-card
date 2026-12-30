@@ -9,6 +9,7 @@ installMethods(FlexButtonCard, {
     case 'url':if(typeof a.url_path==='string'&&/^https?:\/\//i.test(a.url_path))window.open(a.url_path,'_blank','noopener,noreferrer');break;
     case 'perform-action':case 'call-service':{const s=String(a.perform_action||a.service||'').split('.');if(s.length===2&&s.every(x=>/^[a-z0-9_]+$/.test(x))){const data={...(a.service_data||a.data||{})};if(id&&!data.entity_id&&!a.target)data.entity_id=id;h.callService(s[0],s[1],data,a.target);}break;}
     case 'fire-dom-event':this.dispatchEvent(new CustomEvent('ll-custom',{detail:a,bubbles:true,composed:true}));break;
+    case 'card':this.openCardPopup(a);break;
     case 'dialog':case '__dlg':this.openDialog(b,e);break;}
   },
   bind(n,b,e){const a={};for(const kind of ['tap','double_tap','hold']){const result=resolveAction(b,e,kind);if(result&&result.action.action!=='none')a[kind]=()=>{if(n.isConnected){this.haptic(kind);this.run(result.action,b,result.element);}};}
@@ -52,4 +53,26 @@ installMethods(FlexButtonCard, {
     grip.addEventListener('pointerup',ev=>end(ev,true));for(const name of ['pointercancel','lostpointercapture'])grip.addEventListener(name,ev=>end(ev,false));
     grip.addEventListener('click',ev=>{if(ev.detail===0&&d.open){d.close();this.confirmAction(message,run);}});
   }
+});
+
+/* Card popup: lazy creation, live hass and deterministic teardown. */
+let activeFlexCardPopup=null;
+installMethods(FlexButtonCard,{
+ async openCardPopup(a){
+  if(activeFlexCardPopup||!this.isConnected||this.config?.editor_preview||typeof a.card?.type!=='string')return;
+  const opt=a.popup||{},dialog=node('dialog'),content=node('div'),header=node('div'),title=node('strong'),previous=document.activeElement;
+  const widths={small:360,medium:560,large:900,fullscreen:1600};
+  dialog.setAttribute('aria-label',opt.title||a.card.title||'Card popup');
+  Object.assign(dialog.style,{padding:'12px',border:'0',borderRadius:'16px',background:'var(--card-background-color,#fff)',color:'var(--primary-text-color,#222)',width:opt.size==='fullscreen'?'calc(100vw - 24px)':'min(calc(100vw - 32px), '+(widths[opt.size]||560)+'px)',maxHeight:'calc(100dvh - 32px)',boxSizing:'border-box',overflow:'auto'});
+  dialog.className='fb-card-popup';const style=node('style');style.textContent='.fb-card-popup::backdrop{background:rgba(0,0,0,.55)}';dialog.append(style);
+  Object.assign(header.style,{display:'flex',justifyContent:'space-between',alignItems:'center'});title.textContent=opt.show_title?(opt.title||a.card.title||'Card popup'):'';header.append(title);
+  if(opt.show_close_button!==false){const close=node('button');close.type='button';close.textContent='×';close.setAttribute('aria-label',this.t('cancel'));Object.assign(close.style,{minWidth:'44px',minHeight:'44px',fontSize:'24px',border:'0',background:'transparent',color:'inherit'});close.addEventListener('click',()=>dialog.close());header.append(close);}
+  if(opt.show_title||opt.show_close_button!==false)dialog.append(header);dialog.append(content);content.textContent='…';
+  this._cardPopup=dialog;activeFlexCardPopup=this;
+  dialog.addEventListener('close',()=>{if(this._cardPopup===dialog){this._popupCard=null;this._cardPopup=null;}if(activeFlexCardPopup===this)activeFlexCardPopup=null;dialog.remove();previous?.focus?.();},{once:true});
+  dialog.addEventListener('cancel',e=>{if(opt.close_on_escape===false)e.preventDefault();});
+  dialog.addEventListener('click',e=>{if(opt.close_on_outside===false||e.target!==dialog)return;const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();});
+  try{document.body.append(dialog);dialog.showModal();const helpers=await window.loadCardHelpers();if(this._cardPopup!==dialog||!dialog.open)return;const card=helpers.createCardElement(structuredClone(a.card));card.hass=this._hass;this._popupCard=card;content.replaceChildren(card);}catch(err){if(!dialog.open){this.closeCardPopup();return;}content.textContent='Card: '+String(err?.message||err);}
+ },
+ closeCardPopup(){const d=this._cardPopup;if(d?.open)d.close();else if(d){d.remove();this._cardPopup=null;this._popupCard=null;if(activeFlexCardPopup===this)activeFlexCardPopup=null;}}
 });
