@@ -545,5 +545,10 @@
   "frame_duration": "Lap duration (s)",
   "frame_length": "Segment length (%)",
   "frame_glow": "Glow",
-  "frame_animated": "Animated frame"
+  "frame_animated": "Animated frame",
+  "dynamic_query_hint": "Choose filters. Empty filters match any value. Matching entities automatically create buttons or elements.",
+  "dynamic_filters": "Select entities",
+  "dynamic_appearance": "Appearance and order",
+  "dynamic_results": "Matching entities",
+  "dynamic_edit_hint": "Double tap: edit dynamic rule"
 }

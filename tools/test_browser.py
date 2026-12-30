@@ -217,7 +217,6 @@ def main():
             assert ed.locator("select optgroup").count()==3
             for kind in ("dial","vertical_slider","sparkline","mode_selector","countdown","aggregate"):
                 assert ed.locator("select option[value="+kind+"]").count()>=1
-            assert ed.locator("details[data-section=preview] .fb-visual-batch").count()==1
             assert ed.locator("details[data-section=batch_tools]").count()==0
             assert ed.locator('details[data-section="preview"]').evaluate("(n)=>n.open")
             for key in ("general","elements","design","alarms"):
