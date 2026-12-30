@@ -54,3 +54,6 @@ function submenuState(entry,h){
   if(state&&typeof h.formatEntityState==='function')try{value=h.formatEntityState(state);}catch(_){}
   return {active,label:entry.label||state?.attributes?.friendly_name||entry.entity||'',icon:entry.icon||state?.attributes?.icon||'mdi:gesture-tap',color:active?(entry.color||'var(--info-color,#2196f3)'):'var(--secondary-text-color)',value};
 }
+
+// Resolve the same implicit entity for the editor and actual action execution.
+function actionEntity(h,b={},e,a={}){const explicit=[...asList(a.entity),...asList(a.entity_id),...asList(a.target?.entity_id),...asList(a.data?.entity_id),...asList(a.service_data?.entity_id)].find(Boolean);if(explicit)return explicit;if(e){const own=[...asList(e.entities),...asList(e.entity)];const ids=h?entitiesFor(h,b,e):own;return ids[0]||'';}return asList(b.entity)[0]||asList(b.light_entity)[0]||asList(b.light_entities)[0]||(h?entitiesFor(h,b,{type:'light'})[0]:'')||'';}

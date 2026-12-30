@@ -3,7 +3,7 @@ installMethods(FlexButtonCard, {
   haptic(kind='tap'){const h=this.config?.haptic_feedback;if(!h?.enabled||this.config.editor_preview||h[kind]===false||!this.isConnected)return;try{const level=h.intensity==='strong'?'heavy':h.intensity==='medium'?'medium':'light';this.dispatchEvent(new CustomEvent('haptic',{detail:level,bubbles:true,composed:true}));if(typeof navigator.vibrate==='function')navigator.vibrate(level==='heavy'?35:level==='medium'?20:10);}catch(_){}},
   more(id){if(id)this.dispatchEvent(new CustomEvent('hass-more-info',{detail:{entityId:id},bubbles:true,composed:true}));},
   run(a,b,e){
-    if(!a||a.action==='none'||!this._hass||this.config?.editor_preview||!this.isConnected)return;const h=this._hass,id=a.entity||a.entity_id||(e?this.ids(b,e)[0]:b.entity||b.light_entity||asList(b.light_entities)[0]||this.ids(b,{type:'light'})[0]);
+    if(!a||a.action==='none'||!this._hass||this.config?.editor_preview||!this.isConnected)return;const h=this._hass,id=actionEntity(h,b,e,a);
     switch(a.action){case 'more-info':this.more(id);break;case 'toggle':if(switchable(h,id))h.callService('homeassistant','toggle',{entity_id:id});break;
     case 'navigate':if(typeof a.navigation_path==='string'&&/^(\/(?!\/)|#)/.test(a.navigation_path)){history.pushState(null,'',a.navigation_path);window.dispatchEvent(new CustomEvent('location-changed'));}break;
     case 'url':if(typeof a.url_path==='string'&&/^https?:\/\//i.test(a.url_path))window.open(a.url_path,'_blank','noopener,noreferrer');break;
