@@ -14,6 +14,7 @@ installMethods(FlexButtonEditor, {
           this.multiField(general,'entities',[...new Set([...asList(item.entity),...asList(item.entities)])],v=>this.change(()=>{item.entities=v;delete item.entity;}));
         }else if(ownArea&&!buttonLightOverride){field(general,'area');}else{const hint=node('small');hint.textContent=this.t(buttonLightOverride?'button_light_override_hint':'auto_room_hint');general.append(hint);}}
         if(type==='text'||type==='name'||type==='icon'){field(general,'text');const hint=node('small');hint.textContent=this.t('entity_text_hint');general.append(hint);}
+        if(['dial','vertical_slider','sparkline','countdown','aggregate'].includes(type)){for(const k of ['min','max','step'])field(general,k,k==='min'?0:k==='max'?100:1,{type:'number'});if(type==='sparkline'){field(general,'history_hours',24,{type:'number',min:1,max:168});field(general,'fill',false,{type:'checkbox'});field(general,'show_min_max',false,{type:'checkbox'});this.recordFields(general,item,'thresholds',{value:0,color:'#e9a23b'},(row,t)=>{this.field(row,'value',t.value,v=>this.change(()=>{t.value=v;}),{type:'number'});this.field(row,'color',t.color,v=>this.change(()=>{t.color=v;}));});}if(type==='aggregate')field(general,'aggregate','average',{options:['sum','average','min','max','count']});}
         if(image)field(general,'image_url','',{},'image');
         if(textual&&!graph&&type!=='name'&&type!=='text'){
           field(general,'display','both',{options:['both','both_plain','icon','text','text_plain']});

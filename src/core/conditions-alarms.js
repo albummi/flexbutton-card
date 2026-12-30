@@ -49,7 +49,7 @@ function alarmPosition(a,g){return rect(a.position||{x:1,y:1,w:g.cols,h:Math.min
 function alarmLayer(a){return int(a.z,101,-100,110);}
 function alarmPlan(alarms,targetKey,gridSize,previewAll=false){
   const surface=new Map(),messages=[],occupied=new Map();
-  for(const a of alarms){const target=targetKey(a),show=a.show||'card';if(show.includes('card')&&!surface.has(target))surface.set(target,a);
+  for(const a of alarms){const target=targetKey(a),show=a.show||'card';if((show.includes('card')||show.includes('frame')||a.effect==='frame')&&!surface.has(target))surface.set(target,a);
     if(!show.includes('icon')&&!show.includes('text'))continue;
     const pos=alarmPosition(a,gridSize);const features=[];
     for(const f of ['icon','text'])if(show.includes(f)&&(previewAll||cells(pos).every(k=>!occupied.get(k)?.has(f))))features.push(f);
@@ -91,4 +91,21 @@ function entityText(h,value,track=()=>{},now=Date.now()){
 function clockDependent(config){
   if(!config||typeof config!=='object')return false;
   return config.time_since===true||Object.values(config).some(v=>typeof v==='string'?/\{[a-z0-9_]+\.[a-z0-9_]+\|elapsed:[^{}]+\}/i.test(v):v&&typeof v==='object'&&clockDependent(v));
+}
+
+// Follow the rendered CSS contour. Inset polygon edges by the stroke radius so
+// the path is inside the clip rather than cutting off half the animated stroke.
+function alarmFramePath(w,h,inset,clip='none',radius='0px'){
+  const polygon=/^polygon\((.*)\)$/.exec(clip);
+  if(polygon){
+    const points=polygon[1].split(',').map(p=>p.trim().split(/\s+/)).map(([x,y])=>[parseFloat(x)*(x?.endsWith('%')?w/100:1),parseFloat(y)*(y?.endsWith('%')?h/100:1)]).filter(p=>p.every(Number.isFinite));
+    if(points.length>=3){
+      const area=points.reduce((s,p,i)=>{const q=points[(i+1)%points.length];return s+p[0]*q[1]-p[1]*q[0];},0),sign=area>=0?1:-1;
+      const edges=points.map((p,i)=>{const q=points[(i+1)%points.length],dx=q[0]-p[0],dy=q[1]-p[1],len=Math.hypot(dx,dy)||1;return {x:p[0]-dy/len*inset*sign,y:p[1]+dx/len*inset*sign,dx,dy};});
+      const result=edges.map((b,i)=>{const a=edges[(i+edges.length-1)%edges.length],cross=a.dx*b.dy-a.dy*b.dx;if(Math.abs(cross)<1e-8)return [b.x,b.y];const t=((b.x-a.x)*b.dy-(b.y-a.y)*b.dx)/cross;return [a.x+t*a.dx,a.y+t*a.dy];});
+      return 'M'+result.map(p=>p.map(x=>Math.round(x*100)/100).join(' ')).join('L')+'Z';
+    }
+  }
+  const x=Math.min(inset,w/2),y=Math.min(inset,h/2),right=w-x,bottom=h-y;const r=String(radius).split(/\s+/),parse=(v,size)=>parseFloat(v)*(v?.endsWith('%')?size/100:1)||0,rx=Math.max(0,Math.min((right-x)/2,parse(r[0],w)-x)),ry=Math.max(0,Math.min((bottom-y)/2,parse(r[1]||r[0],h)-y));
+  return 'M'+(x+rx)+' '+y+'H'+(right-rx)+'Q'+right+' '+y+' '+right+' '+(y+ry)+'V'+(bottom-ry)+'Q'+right+' '+bottom+' '+(right-rx)+' '+bottom+'H'+(x+rx)+'Q'+x+' '+bottom+' '+x+' '+(bottom-ry)+'V'+(y+ry)+'Q'+x+' '+y+' '+(x+rx)+' '+y+'Z';
 }

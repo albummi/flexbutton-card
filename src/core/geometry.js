@@ -7,7 +7,7 @@ function rect(v={}, g=grid()) {
   return {x:int(v.x,1,1,g.cols-w+1),y:int(v.y,1,1,g.rows-h+1),w,h};
 }
 function cells(p) { const result=[]; for(let y=p.y;y<p.y+p.h;y++) for(let x=p.x;x<p.x+p.w;x++) result.push(`${x}:${y}`); return result; }
-function layout(items, g) {
+function calculateInnerLayout(items, g) {
   const occupied=new Map(), positions=new Map(), unplaced=[];
   function reserve(item,p){positions.set(item.id,p);for(const key of cells(p)){const a=occupied.get(key)||[];a.push(item.id);occupied.set(key,a);}}
   for(const item of items) if(item.position?.mode!=='auto') reserve(item,rect(item.position,g));
@@ -58,7 +58,7 @@ function cellOutside(shape,p,g){
   // A cell touching the clipped contour is a warning, not a rejection.
   return [[0,0],[0,1],[1,0],[1,1]].some(([dx,dy])=>!shapeContains(shape,(p.x-1+dx)/g.cols,(p.y-1+dy)/g.rows));
 }
-function outerLayout(items,configured,cols,hideMode='preserve',hidden=new Set(),packCollisions=false){
+function calculateOuterLayout(items,configured,cols,hideMode='preserve',hidden=new Set(),packCollisions=false){
   const g={cols:clamp(cols,1,configured.cols),rows:configured.rows},map=new Map(),used=new Set();
   const reserve=(id,p)=>{map.set(id,p);bottom=Math.max(bottom,p.y+p.h-1);cells(p).forEach(k=>used.add(k));};
   let bottom=0;const seek=(w,h)=>{for(let y=1;y<=bottom+1;y++)for(let x=1;x<=g.cols-w+1;x++){const p={x,y,w,h};if(cells(p).every(k=>!used.has(k)))return p;}return null;};
@@ -511,7 +511,7 @@ function modernHalfSlots(c,geo,width){
   }
   return out;
 }
-function compactGeometry(c,items,width,hidden=new Set()){
+function calculateCompactGeometry(c,items,width,hidden=new Set()){
   const full=items.filter(b=>!b.half_slot),geo=compactFullGeometry({...c,buttons:full},full,width,hidden);
   const slots=modernHalfEnabled(c)?modernHalfSlots(c,geo,width):halfHoneycombSlots(c,geo,width),used=new Set();const shift=Math.max(0,...slots.map(p=>-p.top));if(shift){for(const p of geo.boxes.values())p.top+=shift;for(const p of slots)p.top+=shift;geo.height+=shift;}
   for(const b of items){if(!b.half_slot||used.has(b.half_slot)||(c.hide_mode==='reflow'&&hidden.has(b.id)))continue;const p=slots.find(q=>q.key===b.half_slot);if(p){used.add(p.key);geo.boxes.set(b.id,p);geo.height=Math.max(geo.height,p.top+p.height);}}
@@ -540,4 +540,23 @@ function setOctagonSlot(c,id,key,width){
   for(const item of c.buttons){const q=geo.boxes.get(item.id);if(q?.octagonSlot){item.octagon_slot=q.octagonSlot;delete item.modern_position;}}
   const occupied=c.buttons.find(x=>x.id!==id&&x.octagon_slot===key);if(occupied)occupied.octagon_slot=old.octagonSlot;
   b.octagon_slot=key;return true;
+}
+
+// Bounded caches shared by runtime and editor. Keys describe geometry only,
+// not names, actions or entity values. Clone on return: editor mutations must
+// never corrupt a cached layout or another card's geometry.
+const GEOMETRY_CACHE={inner:new Map(),outer:new Map(),compact:new Map()};
+const GEOMETRY_STATS={hits:0,misses:0};
+function geometryMemo(kind,key,calculate){
+ const cache=GEOMETRY_CACHE[kind];if(cache.has(key)){const hit=cache.get(key);cache.delete(key);cache.set(key,hit);GEOMETRY_STATS.hits++;return structuredClone(hit);}
+ const result=calculate();GEOMETRY_STATS.misses++;cache.set(key,structuredClone(result));while(cache.size>64)cache.delete(cache.keys().next().value);return result;
+}
+const GEOMETRY_BUTTON_KEYS=['id','position','shape','radius','scaling','size_mode','button_size','honeycomb_position','honeycomb_shape','honeycomb_size','honeycomb_snap_slot','honeycomb_free_position','center_free_position','free_position','modern_position','half_slot','octagon_slot','template_id'];
+function geometryItems(items){return items.map(b=>GEOMETRY_BUTTON_KEYS.map(k=>b[k]));}
+function layout(items,g){return geometryMemo('inner',JSON.stringify([g,items.map(b=>[b.id,b.position])]),()=>calculateInnerLayout(items,g));}
+function outerLayout(items,configured,cols,hideMode='preserve',hidden=new Set(),packCollisions=false){return geometryMemo('outer',JSON.stringify([configured,cols,hideMode,hideMode==='reflow'?[...hidden].sort():[],packCollisions,items.map(b=>[b.id,b.position])]),()=>calculateOuterLayout(items,configured,cols,hideMode,hidden,packCollisions));}
+function compactGeometry(c,items,width,hidden=new Set()){
+ const {buttons,templates,alarms,dynamic_buttons,responsive_profiles,...settings}=c;
+ const key=JSON.stringify([settings,geometryItems(items),width,c.hide_mode==='reflow'?[...hidden].sort():[]]);
+ return geometryMemo('compact',key,()=>calculateCompactGeometry(c,items,width,hidden));
 }

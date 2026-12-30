@@ -69,3 +69,19 @@ Run `python tools/build.py` to build the standalone resource from the modular so
 If FlexButton helps you, star this repository or [buy me a coffee](https://www.paypal.com/donate/?hosted_button_id=QBFETK4U74HK4). Contributions and reproducible bug reports are welcome.
 
 [MIT license](LICENSE)
+
+## Advanced configuration (development preview)
+
+The advanced editor provides visual configuration sections for `responsive_profiles`, `dynamic_buttons`, `dynamic_elements` and `state_layouts`. Profiles can override layout and per-button/per-element properties by viewport width and orientation. Dynamic queries filter domains, areas, labels and states, sort/group results, and generate stable entity-based IDs. State layouts replace properties for the first matching highest-priority variant. New element types: `dial`, `vertical_slider`, `sparkline`, `mode_selector`, `countdown`, `aggregate`. Batch tools and collapsible diagnostics are available. Visual profile fields, device preview, circular dial gestures, chart thresholds and context actions are included. Full browser and real Home Assistant acceptance remain pending.
+
+### Haptic feedback and page cycling (development preview)
+
+Enable `haptic_feedback: {enabled: true, intensity: medium, tap: true, double_tap: true, hold: true, control: true}` in card settings. Uses the browser vibration API where available; iOS/browser support is not guaranteed. Each main button can define `pages` (overrides for name, icon, elements, grid, design and actions) and `page_cycle: {enabled: true, interval: 5, indicator: true, navigation: true}`. Page controls pause rotation during interaction; automatic rotation is suspended for hidden documents and open dialogs. Page content can be configured through element fields, without JSON input. Browser acceptance and incremental rendering remain pending.
+
+The advanced editor supports horizontal/vertical distribution, right-click and touch hold context actions, device previews, per-element variant settings and a diagnostics section reporting render time and inner-grid collisions. Countdown values update once per second while connected and visible. Verify interactions on a real device before release.
+
+
+### Animated alarm frame
+Select Frame, Frame + icon, Frame + text or Frame + text + icon in alarm settings. The frame follows the actual button contour, including polygon clipping and rounded corners, and can target the entire card or a main button. Configure `frame_color`, `frame_width` (1–16 px), `frame_duration` (0.5–60 s per lap), `frame_length` (5–95%), `frame_glow` and `frame_animated`. Example: `show: frame_text_icon`, `effect: frame`, `frame_width: 3`, `frame_duration: 3`, `frame_length: 25`. Static mode, reduced motion and `low_performance_mode` show a steady outline. Ordinary alarm texts remain static; no marquee. The mock screenshot workflow generates `alarm-frame-{rectangular,honeycomb,diamond,octagon,chevron}.png`. SVG paths are lazy and measurements batched. The advanced benchmark measures partial page replacement, relevant/unrelated dynamic changes, 50 active frames, animation frame intervals and editor rendering at both viewport sizes. Existing screenshots in git may predate the generated artifacts; real HA and iOS acceptance remain pending.
+
+Geometry results are cached in bounded 64-entry caches for inner, outer and compact layouts, shared by runtime and editor; cached results are copied to isolate mutations. Selected-element presentation edits can preserve the editor form and update only the affected preview tile. Structural changes still use the full safe renderer. The advanced benchmark includes geometry reuse.
