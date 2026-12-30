@@ -1,6 +1,6 @@
 /* FlexButtonCard – actions. */
 installMethods(FlexButtonCard, {
-  haptic(kind='tap'){const h=this.config?.haptic_feedback;if(!h?.enabled||this.config.editor_preview||h[kind]===false||!this.isConnected)return;try{if(typeof navigator.vibrate==='function')navigator.vibrate(h.intensity==='strong'?35:h.intensity==='medium'?20:10);}catch(_){}},
+  haptic(kind='tap'){const h=this.config?.haptic_feedback;if(!h?.enabled||this.config.editor_preview||h[kind]===false||!this.isConnected)return;try{const level=h.intensity==='strong'?'heavy':h.intensity==='medium'?'medium':'light';this.dispatchEvent(new CustomEvent('haptic',{detail:level,bubbles:true,composed:true}));if(typeof navigator.vibrate==='function')navigator.vibrate(level==='heavy'?35:level==='medium'?20:10);}catch(_){}},
   more(id){if(id)this.dispatchEvent(new CustomEvent('hass-more-info',{detail:{entityId:id},bubbles:true,composed:true}));},
   run(a,b,e){
     if(!a||a.action==='none'||!this._hass||this.config?.editor_preview||!this.isConnected)return;const h=this._hass,id=a.entity||a.entity_id||(e?this.ids(b,e)[0]:b.entity||b.light_entity||asList(b.light_entities)[0]||this.ids(b,{type:'light'})[0]);

@@ -215,6 +215,10 @@ def main():
             assert not ed.locator("details[data-section=card_settings]").is_visible()
             assert ed.locator("details[data-section=elements]").is_visible()
             assert ed.locator("select optgroup").count()==3
+            for kind in ("dial","vertical_slider","sparkline","mode_selector","countdown","aggregate"):
+                assert ed.locator("select option[value="+kind+"]").count()>=1
+            assert ed.locator("details[data-section=preview] .fb-visual-batch").count()==1
+            assert ed.locator("details[data-section=batch_tools]").count()==0
             assert ed.locator('details[data-section="preview"]').evaluate("(n)=>n.open")
             for key in ("general","elements","design","alarms"):
                 assert not ed.locator('details[data-section="'+key+'"]').evaluate("(n)=>n.open"),key
