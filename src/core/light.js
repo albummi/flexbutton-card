@@ -53,3 +53,6 @@ const LIGHT_CONTROL_TYPES=['brightness','color','hue','saturation','color_temper
 function lightDialogTypes(e){return LIGHT_CONTROL_TYPES.filter(t=>e?.['show_'+t]!==false);}
 
 /* Allocate a new outer button without changing existing sizes or coordinates. */
+
+// Only the main icon retains configured opacity when all its lights are off.
+function mainIconAppearance(states,cfg={}){const appearance=lightAppearance(states,cfg);if(!states.some(s=>s?.state==='on'))appearance.opacity=clamp(Number.isFinite(cfg.opacity)?cfg.opacity:1,0,1);return appearance;}

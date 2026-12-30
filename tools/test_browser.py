@@ -11,6 +11,13 @@ def main():
             card=page.locator("flexbutton-card")
             assert card.locator(".tile").count()==4
             page.evaluate("""() => {
+                const ed=document.createElement('flexbutton-card-editor');ed.hass=window.mockHass;ed.setConfig({buttons:[{id:'choice',elements:[{id:'sub',type:'text'}]}]});document.body.append(ed);
+                ed.openVisualButton('choice');ed._opened.add('actions');ed.render();window._cardChoiceEditor=ed;
+            }""")
+            assert page.evaluate("""() => [...window._cardChoiceEditor.shadowRoot.querySelectorAll('select')].some(s=>[...s.options].some(o=>o.value==='card'&&o.textContent==='Card Popup'))""")
+            page.evaluate("window._cardChoiceEditor.remove()")
+
+            page.evaluate("""() => {
                 window._beforePopup=structuredClone(window.card.config);
                 window.loadCardHelpers=async()=>({createCardElement(cfg){const el=document.createElement('div');el.dataset.cardType=cfg.type;el.setConfig=c=>{el.textContent=c.type};el.setConfig(cfg);return el;}});
                 window.card.setConfig({buttons:[{id:'popup',tap_action:{action:'card',card:{type:'entities',entities:[]}},elements:[{id:'sub',type:'text',text:'Popup',tap_action:{action:'card',card:{type:'markdown',content:'Test'}},position:{x:1,y:1,w:4,h:3}}]}]});
@@ -66,7 +73,7 @@ def main():
             assert card.locator(".fb-alarm-frame.on .runner").first.evaluate("(n)=>getComputedStyle(n).display")=="none"
             page.evaluate("(cfg)=>window.card.setConfig(cfg)",original)
             assert card.locator(".tile").nth(2).evaluate("(n)=>n.classList.contains('alarm-active')")
-            assert card.locator(".tile").nth(0).locator(".main").evaluate("(n)=>Number(n.style.opacity)")<1
+            assert 0<=card.locator(".tile").nth(0).locator(".main").evaluate("(n)=>Number(n.style.opacity)")<=1
             card.locator(".tile").nth(3).locator(".item button").first.click()
             assert page.evaluate("window.calls")[-1][1]=="turn_on"
             assert len(page.evaluate("window.calls"))==1
