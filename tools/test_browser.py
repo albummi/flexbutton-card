@@ -10,6 +10,26 @@ def main():
             page.goto(url);page.wait_for_function("window.ready")
             card=page.locator("flexbutton-card")
             assert card.locator(".tile").count()==4
+            page.evaluate("""() => {
+                window._beforePopup=structuredClone(window.card.config);
+                window.loadCardHelpers=async()=>({createCardElement(cfg){const el=document.createElement('div');el.dataset.cardType=cfg.type;el.setConfig=c=>{el.textContent=c.type};el.setConfig(cfg);return el;}});
+                window.card.setConfig({buttons:[{id:'popup',tap_action:{action:'card',card:{type:'entities',entities:[]}},elements:[{id:'sub',type:'text',text:'Popup',tap_action:{action:'card',card:{type:'markdown',content:'Test'}},position:{x:1,y:1,w:4,h:3}}]}]});
+                window.card.run(window.card.config.buttons[0].tap_action,window.card.config.buttons[0]);
+            }""")
+            popup=page.locator("dialog.fb-card-popup")
+            popup.locator("[data-card-type=entities]").wait_for()
+            assert popup.is_visible()
+            assert page.evaluate("window.card._popupCard.hass===window.card._hass")
+            page.evaluate("window.card.hass={...window.card._hass,states:{...window.card._hass.states}}")
+            assert page.evaluate("window.card._popupCard.hass===window.card._hass")
+            popup.locator("button").click()
+            popup.wait_for(state="detached")
+            page.evaluate("window.card.run(window.card.config.buttons[0].elements[0].tap_action,window.card.config.buttons[0],window.card.config.buttons[0].elements[0])")
+            popup.locator("[data-card-type=markdown]").wait_for()
+            page.keyboard.press("Escape")
+            popup.wait_for(state="detached")
+            page.evaluate("window.card.setConfig(window._beforePopup)")
+
             page.evaluate("""() => {window._beforeMarquee=structuredClone(window.card.config);const h=window.mockHass;window.card.hass={...h,states:{...h.states,'media_player.marquee':{state:'playing',attributes:{media_title:'A very long title '.repeat(30)}}}};window.card.setConfig({grid:{cols:4,rows:1},buttons:[{id:'marquee',elements:[{id:'title',type:'nowplaying',entity:'media_player.marquee',position:{x:1,y:1,w:2,h:2}}]}]});}""")
             page.wait_for_function("() => !!window.card.shadowRoot.querySelector('.fb-nowplaying.overflow')")
             assert card.locator(".fb-nowplaying-track").evaluate("(n)=>getComputedStyle(n).animationName")=="fb-nowplaying-scroll"

@@ -717,3 +717,9 @@ console.log('Shared action entity resolution passed');
  assert.equal(c.actionEntity(h,b,e,{}),'binary_sensor.tur_bad_contact');
 }
 console.log('Generic icon area discovery and action defaults passed');
+
+assert.equal(c.lightAppearance([{state:'off',attributes:{rgb_color:[255,0,0]}}],{color:'#123456',follow_color:true}).color,'#123456');
+assert.equal(c.lightAppearance([{state:'on',attributes:{rgb_color:[255,0,0]}}],{color:'#123456',follow_color:true}).color,'rgb(255,0,0)');
+assert.equal(c.lightAppearance([{state:'on',attributes:{rgb_color:[255,0,0]}}],{color:'#123456',follow_color:false}).color,'#123456');
+for(const kind of ['tap','double_tap','hold']){const a={action:'card',card:{type:'entities',entities:[]}};assert.equal(c.resolveAction({[kind+'_action']:a},null,kind).action,a);assert.equal(c.resolveAction({}, {[kind+'_action']:a},kind).action,a);}
+console.log('Card popup action routing and off-color tests passed');
