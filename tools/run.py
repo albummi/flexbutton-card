@@ -38,6 +38,11 @@ def screenshots():
                 page=browser.new_page(viewport={"width":960,"height":800});page.goto(f"{url}?theme=dark");page.wait_for_function("window.ready")
                 page.evaluate("d=>window.card.setConfig({...window.demoConfig,design:d})",{kind:value})
                 page.locator("flexbutton-card").screenshot(path=str(dest/f"design-{value}.png"),animations="disabled");page.close()
+        for layout in ("rectangular","honeycomb","diamond","octagon","chevron"):
+            page=browser.new_page(viewport={"width":900,"height":850});page.goto(f"{url}?theme=dark");page.wait_for_function("window.ready")
+            page.evaluate("""layout=>{const cfg=structuredClone(window.demoConfig);cfg.layout_preset=layout;cfg.outer_layout=layout===\'honeycomb\'?\'honeycomb\':\'rectangular\';cfg.button_size={};cfg.compact_columns=3;cfg.buttons[2].alarms[0].show=\'frame_text_icon\';cfg.buttons[2].alarms[0].effect=\'frame\';window.card.setConfig(cfg);}""",layout)
+            page.wait_for_function("() => !!window.card.shadowRoot.querySelector(\'.fb-alarm-frame.on path[d]\')")
+            page.locator("flexbutton-card").screenshot(path=str(dest/f"alarm-frame-{layout}.png"),animations="allow");page.close()
         for lang in ("de","en","es","it"):
             page=browser.new_page(viewport={"width":390,"height":844},is_mobile=True,has_touch=True)
             page.goto(f"{url}?scene=editor&theme=dark&lang={lang}");page.wait_for_function("window.ready")

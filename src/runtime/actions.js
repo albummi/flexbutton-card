@@ -1,5 +1,6 @@
 /* FlexButtonCard – actions. */
 installMethods(FlexButtonCard, {
+  haptic(kind='tap'){const h=this.config?.haptic_feedback;if(!h?.enabled||this.config.editor_preview||h[kind]===false||!this.isConnected)return;try{if(typeof navigator.vibrate==='function')navigator.vibrate(h.intensity==='strong'?35:h.intensity==='medium'?20:10);}catch(_){}},
   more(id){if(id)this.dispatchEvent(new CustomEvent('hass-more-info',{detail:{entityId:id},bubbles:true,composed:true}));},
   run(a,b,e){
     if(!a||a.action==='none'||!this._hass||this.config?.editor_preview||!this.isConnected)return;const h=this._hass,id=a.entity||a.entity_id||(e?this.ids(b,e)[0]:b.entity||b.light_entity||asList(b.light_entities)[0]||this.ids(b,{type:'light'})[0]);
@@ -10,13 +11,13 @@ installMethods(FlexButtonCard, {
     case 'fire-dom-event':this.dispatchEvent(new CustomEvent('ll-custom',{detail:a,bubbles:true,composed:true}));break;
     case 'dialog':case '__dlg':this.openDialog(b,e);break;}
   },
-  bind(n,b,e){const a={};for(const kind of ['tap','double_tap','hold']){const result=resolveAction(b,e,kind);if(result&&result.action.action!=='none')a[kind]=()=>{if(n.isConnected)this.run(result.action,b,result.element);};}
+  bind(n,b,e){const a={};for(const kind of ['tap','double_tap','hold']){const result=resolveAction(b,e,kind);if(result&&result.action.action!=='none')a[kind]=()=>{if(n.isConnected){this.haptic(kind);this.run(result.action,b,result.element);}};}
     n.tabIndex=0;n.setAttribute('role','button');n.setAttribute('aria-label',e?.name||b.name||this.t(e?.type||'button'));gesture(n,a);},
   preparePower(b,e){
     if(this.config?.editor_preview||!this.isConnected||!this._hass)return null;
     const plan=powerPlan(this._hass,this.ids(b,e));if(!plan.targets.length)return null;
     const originalConfig=this.config;
-    const run=()=>{if(!this.isConnected||this.config!==originalConfig||this.config.editor_preview)return;const current=new Set(this.ids(b,e));const targets=plan.targets.filter(id=>current.has(id)&&switchable(this._hass,id));if(targets.length)this._hass.callService('homeassistant',plan.action,{entity_id:targets});};
+    const run=()=>{if(!this.isConnected||this.config!==originalConfig||this.config.editor_preview)return;const current=new Set(this.ids(b,e));const targets=plan.targets.filter(id=>current.has(id)&&switchable(this._hass,id));if(targets.length){this.haptic('tap');this._hass.callService('homeassistant',plan.action,{entity_id:targets});}};
     return {run,message:this.t(plan.action==='turn_off'?'confirm_off':'confirm_on')};
   },
   groupPower(b,e){

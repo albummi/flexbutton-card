@@ -11,6 +11,22 @@ def main():
             card=page.locator("flexbutton-card")
             assert card.locator(".tile").count()==4
             assert card.locator(".alarm-message").nth(2).inner_text().endswith("Humidity 74%")
+            original=page.evaluate("structuredClone(window.card.config)")
+            page.evaluate("""() => {
+                const cfg=structuredClone(window.card.config);
+                const alarm=cfg.buttons[2].alarms[0];
+                alarm.show='frame_text_icon';alarm.effect='frame';alarm.frame_width=3;
+                alarm.frame_length=25;alarm.frame_glow=true;
+                window.card.setConfig(cfg);
+            }""")
+            page.wait_for_function("() => !!window.card.shadowRoot.querySelector('.fb-alarm-frame.on path[d]')")
+            frame=card.locator(".fb-alarm-frame.on").first
+            assert frame.locator(".runner").get_attribute("stroke-dasharray")=="25 75"
+            assert frame.locator(".runner").evaluate("(n)=>getComputedStyle(n).animationName")=="fb-frame-run"
+            page.evaluate("window.card.setConfig({...window.card.config,low_performance_mode:true})")
+            page.wait_for_function("() => !!window.card.shadowRoot.querySelector('.fb-alarm-frame.on path[d]')")
+            assert card.locator(".fb-alarm-frame.on .runner").first.evaluate("(n)=>getComputedStyle(n).display")=="none"
+            page.evaluate("(cfg)=>window.card.setConfig(cfg)",original)
             assert card.locator(".tile").nth(2).evaluate("(n)=>n.classList.contains('alarm-active')")
             assert card.locator(".tile").nth(0).locator(".main").evaluate("(n)=>Number(n.style.opacity)")<1
             card.locator(".tile").nth(3).locator(".item button").first.click()

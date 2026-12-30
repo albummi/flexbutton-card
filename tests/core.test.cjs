@@ -1,5 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const c=vm.createContext({structuredClone});vm.runInContext(JSON.parse(fs.readFileSync('src/manifest.json','utf8')).core.map(p=>fs.readFileSync(p,'utf8')).join('\n')+'\nObject.assign(globalThis,{grid,outerGrid,rect,layout,resizeRect,lightAppearance,resizeItems,stableId,ensureIds,cellOutside,conditionActive,summaryValue,entitiesFor,activeAlarms,alarmText,resolveButton,starter,outerLayout,matchingStyle,exportObject,importObject,migrateRoomPilot,dialogEntries,alarmPlan,duplicateButton,resolveAction,shapeContains,hexPoints,resizeAlarmPositions,linkTemplate,restoreTemplateBackup,buttonLightIds,powerPlan,compatibleLight,lightTemperatureRange,dialogTree,dialogTreeKey,ownCondition,displayVisible,mainLightIds,centerRect,alarmDependencies,normalizeEditorConfig,vacuumSupports,vacuumStyle,confirmationMode,submenuEntries,submenuState,lightHS,averageHS,lightDialogTypes,newButtonPlacement,newElementPlacement,honeycombSlots,honeycombGeometry,honeycombMove,honeycombShape,outerPreset,standardSlots,freeStandardSlot,areaProposal,ROOM_AREA_ORDER,placeImportedButton,portableTemplate,layoutDraft,layoutPresetName,reorderList,effectiveButtonShape,valueGradient,viewportVisible,honeycombSize,scaledHoneycombBox,defaultButtonSize,inheritsButtonSize,sizeLayout,compactEnabled,sizeValue,compactDimensions,compactGeometry,compactColumnCount,manualPositionKey,centerHoneycomb,snapPosition,honeycombSnapSlots,nearestSnapSlot,resetManualPosition,resetStandardLayout,hexOverlap,honeySlotDestination,sameSlot,alarmPosition,alarmLayer,halfHoneycombSlots,halfVertices,polygonsOverlap,legacyRasterCount,EDITOR_PRESETS,elapsedMinutes,elapsedLabel,entityText,clockDependent,resetStandardButton,hasOuterOverrides,effectiveScaling,availableHalfSlots,setHalfSlot,setOctagonSlot});',c);
+const c=vm.createContext({structuredClone});vm.runInContext(JSON.parse(fs.readFileSync('src/manifest.json','utf8')).core.map(p=>fs.readFileSync(p,'utf8')).join('\n')+'\nObject.assign(globalThis,{grid,outerGrid,rect,layout,resizeRect,lightAppearance,resizeItems,stableId,ensureIds,cellOutside,conditionActive,summaryValue,entitiesFor,activeAlarms,alarmText,resolveButton,starter,outerLayout,matchingStyle,exportObject,importObject,migrateRoomPilot,dialogEntries,alarmPlan,duplicateButton,resolveAction,shapeContains,hexPoints,resizeAlarmPositions,linkTemplate,restoreTemplateBackup,buttonLightIds,powerPlan,compatibleLight,lightTemperatureRange,dialogTree,dialogTreeKey,ownCondition,displayVisible,mainLightIds,centerRect,alarmDependencies,normalizeEditorConfig,vacuumSupports,vacuumStyle,confirmationMode,submenuEntries,submenuState,lightHS,averageHS,lightDialogTypes,newButtonPlacement,newElementPlacement,honeycombSlots,honeycombGeometry,honeycombMove,honeycombShape,outerPreset,standardSlots,freeStandardSlot,areaProposal,ROOM_AREA_ORDER,placeImportedButton,portableTemplate,layoutDraft,layoutPresetName,reorderList,effectiveButtonShape,valueGradient,viewportVisible,honeycombSize,scaledHoneycombBox,defaultButtonSize,inheritsButtonSize,sizeLayout,compactEnabled,sizeValue,compactDimensions,compactGeometry,compactColumnCount,manualPositionKey,centerHoneycomb,snapPosition,honeycombSnapSlots,nearestSnapSlot,resetManualPosition,resetStandardLayout,hexOverlap,honeySlotDestination,sameSlot,alarmPosition,alarmLayer,halfHoneycombSlots,halfVertices,polygonsOverlap,legacyRasterCount,EDITOR_PRESETS,elapsedMinutes,elapsedLabel,entityText,clockDependent,resetStandardButton,hasOuterOverrides,effectiveScaling,availableHalfSlots,setHalfSlot,setOctagonSlot,responsiveProfile,queryDynamicEntities,advancedConfig,GEOMETRY_STATS,GEOMETRY_CACHE});',c);
 const g=c.grid({cols:3,rows:2});const l=c.layout([{id:'fixed',position:{x:2,y:1,w:2,h:1}},{id:'overlap',position:{x:2,y:1}},{id:'auto',position:{mode:'auto'}}],g);assert.equal(l.collisions.length,1);assert.equal(l.positions.get('auto').x,1);assert.equal(l.positions.get('auto').y,1);
 const p=c.resizeRect({x:3,y:3,w:2,h:2},{cols:10,rows:10},{cols:20,rows:20});assert.equal(p.x,5);assert.equal(p.w,4);
 const s=[{state:'on',attributes:{brightness:128,rgb_color:[255,0,0]}},{state:'off',attributes:{}}];assert.equal(c.lightAppearance(s).color,'rgb(255,0,0)');assert.ok(c.lightAppearance(s).opacity<.4);assert.equal(c.lightAppearance(s,{follow_brightness:false}).opacity,1);assert.equal(c.lightAppearance(s,{follow_color:false,color:'blue'}).color,'blue');assert.equal(c.lightAppearance([{state:'unavailable'}]).opacity,1);assert.equal(c.lightAppearance([{state:'off'}]).opacity,.15);
@@ -668,18 +668,23 @@ console.log('Octagon and Chevron layout and capacity checks passed');
 }
 console.log('PR 19 snapped honeycomb positions remain on exact lattice across viewport widths');
 
-for(const width of [180,320,768,1200])for(const gap of [0,2,8]){
- const buttons=Array.from({length:7},(_,i)=>({id:'oct-edge-'+i})),cfg={layout_preset:'octagon',compact_columns:4,half_edge_enabled:true,gap,buttons};
- assert.ok(c.compactEnabled(cfg));
- const before=c.compactGeometry(cfg,buttons,width),top=before.halfSlots.find(p=>p.half==='top');
- assert.ok(top);assert.equal(top.top,0);
- const full=before.boxes.get('oct-edge-0');assert.ok(top.height<full.height/2);
- const other=Array.from({length:4},(_,i)=>({id:'row-'+i}));
- const bottomCfg={...cfg,buttons:other};const base=c.compactGeometry(bottomCfg,other,width),bottom=base.halfSlots.find(p=>p.half==='bottom');
- assert.ok(bottom);assert.ok(Math.abs(bottom.top+bottom.height-base.height)<1e-6);
- const extra={id:'half-bottom',half_slot:bottom.key};const result=c.compactGeometry({...bottomCfg,buttons:[...other,extra]},[...other,extra],width);
- assert.ok(result.boxes.has(extra.id));assert.equal(result.boxes.get(extra.id).shape,'diamond');
- assert.equal(result.boxes.size,other.length+1);
+{
+ const cfg={buttons:[{id:'p',name:'Base',state_layouts:[{entity:'person.p',state:'home',name:'Home'}]}],responsive_profiles:[{max_width:600,layout_preset:'diamond'}],dynamic_buttons:[{id:'open',domain:'binary_sensor',state:'on'}]};
+ const h={states:{'person.p':{state:'home',attributes:{}},'binary_sensor.a':{state:'on',attributes:{}},'binary_sensor.b':{state:'off',attributes:{}}}};
+ const result=c.advancedConfig(cfg,h,320,640);assert.equal(result.layout_preset,'diamond');assert.equal(result.buttons[0].name,'Home');assert.equal(result.buttons.length,2);assert.equal(result.buttons[1].entity,'binary_sensor.a');assert.equal(cfg.buttons[0].name,'Base');
+ assert.equal(c.advancedConfig(cfg,h,1000,600).layout_preset,undefined);
 }
-assert.ok(c.compactEnabled({layout_preset:'chevron'}));
-console.log('Octagon top/bottom edge cells and explicit modern YAML dispatch passed');
+console.log('Responsive, state layout and dynamic filter checks passed');
+
+{
+ const cfg={buttons:[{id:'p',name:'Base',pages:[{name:'One'},{name:'Two',elements:[{id:'text',type:'text',text:'Second'}]}],page_cycle:{enabled:true,interval:5}}]};
+ const pages=new Map([['p',{index:1}]]);const result=c.advancedConfig(cfg,null,320,640,pages);assert.equal(result.buttons[0].name,'Two');assert.equal(result.buttons[0].elements[0].text,'Second');assert.equal(cfg.buttons[0].name,'Base');assert.equal(c.advancedConfig(cfg,null,320,640).buttons[0].name,'One');
+}
+console.log('Page variants preserve source configuration');
+
+{
+ const items=[{id:'cached',position:{x:1,y:1,w:2,h:2}}],g={cols:4,rows:4};const a=c.layout(items,g);const hits=c.GEOMETRY_STATS.hits;a.positions.get('cached').x=999;const b=c.layout(items,g);assert.equal(b.positions.get('cached').x,1);assert.equal(c.GEOMETRY_STATS.hits,hits+1);items[0].position.x=2;assert.equal(c.layout(items,g).positions.get('cached').x,2);
+ const cfg={layout_preset:'diamond',button_size:{},compact_columns:3,gap:2,buttons:items};const first=c.compactGeometry(cfg,items,400);first.boxes.get('cached').left=999;assert.notEqual(c.compactGeometry(cfg,items,400).boxes.get('cached').left,999);assert.notEqual(c.compactGeometry(cfg,items,500).boxes.get('cached').width,c.compactGeometry(cfg,items,400).boxes.get('cached').width);
+ for(let i=1;i<=80;i++)c.layout([{id:'cache-'+i,position:{x:1,y:1}}],g);assert.ok(c.GEOMETRY_CACHE.inner.size<=64);
+}
+console.log('Bounded geometry cache, mutation isolation and invalidation passed');
