@@ -9,6 +9,7 @@ installMethods(FlexButtonCard, {
     case 'url':if(typeof a.url_path==='string'&&/^https?:\/\//i.test(a.url_path))window.open(a.url_path,'_blank','noopener,noreferrer');break;
     case 'perform-action':case 'call-service':{const s=String(a.perform_action||a.service||'').split('.');if(s.length===2&&s.every(x=>/^[a-z0-9_]+$/.test(x))){const data={...(a.service_data||a.data||{})};if(id&&!data.entity_id&&!a.target)data.entity_id=id;h.callService(s[0],s[1],data,a.target);}break;}
     case 'fire-dom-event':this.dispatchEvent(new CustomEvent('ll-custom',{detail:a,bubbles:true,composed:true}));break;
+    case 'card':this.openCardPopup(a);break;
     case 'dialog':case '__dlg':this.openDialog(b,e);break;}
   },
   bind(n,b,e){const a={};for(const kind of ['tap','double_tap','hold']){const result=resolveAction(b,e,kind);if(result&&result.action.action!=='none')a[kind]=()=>{if(n.isConnected){this.haptic(kind);this.run(result.action,b,result.element);}};}
@@ -52,4 +53,26 @@ installMethods(FlexButtonCard, {
     grip.addEventListener('pointerup',ev=>end(ev,true));for(const name of ['pointercancel','lostpointercapture'])grip.addEventListener(name,ev=>end(ev,false));
     grip.addEventListener('click',ev=>{if(ev.detail===0&&d.open){d.close();this.confirmAction(message,run);}});
   }
+});
+
+/* Card popup: lazy creation, live hass and deterministic teardown. */
+let activeFlexCardPopup=null;
+installMethods(FlexButtonCard,{
+ async openCardPopup(a){
+  if(activeFlexCardPopup||!this.isConnected||this.config?.editor_preview||typeof a.card?.type!=='string')return;
+  const opt=a.popup||{},dialog=node('dialog'),content=node('div'),header=node('div'),title=node('strong'),previous=document.activeElement;
+  const widths={small:360,medium:560,large:900,fullscreen:1600};
+  dialog.setAttribute('aria-label',opt.title||a.card.title||this.t('card_popup'));
+  Object.assign(dialog.style,{padding:'12px',border:'0',borderRadius:'16px',background:'var(--card-background-color,#fff)',color:'var(--primary-text-color,#222)',width:opt.size==='fullscreen'?'calc(100vw - 24px)':'min(calc(100vw - 32px), '+(widths[opt.size]||560)+'px)',maxHeight:'calc(100dvh - 32px)',boxSizing:'border-box',overflow:'auto'});
+  const px=(v,def)=>Number.isFinite(Number(v))&&Number(v)>0?Number(v)+'px':def;Object.assign(dialog.style,{width:px(opt.width,dialog.style.width),height:px(opt.height,opt.size==='fullscreen'?'calc(100dvh - 24px)':'auto'),maxWidth:opt.max_width>0?'min(calc(100vw - 24px), '+Number(opt.max_width)+'px)':'calc(100vw - 24px)',maxHeight:opt.max_height>0?'min(calc(100dvh - 24px), '+Number(opt.max_height)+'px)':'calc(100dvh - 24px)',padding:Math.max(0,Math.min(64,Number(opt.padding??12)))+'px',borderRadius:Math.max(0,Math.min(64,Number(opt.radius??16)))+'px',background:opt.transparent?'transparent':dialog.style.background});dialog.className='fb-card-popup';const style=node('style');style.textContent='.fb-card-popup::backdrop{background:'+(opt.dim_background===false?'transparent':'rgba(0,0,0,.55)')+';backdrop-filter:blur('+Math.max(0,Math.min(30,Number(opt.blur)||0))+'px)}';dialog.append(style);
+  Object.assign(header.style,{display:'flex',justifyContent:'space-between',alignItems:'center'});title.textContent=opt.show_title?(opt.title||a.card.title||'Card popup'):'';header.append(title);
+  if(opt.show_close_button!==false||(opt.close_on_outside===false&&opt.close_on_escape===false)){const close=node('button');close.type='button';close.textContent='×';close.setAttribute('aria-label',this.t('cancel'));Object.assign(close.style,{minWidth:'44px',minHeight:'44px',fontSize:'24px',border:'0',background:'transparent',color:'inherit'});close.addEventListener('click',()=>dialog.close());header.append(close);}
+  if(opt.show_title||opt.show_close_button!==false)dialog.append(header);dialog.append(content);content.textContent='…';
+  this._cardPopup=dialog;activeFlexCardPopup=this;
+  dialog.addEventListener('close',()=>{if(this._cardPopup===dialog){this._popupCard=null;this._cardPopup=null;}if(activeFlexCardPopup===this)activeFlexCardPopup=null;dialog.remove();previous?.focus?.();},{once:true});
+  dialog.addEventListener('cancel',e=>{if(opt.close_on_escape===false)e.preventDefault();});
+  dialog.addEventListener('click',e=>{if(opt.close_on_outside===false||e.target!==dialog)return;const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();});
+  try{document.body.append(dialog);dialog.showModal();if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&['fade','scale'].includes(opt.animation))dialog.animate([{opacity:0,transform:opt.animation==='scale'?'scale(.96)':'none'},{opacity:1,transform:'none'}],{duration:160});const helpers=await window.loadCardHelpers();if(this._cardPopup!==dialog||!dialog.open)return;const card=helpers.createCardElement(structuredClone(a.card));card.hass=this._hass;this._popupCard=card;content.replaceChildren(card);}catch(err){if(!dialog.open){this.closeCardPopup();return;}content.textContent=this.t('card_popup_error')+': '+String(err?.message||err);}
+ },
+ closeCardPopup(){const d=this._cardPopup;if(d?.open)d.close();else if(d){d.remove();this._cardPopup=null;this._popupCard=null;if(activeFlexCardPopup===this)activeFlexCardPopup=null;}}
 });

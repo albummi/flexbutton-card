@@ -99,3 +99,19 @@ The action entity is derived using the same resolver as runtime actions, includi
 
 ### Generic icon auto discovery and Now Playing
 Generic icons can use `source: auto`, `auto_domain: [binary_sensor]` and `auto_device_class: [door, opening, garage_door]`. Filters are optional only when saved entities/condition supply a category; otherwise no indiscriminate room scan. Explicit include/exclude remain supported, and area assignment uses entity override before device area. The editor displays matching count. Now Playing text automatically scrolls on overflow, with pauses and return; short text remains static. Separate metadata elements may use `attribute: media_artist` or `media_album_name`. Reduced motion disables movement. This feature is independent from alarm messages (no alarm marquee).
+
+### Card Popup (Issue #42)
+Use `action: card` on main or element tap/double-tap/hold actions. Example:
+```yaml
+tap_action:
+  action: card
+  card:
+    type: thermostat
+    entity: climate.living_room
+  popup:
+    size: auto
+    show_title: false
+    show_close_button: true
+    close_on_outside: true
+```
+The searchable built-in catalog and installed custom-card metadata provide selection. Per-card HA visual editors are used when available, with form/editor compatibility fallbacks and a JSON configuration fallback (JSON is a YAML subset). Preview is noninteractive, updates on config and hass changes. Native full catalog dialog and free-form YAML are not guaranteed. Popup supports size presets, dimensions, limits, title, close controls, backdrop, padding, radius, animation and reduced motion. Cards are created lazily with HA card helpers and receive live hass updates. Only one FlexButton card popup is active at a time. Context menu Edit opens the selected item settings. Main icon uses configured color when no active light color exists; state rules override it. Real HA compatibility and physical acceptance remain required.

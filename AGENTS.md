@@ -469,3 +469,23 @@ Owner reported 29/44 passed: viewport 9/9, direct animations 10/10, dynamic remo
 
 ## Follow-up after PR #39 (17/30 accepted)
 Owner accepted fluid inner move/resize, scroll stability, open sections, undo/redo and numeric position sync; preserve them. Ghost still invisible: move ghost to absolute layer above actual preview, avoid rebuilding editor. Menu position/timing/actions accepted, make slightly smaller while retaining 44px targets. Multi/auto action defaults still incomplete: shared resolver plus update picker on hass changes. Issue #40 generic icon auto discovery: explicit domain/device class filters, seed inference, registry area overrides, include/exclude, no unrestricted area matching. Issue #38 Now Playing overflow-only marquee, not alarm marquee; reduced motion, stable text updates and resize measurement. Open umbrella issue #2 remains until full v0.1 acceptance. Last CI mobile failure tools/test_mobile_editor.py:16 narrow preset width; adjust CSS, do not weaken assertion. Actual screenshots and physical acceptance remain pending. No merge.
+
+## Issue #42 development
+
+### Card Popup (Issue #42)
+Use `action: card` on main or element tap/double-tap/hold actions. Example:
+```yaml
+tap_action:
+  action: card
+  card:
+    type: thermostat
+    entity: climate.living_room
+  popup:
+    size: auto
+    show_title: false
+    show_close_button: true
+    close_on_outside: true
+```
+The searchable built-in catalog and installed custom-card metadata provide selection. Per-card HA visual editors are used when available, with form/editor compatibility fallbacks and a JSON configuration fallback (JSON is a YAML subset). Preview is noninteractive, updates on config and hass changes. Native full catalog dialog and free-form YAML are not guaranteed. Popup supports size presets, dimensions, limits, title, close controls, backdrop, padding, radius, animation and reduced motion. Cards are created lazily with HA card helpers and receive live hass updates. Only one FlexButton card popup is active at a time. Context menu Edit opens the selected item settings. Main icon uses configured color when no active light color exists; state rules override it. Real HA compatibility and physical acceptance remain required.
+
+Preserve accepted inner editor performance. Now Playing flex text width constrained, ghost visibility explicitly set; physical verification pending. Do not mark the issue complete solely on mock tests. RoomPilot #10 waits for FlexButton acceptance. No automatic merge.
