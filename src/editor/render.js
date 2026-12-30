@@ -52,7 +52,7 @@ installMethods(FlexButtonEditor,{
 installMethods(FlexButtonEditor,{
  recordFields(panel,owner,key,starter,draw){
   this.action(panel,'add',()=>this.change(()=>{const list=owner[key]||[],entry=structuredClone(starter);if(entry.id)entry.id=stableId(list,key==='elements'?'element':'query');owner[key]=[...list,entry];}));
-  for(const [i,record] of (owner[key]||[]).entries()){const row=node('details');row.open=true;const summary=node('summary');summary.textContent=(record.name||record.id||this.t(key))+' '+(i+1);row.append(summary);panel.append(row);draw(row,record);this.action(row,'delete',()=>this.change(()=>{owner[key].splice(i,1);}));}
+  for(const [i,record] of (owner[key]||[]).entries()){const row=node('details');row.open=false;const summary=node('summary');summary.textContent=record.name||(record.type?this.t(record.type)+' '+(i+1):this.t(key)+' '+(i+1));row.append(summary);panel.append(row);draw(row,record);this.action(row,'delete',()=>this.change(()=>{owner[key].splice(i,1);}));}
  },
  profileFields(panel){
   this.recordFields(panel,this.config,'responsive_profiles',{name:'',min_width:0,max_width:600,orientation:'any',priority:0},(row,p)=>{
@@ -140,5 +140,29 @@ installMethods(FlexButtonEditor,{
   host.addEventListener('pointerdown',ev=>{if(get(ev)){ev.stopImmediatePropagation();}},true);host.addEventListener('pointerup',ev=>{if(get(ev)){ev.stopImmediatePropagation();}},true);
   host.addEventListener('click',ev=>{const n=get(ev);if(!n)return;ev.preventDefault();ev.stopImmediatePropagation();const id=n.dataset.buttonId||n.dataset.elementId;if(this._batchSelected.has(id))this._batchSelected.delete(id);else this._batchSelected.add(id);paint();},true);
   requestAnimationFrame(paint);paint();
+ }
+});
+
+installMethods(FlexButtonEditor,{
+ renderPageManager(root,b,effective){
+  const panel=this.section(root,'page_cycle'),pc=b.page_cycle||{},set=(key,v)=>this.change(()=>{b.page_cycle={...b.page_cycle,[key]:v};});
+  this.field(panel,'enabled',!!pc.enabled,v=>set('enabled',v),{type:'checkbox'});
+  this.field(panel,'page_interval',pc.interval??5,v=>set('interval',int(v,5,1,3600)),{type:'number',min:1,max:3600});
+  this.field(panel,'page_indicator',pc.indicator!==false,v=>set('indicator',v),{type:'checkbox'});this.field(panel,'page_navigation',pc.navigation!==false,v=>set('navigation',v),{type:'checkbox'});
+  const pages=b.pages||[],list=node('div','fb-element-list');panel.append(list);
+  if(this._pageOwner!==b.id){this._pageOwner=b.id;this._pageEditorIndex=null;this._pageSelectedElement=null;}
+  for(const [i,page] of pages.entries()){
+   const row=node('div','fb-element-list-row');row.dataset.sortId='page-'+i;list.append(row);const line=node('div','fb-element-list-header');row.append(line);this.sortHandle(line,list,pages,page,false);
+   const choose=node('button','fb-element-edit');choose.type='button';choose.textContent=(i+1)+'. '+(page.name||this.t('page_settings'));line.append(choose);choose.addEventListener('click',()=>{this._pageEditorIndex=this._pageEditorIndex===i?null:i;this._pageSelectedElement=null;this.render();});
+   this.action(line,'delete',()=>this.change(()=>{pages.splice(i,1);this._pageEditorIndex=null;}));
+   if(this._pageEditorIndex===i){
+    const detail=node('div','fb-page-detail');row.append(detail);this.field(detail,'name',page.name||'',v=>this.change(()=>{page.name=v;}));this.field(detail,'icon',page.icon||'',v=>this.change(()=>{page.icon=v;}));
+    if(!Array.isArray(page.elements)){this.action(detail,'copy_elements',()=>this.change(()=>{page.elements=structuredClone(effective.elements||[]);}));continue;}
+    const resolved={...effective,...page,id:b.id},ig=grid(resolved.grid||this.config.inner_grid),shape=effectiveButtonShape(this.config,resolved);
+    const preview=node('flexbutton-card','fb-page-preview');preview.inert=true;detail.append(preview);preview.setConfig({editor_preview:true,grid:{cols:1,rows:2},row_height:110,buttons:[{...resolved,pages:[],state_layouts:[],position:{x:1,y:1,w:1,h:2}}]});if(this._hass)preview.hass=this._hass;
+    this.renderElements(detail,page,resolved,ig,false,page.elements,shape,'_pageSelectedElement');
+   }
+  }
+  this.action(panel,'add_page',()=>this.change(()=>{b.pages=[...pages,{name:this.t('page_settings')+' '+(pages.length+1),icon:effective.icon,elements:structuredClone(effective.elements||[])}];this._pageEditorIndex=pages.length;this._pageSelectedElement=null;}));
  }
 });
