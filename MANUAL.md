@@ -58,3 +58,6 @@ Dynamic buttons: choose filters by domain, area, label and state, then appearanc
 
 ### Viewport visibility and direct animations
 All new elements default to `min_viewport_width: 0`. An omitted value is equivalent to zero, regardless of device width. Explicit thresholds remain effective. Direct pulse/blink/spin/transition settings do not require an active entity; matching state rules can override them. Reduced motion is respected. Automatic dynamic main buttons and dynamic sub-elements are retired; legacy keys are ignored without rewriting stored YAML. Manual area suggestions remain available.
+
+### Inner editor and action targets
+The action entity is derived using the same resolver as runtime actions, including manual entity lists and automatic area selection; explicit targets take precedence. The touch context menu is centered in the visible viewport with 44 px minimum controls. Inner drag commits retain the editor DOM, update the affected preview and grid positions, and add an undo entry. Ghost previews are created only after movement and avoid repeated layout computation while visible. Actual iPhone acceptance remains pending.
