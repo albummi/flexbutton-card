@@ -30,9 +30,9 @@ function resolveButton(b,templates=[]){
 function starter(kind,name){
   const typeMap={room:['power','nowplaying','light','temperature','humidity','co2','openings','presence'],light:['light','brightness','color','power'],heating:['temperature','sensor'],security:['window','door','lock','presence'],energy:['sensor','progress'],media:['media','power'],empty:[]};
   const icons={room:'mdi:sofa',light:'mdi:lightbulb',heating:'mdi:radiator',security:'mdi:shield-home',energy:'mdi:flash',media:'mdi:music',empty:'mdi:home'};
-  const elements=kind==='empty'?[]:[{id:'name',type:'name',position:{x:1,y:9,w:10,h:2}}];
+  const elements=kind==='empty'?[]:[{id:'name',type:'name',min_viewport_width:0,position:{x:1,y:9,w:10,h:2}}];
   for(const [i,type] of (typeMap[kind]||[]).entries()){
-    const e={id:'element'+(i+1),type,position:{x:1+(i%2)*(kind==='room'?4:5),y:1+Math.floor(i/2)*2,w:kind==='room'?4:5,h:2}};
+    const e={id:'element'+(i+1),type,min_viewport_width:0,position:{x:1+(i%2)*(kind==='room'?4:5),y:1+Math.floor(i/2)*2,w:kind==='room'?4:5,h:2}};
     if(kind==='room'){
       if(['openings','presence','nowplaying'].includes(type))e.visibility='active';
       if(type==='humidity'){e.visibility='condition';e.condition={trigger:'above',value:55};e.rules=[{trigger:'above',value:55,color:'var(--error-color,#e34c4c)',priority:1},{trigger:'above',value:70,color:'var(--error-color,#e34c4c)',animation:'pulse',priority:2}];}

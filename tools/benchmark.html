@@ -65,16 +65,16 @@ window.advancedBenchmark=async()=>{
  if(mode!=='flex')throw Error('Flex only');
  const sample=async(fn,n=30)=>{const a=[];for(let i=0;i<n+5;i++){const start=performance.now();await fn(i);root.getBoundingClientRect();if(i>=5)a.push(performance.now()-start);}return a;};
  root.replaceChildren();const card=document.createElement('flexbutton-card'),cfg=structuredClone(fixture.flex);cfg.buttons=Array.from({length:50},(_,i)=>({...structuredClone(cfg.buttons[i%10]),id:'stress'+i,position:{mode:'auto',w:1,h:1}}));cfg.grid.rows=13;
- cfg.buttons[0].pages=[{name:'One'},{name:'Two',elements:[{id:'page',type:'text',text:'Second',position:{x:1,y:1,w:5,h:2}}]}];cfg.buttons[0].page_cycle={enabled:false};cfg.dynamic_buttons=[{id:'windows',domain:'binary_sensor',state:'on',sort:'alpha'}];card.setConfig(cfg);root.append(card);card.hass=hass;
+ cfg.buttons[0].pages=[{name:'One'},{name:'Two',elements:[{id:'page',type:'text',text:'Second',position:{x:1,y:1,w:5,h:2}}]}];cfg.buttons[0].page_cycle={enabled:false};card.setConfig(cfg);root.append(card);card.hass=hass;
  const untouched=card.views[1].tile,full=card._buildCount,partial=card._partialBuildCount||0;
  const page_switch_ms=await sample(()=>card.changePage('stress0',1));if(card.views[1].tile!==untouched||card._buildCount!==full)throw Error('Page switch rebuilt unaffected tiles');if((card._partialBuildCount||0)-partial<30)throw Error('Missing partial updates');
- let current=hass;const dynamic_unrelated_ms=await sample(i=>{const id='sensor.unrelated0';current={...current,states:{...current.states,[id]:{...current.states[id],state:String(i)}}};card.hass=current;});if(card._buildCount!==full)throw Error('Unrelated dynamic state rebuilt card');
- const dynamic_relevant_ms=await sample(i=>{const id=specs[0].window;current={...current,states:{...current.states,[id]:{...current.states[id],state:i%2?'on':'off'}}};card.hass=current;},15);
+ let current=hass;const unrelated_state_ms=await sample(i=>{const id='sensor.unrelated0';current={...current,states:{...current.states,[id]:{...current.states[id],state:String(i)}}};card.hass=current;});if(card._buildCount!==full)throw Error('Unrelated dynamic state rebuilt card');
+ const relevant_state_ms=await sample(i=>{const id=specs[0].window;current={...current,states:{...current.states,[id]:{...current.states[id],state:i%2?'on':'off'}}};card.hass=current;},15);
  const alarmCfg=structuredClone(fixture.flex);alarmCfg.buttons=Array.from({length:50},(_,i)=>({...structuredClone(alarmCfg.buttons[i%10]),id:'alarm'+i,position:{mode:'auto',w:1,h:1},alarms:[{id:'f',entity:specs[0].window,trigger:'equals',value:'on',target:'button',show:'frame',effect:'frame'}]}));alarmCfg.grid.rows=13;
  card.setConfig(alarmCfg);card.hass=hass;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));const frames=card.shadowRoot.querySelectorAll('.fb-alarm-frame.on').length;if(frames!==50)throw Error('Expected 50 active frames, got '+frames);
  const frame_intervals_ms=[];let last=performance.now();for(let i=0;i<60;i++)await new Promise(resolve=>requestAnimationFrame(t=>{if(i>4)frame_intervals_ms.push(t-last);last=t;resolve();}));
  root.replaceChildren();const editor=document.createElement('flexbutton-card-editor');editor.setConfig(fixture.flex);editor.hass=hass;root.append(editor);
  const editor_render_ms=await sample(()=>editor.render(),10);const editor_update_ms=await sample(i=>{editor.hass={...hass,states:{...hass.states,[specs[0].humidity]:{...hass.states[specs[0].humidity],state:String(50+i)}}};},15);
- const geometry_reuse_ms=await sample(()=>{card._layoutKey=null;card.reflow();},20);return {page_switch_ms,dynamic_unrelated_ms,dynamic_relevant_ms,frame_intervals_ms,editor_render_ms,editor_update_ms,geometry_reuse_ms,frames};
+ const geometry_reuse_ms=await sample(()=>{card._layoutKey=null;card.reflow();},20);return {page_switch_ms,unrelated_state_ms,relevant_state_ms,frame_intervals_ms,editor_render_ms,editor_update_ms,geometry_reuse_ms,frames};
 };
 </script></body></html>

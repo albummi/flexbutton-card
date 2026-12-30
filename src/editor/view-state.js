@@ -87,7 +87,7 @@ installMethods(FlexButtonEditor, {
     for(const event of ['pointerdown','touchstart','wheel','keydown'])win.addEventListener(event,()=>controller.abort(),{capture:true,passive:true,signal:controller.signal});
     let frames=0;
     const finish=()=>{controller.abort();if(this._editorScrollRestore===controller)this._editorScrollRestore=null;};
-    const settle=()=>{if(controller.signal.aborted||!this.isConnected||!root.isConnected||this._renderedViewContext!==state.context){finish();return;}restore();if(++frames<8)win.requestAnimationFrame(settle);else finish();};
+    const settle=()=>{if(controller.signal.aborted||!this.isConnected||!root.isConnected||this._renderedViewContext!==state.context){finish();return;}restore();if(++frames<2)win.requestAnimationFrame(settle);else finish();};
     win.requestAnimationFrame(settle);
   }
 });

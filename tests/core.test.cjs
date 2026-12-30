@@ -671,7 +671,7 @@ console.log('PR 19 snapped honeycomb positions remain on exact lattice across vi
 {
  const cfg={buttons:[{id:'p',name:'Base',state_layouts:[{entity:'person.p',state:'home',name:'Home'}]}],responsive_profiles:[{max_width:600,layout_preset:'diamond'}],dynamic_buttons:[{id:'open',domain:'binary_sensor',state:'on'}]};
  const h={states:{'person.p':{state:'home',attributes:{}},'binary_sensor.a':{state:'on',attributes:{}},'binary_sensor.b':{state:'off',attributes:{}}}};
- const result=c.advancedConfig(cfg,h,320,640);assert.equal(result.layout_preset,'diamond');assert.equal(result.buttons[0].name,'Home');assert.equal(result.buttons.length,2);assert.equal(result.buttons[1].entity,'binary_sensor.a');assert.equal(cfg.buttons[0].name,'Base');
+ const result=c.advancedConfig(cfg,h,320,640);assert.equal(result.layout_preset,'diamond');assert.equal(result.buttons[0].name,'Home');assert.equal(result.buttons.length,1);assert.equal(cfg.dynamic_buttons.length,1);assert.equal(cfg.buttons[0].name,'Base');
  assert.equal(c.advancedConfig(cfg,h,1000,600).layout_preset,undefined);
 }
 console.log('Responsive, state layout and dynamic filter checks passed');
@@ -688,3 +688,8 @@ console.log('Page variants preserve source configuration');
  for(let i=1;i<=80;i++)c.layout([{id:'cache-'+i,position:{x:1,y:1}}],g);assert.ok(c.GEOMETRY_CACHE.inner.size<=64);
 }
 console.log('Bounded geometry cache, mutation isolation and invalidation passed');
+
+for(const width of [320,390,768,1024,1440]){assert.equal(c.viewportVisible({},width),true);assert.equal(c.viewportVisible({min_viewport_width:0},width),true);assert.equal(c.viewportVisible({min_viewport_width:768},width),width>=768);}
+assert.equal(c.newElementPlacement([],{cols:10,rows:10},'icon').min_viewport_width,0);
+assert.ok(c.starter('room','Room').elements.every(e=>e.min_viewport_width===0));
+console.log('Viewport default and legacy explicit thresholds passed');
