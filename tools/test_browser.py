@@ -4,12 +4,22 @@ from run import serve
 def main():
     with serve() as url,sync_playwright() as p:
         browser=p.chromium.launch()
-        for width in (900,390):
+        for width in (900,768,390):
             page=browser.new_page(viewport={"width":width,"height":850},has_touch=width<500,is_mobile=width<500)
             errors=[];page.on("pageerror",lambda e: errors.append(str(e)))
             page.goto(url);page.wait_for_function("window.ready")
             card=page.locator("flexbutton-card")
             assert card.locator(".tile").count()==4
+            page.evaluate("""() => {window._beforeAnimation=structuredClone(window.card.config);window.card.setConfig({buttons:[{id:'animation',main:{animation:'spin'},elements:[{id:'pulse',type:'icon',entity:'switch.pump',visibility:'always',animation:'pulse',position:{x:1,y:1,w:3,h:3}},{id:'blink',type:'icon',animation:'blink',position:{x:4,y:1,w:3,h:3}}]}]});}""")
+            assert card.locator(".item.fb-state-pulse").count()==1
+            assert card.locator(".item.fb-state-blink").count()==1
+            assert card.locator(".main.fb-state-spin").count()==1
+            assert card.locator(".item.fb-state-pulse").evaluate("(n)=>getComputedStyle(n).animationName")!="none"
+            page.emulate_media(reduced_motion="reduce")
+            assert card.locator(".item.fb-state-pulse").evaluate("(n)=>getComputedStyle(n).animationName")=="none"
+            page.emulate_media(reduced_motion="no-preference")
+            page.evaluate("window.card.setConfig(window._beforeAnimation)")
+
             assert card.locator(".alarm-message").nth(2).inner_text().endswith("Humidity 74%")
             original=page.evaluate("structuredClone(window.card.config)")
             page.evaluate("""() => {
