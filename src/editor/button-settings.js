@@ -31,12 +31,12 @@ const effective=resolveButton(b,this.config.templates);
         for(const [target,label] of [['main','icon'],['background','background']])this.field(row,label,target==='main'?effective.main?.[key]!==false:effective.background?.[key]===true,v=>this.change(()=>{b[target]={...b[target],[key]:v};}),{type:'checkbox'});
       }
       this.field(lights,'light_on_animation',effective.main?.animation||'none',v=>this.change(()=>{b.main={...b.main,animation:v};}),{options:['none','pulse','blink','spin','transition']});
-      const advanced=this.section(root,'button_advanced');const design=this.section(advanced,'style');this.designFields(design,b,this.config.design);const honey=this.config.outer_layout==='honeycomb';this.field(design,'border',effective.border??this.config.border??'',v=>this.change(()=>{b.border=v;}));if(['rounded_rectangle','rounded_square'].includes(effectiveButtonShape(this.config,effective))&&!honey)this.field(design,'radius',effective.radius??this.config.radius??16,v=>this.change(()=>{b.radius=v;}),{type:'number',min:0,max:100});
+      const advanced=this.section(root,'button_advanced');const design=this.section(root,'design');const honey=this.config.outer_layout==='honeycomb';this.field(design,'border',effective.border??this.config.border??'',v=>this.change(()=>{b.border=v;}));if(['rounded_rectangle','rounded_square'].includes(effectiveButtonShape(this.config,effective))&&!honey)this.field(design,'radius',effective.radius??this.config.radius??16,v=>this.change(()=>{b.radius=v;}),{type:'number',min:0,max:100});
       for(const [target,prefix,def] of [['main','main',1],['background','background',.05]]){
         this.field(target==='main'?general:design,prefix+'_color',effective[target]?.color||'',v=>this.change(()=>{b[target]={...b[target],color:v};}));
         this.field(target==='main'?general:design,prefix+'_opacity_percent',Math.round((effective[target]?.opacity??def)*100),v=>this.change(()=>{b[target]={...b[target],opacity:clamp(v,0,100)/100};}),{type:'number',min:0,max:100});
       }
-      const rules=this.section(root,'rules');this.visibilityFields(rules,b);this.ruleFields(rules,b,true);const ig=grid(effective.grid||this.config.inner_grid),inheritedElements=!!b.template_id&&!b.elements,els=inheritedElements?effective.elements||[]:b.elements||[];
+      const rules=this.section(root,'rules');this.visibilityFields(rules,b);this.ruleFields(rules,b,true);this.variantFields(rules,b);const ig=grid(effective.grid||this.config.inner_grid),inheritedElements=!!b.template_id&&!b.elements,els=inheritedElements?effective.elements||[]:b.elements||[];
 
 
       const activeShape=effectiveButtonShape(this.config,effective);this.renderElements(root,b,effective,ig,inheritedElements,els,activeShape);
