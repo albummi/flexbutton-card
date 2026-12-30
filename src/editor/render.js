@@ -94,12 +94,12 @@ installMethods(FlexButtonEditor,{
   const target=ev=>ev.composedPath().find(n=>n instanceof Element&&n.matches('[data-button-id],[data-element-id]')&&(n.dataset.buttonId||n.dataset.elementId));
   let timer=null,origin=null,held=false,pointer=null;
   const stop=()=>{clearTimeout(timer);timer=null;};
-  root.addEventListener('contextmenu',ev=>{const t=target(ev);if(t){ev.preventDefault();ev.stopPropagation();stop();held=true;show(t);}},true);
-  root.addEventListener('pointerdown',ev=>{if(ev.composedPath().some(n=>n instanceof Element&&n.classList.contains('fb-context-menu')))return;root.querySelector('.fb-context-menu')?.remove();held=false;stop();const t=target(ev);if(!t||ev.pointerType!=='touch'||this._batchMode)return;origin=[ev.clientX,ev.clientY];pointer=ev.pointerId;timer=setTimeout(()=>{if(t.isConnected){held=true;show(t);}timer=null;},550);},{capture:true});
+  root.addEventListener('contextmenu',ev=>{const t=target(ev);if(t){ev.preventDefault();ev.stopPropagation();stop();held=true;this._contextHeldPointer=pointer;show(t);}},true);
+  root.addEventListener('pointerdown',ev=>{if(ev.composedPath().some(n=>n instanceof Element&&n.classList.contains('fb-context-menu')))return;root.querySelector('.fb-context-menu')?.remove();held=false;this._contextHeldPointer=null;stop();const t=target(ev);if(!t||ev.pointerType!=='touch'||this._batchMode)return;origin=[ev.clientX,ev.clientY];pointer=ev.pointerId;timer=setTimeout(()=>{if(t.isConnected){held=true;this._contextHeldPointer=pointer;show(t);}timer=null;},550);},{capture:true});
   root.addEventListener('pointermove',ev=>{if(origin&&Math.hypot(ev.clientX-origin[0],ev.clientY-origin[1])>10)stop();if(held&&ev.pointerId===pointer){ev.stopImmediatePropagation();ev.preventDefault();}},{capture:true});
   root.addEventListener('pointerup',ev=>{stop();if(held&&ev.pointerId===pointer){ev.preventDefault();ev.stopImmediatePropagation();try{target(ev)?.releasePointerCapture(ev.pointerId);}catch(_){};}},{capture:true});
-  root.addEventListener('pointercancel',stop,true);root.addEventListener('click',ev=>{if(held&&target(ev)){held=false;ev.preventDefault();ev.stopImmediatePropagation();}},true);
-  root.addEventListener('keydown',ev=>{if(ev.key==='Escape'){root.querySelector('.fb-context-menu')?.remove();held=false;}});
+  root.addEventListener('pointercancel',stop,true);root.addEventListener('click',ev=>{if(held&&target(ev)){held=false;this._contextHeldPointer=null;ev.preventDefault();ev.stopImmediatePropagation();}},true);
+  root.addEventListener('keydown',ev=>{if(ev.key==='Escape'){root.querySelector('.fb-context-menu')?.remove();held=false;this._contextHeldPointer=null;}});
 
  }
 });
