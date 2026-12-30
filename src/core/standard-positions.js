@@ -1,8 +1,8 @@
 /* FlexButton core: standard-positions. */
 function newElementPlacement(elements,g,type,shape){
-  if(shape){if(elements.length>=50)return null;const p=freeStandardSlot(elements,g,shape);if(!p)return null;return {id:stableId(elements,'element'),type,position:p};}
+  if(shape){if(elements.length>=50)return null;const p=freeStandardSlot(elements,g,shape);if(!p)return null;return {id:stableId(elements,'element'),type,min_viewport_width:0,position:p};}
   if(elements.length>=50)return null;
-  const item={id:stableId(elements,'element'),type,position:{mode:'auto',w:Math.min(2,g.cols),h:1}};
+  const item={id:stableId(elements,'element'),type,min_viewport_width:0,position:{mode:'auto',w:Math.min(2,g.cols),h:1}};
   const position=layout([...elements,item],g).positions.get(item.id);
   if(!position)return null;
   return item;
