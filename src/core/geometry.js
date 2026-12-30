@@ -81,7 +81,7 @@ function centerRect(p,g,axis){
 
 // Optional compact outer layout. Old explicit grid YAML stays on the old
 // renderer until the user deliberately chooses the new size controls.
-function compactEnabled(c){return !!c.button_size&&typeof c.button_size==='object'&&(c.layout_preset!=='free'||c.free_canvas===true);}
+function compactEnabled(c){return MODERN_PRESETS.includes(c.layout_preset)||!!c.button_size&&typeof c.button_size==='object'&&(c.layout_preset!=='free'||c.free_canvas===true);}
 function sizeValue(v){
   if(v==null||String(v).trim()===''||v==='auto')return '';
   const m=String(v).trim().match(/^(\d+(?:\.\d+)?)\s*(px|%)?$/i);
@@ -179,7 +179,7 @@ function modernGeometry(c,items,width,gap){
     }
   }else if(kind==='octagon'){
     const cut=1-1/Math.SQRT2,pitch=unit+g,small=Math.max(0,2*(cut*unit-(Math.SQRT2-1)*g));
-    const slots=[],reserved=new Set(),pending=[];
+    const slots=[],reserved=new Set(),pending=[];let cursor=0;
     const make=(key)=>{
       const m=/^(octagon|diamond):(\d+):(\d+)$/.exec(key||'');if(!m)return null;
       const row=Number(m[2]),col=Number(m[3]),diamond=m[1]==='diamond';
@@ -189,17 +189,18 @@ function modernGeometry(c,items,width,gap){
     };
     for(const b of items){const q=make(b.octagon_slot);if(q&&!reserved.has(q.key)){boxes.set(b.id,q);reserved.add(q.key);}else pending.push(b);}
     let row=0;
-    while(pending.length){
-      for(const kind of ['octagon','diamond'])for(let j=0;j<cols-(kind==='diamond'?1:0)&&pending.length;j++){
-        const q=make(kind+':'+row+':'+j);if(q&&!reserved.has(q.key)){boxes.set(pending.shift().id,q);reserved.add(q.key);}
+    while(cursor<pending.length){
+      for(const kind of ['octagon','diamond'])for(let j=0;j<cols-(kind==='diamond'?1:0)&&cursor<pending.length;j++){
+        const q=make(kind+':'+row+':'+j);if(q&&!reserved.has(q.key)){boxes.set(pending[cursor++].id,q);reserved.add(q.key);}
       }
       row++;
     }
-    const last=Math.max(0,...[...boxes.values()].map(q=>Number(q.key.split(':')[1])));
+    let last=0;for(const q of boxes.values())last=Math.max(last,Number(q.key.split(':')[1]));
     for(let r=0;r<=last+1;r++)for(const type of ['octagon','diamond'])for(let j=0;j<cols-(type==='diamond'?1:0);j++){
       const q=make(type+':'+r+':'+j);if(q)slots.push(q);
     }
-    return {boxes,height:Math.max(0,...[...boxes.values()].map(q=>q.top+q.height)),gap:g,columns:cols,octagonSlots:slots};
+    let height=0;for(const q of boxes.values())height=Math.max(height,q.top+q.height);
+    return {boxes,height,gap:g,columns:cols,octagonSlots:slots,octagonUnit:unit,octagonPitch:pitch,octagonDiamond:small};
   }else if(kind==='chevron'){
     const extra=g*Math.SQRT2,w=(width-(cols-1)*extra)/(1+.75*(cols-1)),h=w/2,pitch=.75*w+extra;
     for(let i=0;i<n;i++)put(i,(i%cols)*pitch,Math.floor(i/cols)*(h+g),w,h);
@@ -477,12 +478,34 @@ function halfHoneycombSlots(c,geo,width){
   }
   return out;
 }
-function modernHalfEnabled(c){return ['diamond','staggered'].includes(c.layout_preset)&&c.half_edge_enabled===true;}
+function modernHalfEnabled(c){return ['diamond','staggered','octagon'].includes(c.layout_preset)&&c.half_edge_enabled===true;}
 function halfLayoutEnabled(c){return modernHalfEnabled(c)||(c.outer_layout==='honeycomb'&&c.layout_preset!=='honeycomb_big_center'&&c.half_honeycomb_enabled===true);}
 function modernHalfSlots(c,geo,width){
   if(!modernHalfEnabled(c))return [];
   const full=[...geo.boxes.values()],first=full[0],cols=geo.columns,g=geo.gap,kind=c.layout_preset,out=[];
   if(!first||cols<2)return out;
+  if(kind==='octagon'){
+    const u=geo.octagonUnit,pitch=geo.octagonPitch,s=geo.octagonDiamond;
+    if(!u||!s)return out;
+    // The boundary cuts the same interstitial diamond lattice at its centre.
+    // Trim against the outer row, preserving the normal clearance on diagonals.
+    const bottom=geo.height,eps=1e-5,byRow=new Map();
+    for(const p of full){if(p.shape!=='octagon'||!p.octagonSlot)continue;const row=Math.round(p.top/pitch),col=Math.round(p.left/pitch);if(Math.abs(p.top-row*pitch)>eps||Math.abs(p.left-col*pitch)>eps)continue;if(!byRow.has(row))byRow.set(row,new Set());byRow.get(row).add(col);}
+    const polygon=p=>p.shape==='diamond'?[[.5,0],[1,.5],[.5,1],[0,.5]].map(([x,y])=>[p.left+x*p.width,p.top+y*p.height]):[[.2928932188,0],[.7071067812,0],[1,.2928932188],[1,.7071067812],[.7071067812,1],[.2928932188,1],[0,.7071067812],[0,.2928932188]].map(([x,y])=>[p.left+x*p.width,p.top+y*p.height]);
+    const h=Math.max(0,(s-g)/2),w=2*h;
+    if(!h)return out;
+    const add=(side,col,top)=>{
+      const left=(col+.5)*pitch+u/2-w/2,p={key:'octagon:'+side+':'+col,half:side,shape:'diamond',left,top,width:w,height:h,vertices:side==='top'?[[0,0],[1,0],[.5,1]]:[[.5,0],[1,1],[0,1]]};
+      if(full.every(q=>q.left>=left+w||q.left+q.width<=left||q.top>=top+h||q.top+q.height<=top||!polygonsOverlap(halfVertices(p,side),polygon(q))))out.push(p);
+    };
+    const last=Math.round((bottom-u)/pitch);
+    for(let col=0;col<cols-1;col++){
+      const a=byRow.get(0),b=byRow.get(last);
+      if(a?.has(col)&&a.has(col+1))add('top',col,0);
+      if(Math.abs(last*pitch+u-bottom)<eps&&b?.has(col)&&b.has(col+1))add('bottom',col,bottom-h);
+    }
+    return out;
+  }
   const w=first.width,h=first.height;
   if(full.some(p=>Math.abs(p.width-w)>1e-5||Math.abs(p.height-h)>1e-5))return out;
   const rectPoly=p=>[[p.left,p.top],[p.left+p.width,p.top],[p.left+p.width,p.top+p.height],[p.left,p.top+p.height]];
@@ -513,8 +536,8 @@ function modernHalfSlots(c,geo,width){
 }
 function calculateCompactGeometry(c,items,width,hidden=new Set()){
   const full=items.filter(b=>!b.half_slot),geo=compactFullGeometry({...c,buttons:full},full,width,hidden);
-  const slots=modernHalfEnabled(c)?modernHalfSlots(c,geo,width):halfHoneycombSlots(c,geo,width),used=new Set();const shift=Math.max(0,...slots.map(p=>-p.top));if(shift){for(const p of geo.boxes.values())p.top+=shift;for(const p of slots)p.top+=shift;geo.height+=shift;}
-  for(const b of items){if(!b.half_slot||used.has(b.half_slot)||(c.hide_mode==='reflow'&&hidden.has(b.id)))continue;const p=slots.find(q=>q.key===b.half_slot);if(p){used.add(p.key);geo.boxes.set(b.id,p);geo.height=Math.max(geo.height,p.top+p.height);}}
+  const slots=modernHalfEnabled(c)?modernHalfSlots(c,geo,width):halfHoneycombSlots(c,geo,width),used=new Set(),byKey=new Map(slots.map(p=>[p.key,p]));const shift=Math.max(0,...slots.map(p=>-p.top));if(shift){for(const p of geo.boxes.values())p.top+=shift;for(const p of slots)p.top+=shift;geo.height+=shift;}
+  for(const b of items){if(!b.half_slot||used.has(b.half_slot)||(c.hide_mode==='reflow'&&hidden.has(b.id)))continue;const p=byKey.get(b.half_slot);if(p){used.add(p.key);geo.boxes.set(b.id,p);geo.height=Math.max(geo.height,p.top+p.height);}}
   geo.halfSlots=slots.filter(p=>!used.has(p.key));return geo;
 }
 
@@ -528,7 +551,7 @@ function setHalfSlot(c,id,key,width){
   const b=c.buttons.find(x=>x.id===id);if(!b)return false;
   if(!key){delete b.half_slot;return true;}
   if(!availableHalfSlots(c,id,width).some(p=>p.key===key))return false;
-  resetOuterOverrides(b);b.half_slot=key;return true;
+  if(c.layout_preset==='octagon'){const geo=compactGeometry(c,c.buttons.map(x=>resolveButton(x,c.templates)),width);for(const item of c.buttons){const q=geo.boxes.get(item.id);if(item.id!==id&&q?.octagonSlot)item.octagon_slot=q.octagonSlot;}}resetOuterOverrides(b);b.half_slot=key;return true;
 }
 
 // Pin existing lattice assignments before swapping; no content or ID is replaced.

@@ -102,7 +102,7 @@ function centerRect(p,g,axis){
 
 // Optional compact outer layout. Old explicit grid YAML stays on the old
 // renderer until the user deliberately chooses the new size controls.
-function compactEnabled(c){return !!c.button_size&&typeof c.button_size==='object'&&(c.layout_preset!=='free'||c.free_canvas===true);}
+function compactEnabled(c){return MODERN_PRESETS.includes(c.layout_preset)||!!c.button_size&&typeof c.button_size==='object'&&(c.layout_preset!=='free'||c.free_canvas===true);}
 function sizeValue(v){
   if(v==null||String(v).trim()===''||v==='auto')return '';
   const m=String(v).trim().match(/^(\d+(?:\.\d+)?)\s*(px|%)?$/i);
@@ -200,7 +200,7 @@ function modernGeometry(c,items,width,gap){
     }
   }else if(kind==='octagon'){
     const cut=1-1/Math.SQRT2,pitch=unit+g,small=Math.max(0,2*(cut*unit-(Math.SQRT2-1)*g));
-    const slots=[],reserved=new Set(),pending=[];
+    const slots=[],reserved=new Set(),pending=[];let cursor=0;
     const make=(key)=>{
       const m=/^(octagon|diamond):(\d+):(\d+)$/.exec(key||'');if(!m)return null;
       const row=Number(m[2]),col=Number(m[3]),diamond=m[1]==='diamond';
@@ -210,17 +210,18 @@ function modernGeometry(c,items,width,gap){
     };
     for(const b of items){const q=make(b.octagon_slot);if(q&&!reserved.has(q.key)){boxes.set(b.id,q);reserved.add(q.key);}else pending.push(b);}
     let row=0;
-    while(pending.length){
-      for(const kind of ['octagon','diamond'])for(let j=0;j<cols-(kind==='diamond'?1:0)&&pending.length;j++){
-        const q=make(kind+':'+row+':'+j);if(q&&!reserved.has(q.key)){boxes.set(pending.shift().id,q);reserved.add(q.key);}
+    while(cursor<pending.length){
+      for(const kind of ['octagon','diamond'])for(let j=0;j<cols-(kind==='diamond'?1:0)&&cursor<pending.length;j++){
+        const q=make(kind+':'+row+':'+j);if(q&&!reserved.has(q.key)){boxes.set(pending[cursor++].id,q);reserved.add(q.key);}
       }
       row++;
     }
-    const last=Math.max(0,...[...boxes.values()].map(q=>Number(q.key.split(':')[1])));
+    let last=0;for(const q of boxes.values())last=Math.max(last,Number(q.key.split(':')[1]));
     for(let r=0;r<=last+1;r++)for(const type of ['octagon','diamond'])for(let j=0;j<cols-(type==='diamond'?1:0);j++){
       const q=make(type+':'+r+':'+j);if(q)slots.push(q);
     }
-    return {boxes,height:Math.max(0,...[...boxes.values()].map(q=>q.top+q.height)),gap:g,columns:cols,octagonSlots:slots};
+    let height=0;for(const q of boxes.values())height=Math.max(height,q.top+q.height);
+    return {boxes,height,gap:g,columns:cols,octagonSlots:slots,octagonUnit:unit,octagonPitch:pitch,octagonDiamond:small};
   }else if(kind==='chevron'){
     const extra=g*Math.SQRT2,w=(width-(cols-1)*extra)/(1+.75*(cols-1)),h=w/2,pitch=.75*w+extra;
     for(let i=0;i<n;i++)put(i,(i%cols)*pitch,Math.floor(i/cols)*(h+g),w,h);
@@ -498,12 +499,34 @@ function halfHoneycombSlots(c,geo,width){
   }
   return out;
 }
-function modernHalfEnabled(c){return ['diamond','staggered'].includes(c.layout_preset)&&c.half_edge_enabled===true;}
+function modernHalfEnabled(c){return ['diamond','staggered','octagon'].includes(c.layout_preset)&&c.half_edge_enabled===true;}
 function halfLayoutEnabled(c){return modernHalfEnabled(c)||(c.outer_layout==='honeycomb'&&c.layout_preset!=='honeycomb_big_center'&&c.half_honeycomb_enabled===true);}
 function modernHalfSlots(c,geo,width){
   if(!modernHalfEnabled(c))return [];
   const full=[...geo.boxes.values()],first=full[0],cols=geo.columns,g=geo.gap,kind=c.layout_preset,out=[];
   if(!first||cols<2)return out;
+  if(kind==='octagon'){
+    const u=geo.octagonUnit,pitch=geo.octagonPitch,s=geo.octagonDiamond;
+    if(!u||!s)return out;
+    // The boundary cuts the same interstitial diamond lattice at its centre.
+    // Trim against the outer row, preserving the normal clearance on diagonals.
+    const bottom=geo.height,eps=1e-5,byRow=new Map();
+    for(const p of full){if(p.shape!=='octagon'||!p.octagonSlot)continue;const row=Math.round(p.top/pitch),col=Math.round(p.left/pitch);if(Math.abs(p.top-row*pitch)>eps||Math.abs(p.left-col*pitch)>eps)continue;if(!byRow.has(row))byRow.set(row,new Set());byRow.get(row).add(col);}
+    const polygon=p=>p.shape==='diamond'?[[.5,0],[1,.5],[.5,1],[0,.5]].map(([x,y])=>[p.left+x*p.width,p.top+y*p.height]):[[.2928932188,0],[.7071067812,0],[1,.2928932188],[1,.7071067812],[.7071067812,1],[.2928932188,1],[0,.7071067812],[0,.2928932188]].map(([x,y])=>[p.left+x*p.width,p.top+y*p.height]);
+    const h=Math.max(0,(s-g)/2),w=2*h;
+    if(!h)return out;
+    const add=(side,col,top)=>{
+      const left=(col+.5)*pitch+u/2-w/2,p={key:'octagon:'+side+':'+col,half:side,shape:'diamond',left,top,width:w,height:h,vertices:side==='top'?[[0,0],[1,0],[.5,1]]:[[.5,0],[1,1],[0,1]]};
+      if(full.every(q=>q.left>=left+w||q.left+q.width<=left||q.top>=top+h||q.top+q.height<=top||!polygonsOverlap(halfVertices(p,side),polygon(q))))out.push(p);
+    };
+    const last=Math.round((bottom-u)/pitch);
+    for(let col=0;col<cols-1;col++){
+      const a=byRow.get(0),b=byRow.get(last);
+      if(a?.has(col)&&a.has(col+1))add('top',col,0);
+      if(Math.abs(last*pitch+u-bottom)<eps&&b?.has(col)&&b.has(col+1))add('bottom',col,bottom-h);
+    }
+    return out;
+  }
   const w=first.width,h=first.height;
   if(full.some(p=>Math.abs(p.width-w)>1e-5||Math.abs(p.height-h)>1e-5))return out;
   const rectPoly=p=>[[p.left,p.top],[p.left+p.width,p.top],[p.left+p.width,p.top+p.height],[p.left,p.top+p.height]];
@@ -534,8 +557,8 @@ function modernHalfSlots(c,geo,width){
 }
 function calculateCompactGeometry(c,items,width,hidden=new Set()){
   const full=items.filter(b=>!b.half_slot),geo=compactFullGeometry({...c,buttons:full},full,width,hidden);
-  const slots=modernHalfEnabled(c)?modernHalfSlots(c,geo,width):halfHoneycombSlots(c,geo,width),used=new Set();const shift=Math.max(0,...slots.map(p=>-p.top));if(shift){for(const p of geo.boxes.values())p.top+=shift;for(const p of slots)p.top+=shift;geo.height+=shift;}
-  for(const b of items){if(!b.half_slot||used.has(b.half_slot)||(c.hide_mode==='reflow'&&hidden.has(b.id)))continue;const p=slots.find(q=>q.key===b.half_slot);if(p){used.add(p.key);geo.boxes.set(b.id,p);geo.height=Math.max(geo.height,p.top+p.height);}}
+  const slots=modernHalfEnabled(c)?modernHalfSlots(c,geo,width):halfHoneycombSlots(c,geo,width),used=new Set(),byKey=new Map(slots.map(p=>[p.key,p]));const shift=Math.max(0,...slots.map(p=>-p.top));if(shift){for(const p of geo.boxes.values())p.top+=shift;for(const p of slots)p.top+=shift;geo.height+=shift;}
+  for(const b of items){if(!b.half_slot||used.has(b.half_slot)||(c.hide_mode==='reflow'&&hidden.has(b.id)))continue;const p=byKey.get(b.half_slot);if(p){used.add(p.key);geo.boxes.set(b.id,p);geo.height=Math.max(geo.height,p.top+p.height);}}
   geo.halfSlots=slots.filter(p=>!used.has(p.key));return geo;
 }
 
@@ -549,7 +572,7 @@ function setHalfSlot(c,id,key,width){
   const b=c.buttons.find(x=>x.id===id);if(!b)return false;
   if(!key){delete b.half_slot;return true;}
   if(!availableHalfSlots(c,id,width).some(p=>p.key===key))return false;
-  resetOuterOverrides(b);b.half_slot=key;return true;
+  if(c.layout_preset==='octagon'){const geo=compactGeometry(c,c.buttons.map(x=>resolveButton(x,c.templates)),width);for(const item of c.buttons){const q=geo.boxes.get(item.id);if(item.id!==id&&q?.octagonSlot)item.octagon_slot=q.octagonSlot;}}resetOuterOverrides(b);b.half_slot=key;return true;
 }
 
 // Pin existing lattice assignments before swapping; no content or ID is replaced.
@@ -1831,7 +1854,7 @@ installMethods(FlexButtonEditor, {
   },
   compactEditor(panel,cfg,selected){
     this.field(panel,'outer_preview_mode',this._outerPreviewMode||'all',v=>{this._outerPreviewMode=v;this.render();},{options:['all','live','selected']});const stage=node('div','fb-unified-layout fb-compact-editor');if(this._touchDrag)stage.classList.add('fb-drag-enabled');panel.append(stage);this.mountLayoutPreview(stage,cfg);
-    const live=this.layoutPreview,items=cfg.buttons,nodes=new Map(),manualKey=manualPositionKey(cfg);const picker=node('select');picker.setAttribute('aria-label',this.t('select_overlapping_button'));for(const b of items){const opt=node('option');opt.value=b.id;opt.textContent=b.name||b.id;picker.append(opt);}picker.value=selected?.id||'';picker.addEventListener('change',()=>{this.selectedButton=picker.value;this.render();});const label=node('label');label.textContent=this.t('select_overlapping_button');label.append(picker);panel.insertBefore(label,stage);
+    const live=this.layoutPreview,items=cfg.buttons,nodes=new Map(),manualKey=manualPositionKey(cfg),viewFor=id=>live.views.find(v=>v.b.id===id);const picker=node('select');picker.setAttribute('aria-label',this.t('select_overlapping_button'));for(const b of items){const opt=node('option');opt.value=b.id;opt.textContent=b.name||b.id;picker.append(opt);}picker.value=selected?.id||'';picker.addEventListener('change',()=>{this.selectedButton=picker.value;this.render();});const label=node('label');label.textContent=this.t('select_overlapping_button');label.append(picker);panel.insertBefore(label,stage);
     const snap=!!manualKey&&cfg.snap_enabled!==false&&this._snapEnabled!==false,step=this._snapGrid??5,regularHoney=cfg.outer_layout==='honeycomb'&&cfg.layout_preset!=='honeycomb_big_center';
     const ghostPreview=node('div','fb-drag-ghost');ghostPreview.hidden=true;ghostPreview.setAttribute('aria-hidden','true');stage.append(ghostPreview);const ghosts=node('div','fb-snap-slots'),guideX=node('div','fb-snap-guide fb-snap-x'),guideY=node('div','fb-snap-guide fb-snap-y');
     guideX.hidden=guideY.hidden=true;stage.append(ghosts,guideX,guideY);
@@ -1867,7 +1890,7 @@ installMethods(FlexButtonEditor, {
       box.addEventListener('pointercancel',()=>{clean();this.render();});box.addEventListener('lostpointercapture',()=>{if(gesture){clean();this.render();}});
       box.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();this.selectedButton=item.id;this.render();}else if(!item.half_slot&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();const from=items.indexOf(item),to=from+(['ArrowUp','ArrowLeft'].includes(e.key)?-1:1);this.layoutEdit(()=>{if(manualKey){const p=live._packedGeometry?.boxes.get(item.id),w=stage.clientWidth||320,step=e.shiftKey?10:1;if(p)item[manualKey]={x:clamp(p.left+(e.key==='ArrowLeft'?-step:e.key==='ArrowRight'?step:0),0,Math.max(0,w-p.width))/w,y:Math.max(0,p.top+(e.key==='ArrowUp'?-step:e.key==='ArrowDown'?step:0))/w};}else reorderList(items,from,to);this.selectedButton=item.id;});}});
     }
-    const sync=()=>{if(!stage.isConnected)return;const width=stage.clientWidth;if(!width)return;if(live._width!==width){live._width=width;live.reflow();}const geo=live._packedGeometry;if(!geo)return;slots=regularHoney?honeycombSnapSlots(cfg,items.map(b=>resolveButton(b,cfg.templates)),width):[];ghosts.replaceChildren();let extent=geo.height;if(cfg.layout_preset==='octagon'){const occupied=new Set([...geo.boxes.values()].map(p=>p.octagonSlot));for(const p of geo.octagonSlots||[]){if(occupied.has(p.key)||p.top>=geo.height||p.shape!=='diamond')continue;const ghost=node('button','fb-half-slot');ghost.type='button';ghost.textContent='+';ghost.setAttribute('aria-label',this.t('octagon_position')+' '+p.key);Object.assign(ghost.style,{left:p.left+'px',top:p.top+'px',width:p.width+'px',height:p.height+'px',clipPath:'polygon(50% 0,100% 50%,50% 100%,0 50%)'});ghost.addEventListener('click',()=>this.emptySlotTap(p.key,()=>this.addVisualButton(cfg,p)));ghosts.append(ghost);extent=Math.max(extent,p.top+p.height);}}for(const p of slots){const occupied=[...geo.boxes.values()].some(q=>sameSlot(q,p)||hexOverlap(p,q,0));if(occupied)continue;const ghost=node('button','fb-snap-slot');ghost.type='button';ghost.setAttribute('aria-label',this.t('snap_empty_slot'));ghost.textContent='+';Object.assign(ghost.style,{left:p.left+'px',top:p.top+'px',width:p.width+'px',height:p.height+'px'});ghost.addEventListener('click',()=>this.emptySlotTap('full:'+(p.snapSlot?`${p.snapSlot.x}:${p.snapSlot.y}`:`${p.left}:${p.top}`),()=>this.addVisualButton(cfg,p)));ghosts.append(ghost);extent=Math.max(extent,p.top+p.height);}for(const p of geo.halfSlots||[]){const ghost=node('button','fb-half-slot');ghost.type='button';ghost.textContent='+';ghost.setAttribute('aria-label',this.t('add_half_honeycomb')+' '+p.key);Object.assign(ghost.style,{left:p.left+'px',top:p.top+'px',width:p.width+'px',height:p.height+'px',clipPath:'polygon('+halfVertices(p,p.half).map(([x,y])=>((x-p.left)/p.width*100)+'% '+((y-p.top)/p.height*100)+'%').join(',')+')'});ghost.addEventListener('click',()=>this.emptySlotTap('half:'+p.key,()=>this.addVisualButton(cfg,p,true)));ghosts.append(ghost);extent=Math.max(extent,p.top+p.height);}stage.style.height=extent+'px';for(const n of nodes.values())n.hidden=true;for(const [id,p] of geo.boxes){const n=nodes.get(id);if(n){n.hidden=this._outerPreviewMode==='selected'&&id!==selected?.id;if(!p.half){const tile=live.views.find(v=>v.b.id===id)?.tile;if(tile)n.style.clipPath=getComputedStyle(tile).clipPath;}if(p.half)n.style.clipPath='polygon('+halfVertices(p,p.half).map(([x,y])=>((x-p.left)/p.width*100)+'% '+((y-p.top)/p.height*100)+'%').join(',')+')';Object.assign(n.style,{left:p.left+'px',top:p.top+'px',width:p.width+'px',height:p.height+'px'});}}};
+    const sync=()=>{if(!stage.isConnected)return;const width=stage.clientWidth;if(!width)return;if(live._width!==width){live._width=width;live.reflow();}const geo=live._packedGeometry;if(!geo)return;if(stage._lastGeometry===geo)return;stage._lastGeometry=geo;const viewsById=new Map(live.views.map(v=>[v.b.id,v]));slots=regularHoney?honeycombSnapSlots(cfg,items.map(b=>resolveButton(b,cfg.templates)),width):[];ghosts.replaceChildren();let extent=geo.height;if(cfg.layout_preset==='octagon'){const occupied=new Set([...geo.boxes.values()].map(p=>p.octagonSlot));for(const p of geo.octagonSlots||[]){if(occupied.has(p.key)||p.top>=geo.height||p.shape!=='diamond')continue;const ghost=node('button','fb-half-slot');ghost.type='button';ghost.textContent='+';ghost.setAttribute('aria-label',this.t('octagon_position')+' '+p.key);Object.assign(ghost.style,{left:p.left+'px',top:p.top+'px',width:p.width+'px',height:p.height+'px',clipPath:'polygon(50% 0,100% 50%,50% 100%,0 50%)'});ghost.addEventListener('click',()=>this.emptySlotTap(p.key,()=>this.addVisualButton(cfg,p)));ghosts.append(ghost);extent=Math.max(extent,p.top+p.height);}}for(const p of slots){const occupied=[...geo.boxes.values()].some(q=>sameSlot(q,p)||hexOverlap(p,q,0));if(occupied)continue;const ghost=node('button','fb-snap-slot');ghost.type='button';ghost.setAttribute('aria-label',this.t('snap_empty_slot'));ghost.textContent='+';Object.assign(ghost.style,{left:p.left+'px',top:p.top+'px',width:p.width+'px',height:p.height+'px'});ghost.addEventListener('click',()=>this.emptySlotTap('full:'+(p.snapSlot?`${p.snapSlot.x}:${p.snapSlot.y}`:`${p.left}:${p.top}`),()=>this.addVisualButton(cfg,p)));ghosts.append(ghost);extent=Math.max(extent,p.top+p.height);}for(const p of geo.halfSlots||[]){const ghost=node('button','fb-half-slot');ghost.type='button';ghost.textContent='+';ghost.setAttribute('aria-label',this.t('add_half_honeycomb')+' '+p.key);Object.assign(ghost.style,{left:p.left+'px',top:p.top+'px',width:p.width+'px',height:p.height+'px',clipPath:'polygon('+halfVertices(p,p.half).map(([x,y])=>((x-p.left)/p.width*100)+'% '+((y-p.top)/p.height*100)+'%').join(',')+')'});ghost.addEventListener('click',()=>this.emptySlotTap('half:'+p.key,()=>this.addVisualButton(cfg,p,true)));ghosts.append(ghost);extent=Math.max(extent,p.top+p.height);}stage.style.height=extent+'px';for(const n of nodes.values())n.hidden=true;for(const [id,p] of geo.boxes){const n=nodes.get(id);if(n){n.hidden=this._outerPreviewMode==='selected'&&id!==selected?.id;if(!p.half){const tile=viewsById.get(id)?.tile;if(tile)n.style.clipPath=getComputedStyle(tile).clipPath;}if(p.half)n.style.clipPath='polygon('+halfVertices(p,p.half).map(([x,y])=>((x-p.left)/p.width*100)+'% '+((y-p.top)/p.height*100)+'%').join(',')+')';Object.assign(n.style,{left:p.left+'px',top:p.top+'px',width:p.width+'px',height:p.height+'px'});}}};
     sync();this.refreshRasterVisibility();if(typeof ResizeObserver==='function'){this._layoutObserver=new ResizeObserver(()=>requestAnimationFrame(sync));this._layoutObserver.observe(stage);}
   },
   compactSizeFields(panel,cfg,selected,selectedPanel){
@@ -1883,11 +1906,11 @@ installMethods(FlexButtonEditor, {
     }else if(enabled&&['two_columns','three_columns','horizontal','vertical'].includes(preset)){
       const count=compactColumnCount(cfg,320,8),note=node('small');note.textContent=this.t('buttons_per_row')+': '+count+' · '+this.t('columns_from_preset');sizePanel.append(note);
     }
-    if(['diamond','staggered'].includes(preset))this.field(sizePanel,'enable_half_honeycomb',!!cfg.half_edge_enabled,v=>this.layoutEdit(()=>{if(v)activate();cfg.half_edge_enabled=v;}),{type:'checkbox'});
+    if(['diamond','staggered','octagon'].includes(preset))this.field(sizePanel,'enable_half_honeycomb',!!cfg.half_edge_enabled,v=>this.layoutEdit(()=>{if(v)activate();cfg.half_edge_enabled=v;}),{type:'checkbox'});
     if(preset==='honeycomb')this.field(sizePanel,'enable_half_honeycomb',!!cfg.half_honeycomb_enabled,v=>this.layoutEdit(()=>{if(v)activate();cfg.half_honeycomb_enabled=v;}),{type:'checkbox'});const manualKey=manualPositionKey(cfg);if(enabled&&manualKey){const magnet=node('div','fb-magnet-settings');magnet.dataset.section='magnet_settings';sizePanel.append(magnet);this.field(magnet,'snap_enabled',cfg.snap_enabled!==false,v=>this.layoutEdit(()=>{cfg.snap_enabled=v;}),{type:'checkbox'});if(cfg.snap_enabled!==false&&preset!=='honeycomb')this.field(magnet,'snap_grid',String(this._snapGrid??5),v=>{this._snapGrid=Number(v);this.render();},{options:['0','5','10','20']});if(selected)this.action(selectedPanel,'reset_selected_position',()=>this.layoutEdit(()=>{resetManualPosition(cfg,selected.id,this.layoutPreview?._width||320);delete selected.honeycomb_snap_slot;}),!selected[manualKey]&&!selected.honeycomb_snap_slot);const note=node('small');note.textContent=this.t('manual_placement_hint');magnet.append(note);this.action(magnet,'reset_manual_positions',()=>this.layoutEdit(()=>{for(const b of cfg.buttons){delete b[manualKey];delete b.honeycomb_snap_slot;}}),!cfg.buttons.some(b=>b[manualKey]||b.honeycomb_snap_slot));if(selected&&preset==='honeycomb_big_center')this.action(selectedPanel,'set_big_center',()=>this.layoutEdit(()=>{reorderList(cfg.buttons,cfg.buttons.indexOf(selected),0);for(const b of cfg.buttons)delete b[manualKey];}),cfg.buttons[0]===selected);}
     pair(cfg,['compact_width','compact_height']);const hint=node('small');hint.textContent=this.t('compact_size_hint');sizePanel.append(hint);
     if(!enabled)this.action(sizePanel,'enable_compact_layout',()=>this.layoutEdit(activate));
-    if(selected&&enabled&&preset==='octagon'){const w=this.layoutPreview?._width||320,geo=compactGeometry(cfg,cfg.buttons.map(b=>resolveButton(b,cfg.templates)),w),choices=geo.octagonSlots||[];const input=this.field(selectedPanel,'octagon_position',geo.boxes.get(selected.id)?.octagonSlot||'auto',v=>this.layoutEdit(()=>{setOctagonSlot(cfg,selected.id,v==='auto'?null:v,w);}),{options:['auto',...choices.map(q=>q.key)]});for(const option of input.options){const q=choices.find(p=>p.key===option.value);if(q){const [,r,col]=q.key.split(':');const owner=cfg.buttons.find(b=>geo.boxes.get(b.id)?.octagonSlot===q.key);option.textContent=this.t(q.shape)+' · '+(Number(r)+1)+' / '+(Number(col)+1)+(owner?' · '+(owner.name||owner.id):'');}}}
+    if(selected&&enabled&&preset==='octagon'&&!selected.half_slot){const w=this.layoutPreview?._width||320,geo=this.layoutPreview?._packedGeometry||compactGeometry(cfg,cfg.buttons.map(b=>resolveButton(b,cfg.templates)),w),choices=geo.octagonSlots||[],byKey=new Map(choices.map(q=>[q.key,q])),owners=new Map(cfg.buttons.map(b=>[geo.boxes.get(b.id)?.octagonSlot,b]));const input=this.field(selectedPanel,'octagon_position',geo.boxes.get(selected.id)?.octagonSlot||'auto',v=>this.layoutEdit(()=>{setOctagonSlot(cfg,selected.id,v==='auto'?null:v,w);}),{options:['auto',...choices.map(q=>q.key)]});for(const option of input.options){const q=byKey.get(option.value);if(q){const [,r,col]=q.key.split(':');const owner=owners.get(q.key);option.textContent=this.t(q.shape)+' · '+(Number(r)+1)+' / '+(Number(col)+1)+(owner?' · '+(owner.name||owner.id):'');}}}
     if(selected&&enabled&&halfLayoutEnabled(cfg)){const w=this.layoutPreview?._width||320,choices=availableHalfSlots(cfg,selected.id,w).map(p=>p.key);if(selected.half_slot&&!choices.includes(selected.half_slot))choices.unshift(selected.half_slot);const cellKind=this.field(selectedPanel,'honeycomb_cell_kind',selected.half_slot||'full',v=>this.layoutEdit(()=>{setHalfSlot(cfg,selected.id,v==='full'?null:v,w);}),{options:['full',...choices]});for(const option of cellKind.options){if(option.value==='full')continue;const parts=option.value.split(':'),side=parts.length===3?parts[1]:parts[0],col=parts.at(-1);option.textContent=this.t('half_honeycomb')+' · '+this.t(side)+' '+(Number(col)+1);}}
     if(selected&&enabled&&!selected.half_slot){const label=node('strong');label.textContent=this.t('selected_button_size')+': '+(selected.name||selected.id);selectedPanel.append(label);pair(selected,['compact_local_width','compact_local_height']);}
     if(enabled)this.field(sizePanel,'gap',cfg.outer_layout==='honeycomb'?cfg.honeycomb_gap??cfg.gap??2:cfg.gap??2,v=>this.layoutEdit(()=>{cfg[cfg.outer_layout==='honeycomb'?'honeycomb_gap':'gap']=int(v,2,0,40);}),{type:'number',min:0,max:40});

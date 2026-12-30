@@ -447,7 +447,7 @@ assert.equal(c.alarmLayer({}),101);assert.equal(c.alarmLayer({z:0}),0);assert.eq
 {const alarms=[{id:'one',show:'text_icon'},{id:'two',show:'text_icon'}],g=c.grid({cols:10,rows:10});assert.equal(c.alarmPlan(alarms,()=> 'button',g).messages.length,1);assert.equal(c.alarmPlan(alarms,()=> 'button',g,true).messages.length,2);}
 
 {
-  assert.equal(c.EDITOR_PRESETS.length,14);assert.equal(c.legacyRasterCount({layout_preset:'three_columns',buttons:[]}),3);
+  assert.deepEqual(Array.from(c.EDITOR_PRESETS),['rectangular','honeycomb','honeycomb_big_center','diamond','bento','staggered','hub','orbit','arc','capsule','radial','octagon','chevron','free']);assert.equal(c.legacyRasterCount({layout_preset:'three_columns',buttons:[]}),3);
   const cfg={layout_preset:'honeycomb',outer_layout:'honeycomb',compact_honeycomb_columns:5,button_size:{width:'80px'},half_honeycomb_enabled:true,gap:2,buttons:Array.from({length:10},(_,i)=>({id:'h'+i}))};
   const base=c.compactGeometry(cfg,cfg.buttons,450);assert.equal(base.halfSlots.length,5);
   const slot=base.halfSlots[0];cfg.buttons.push({id:'half',half_slot:slot.key});
