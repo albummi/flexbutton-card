@@ -93,4 +93,4 @@ function valueGradient(states,e){
   const rgb=s=>s.color.match(/[0-9a-f]{2}/gi).map(x=>parseInt(x,16));
   const x=rgb(a),y=rgb(b);return 'rgb('+x.map((v,i)=>Math.round(v+(y[i]-v)*t)).join(',')+')';
 }
-function viewportVisible(e,width){const minimum=numeric(e.min_viewport_width);return minimum===null||minimum<=0||width>=minimum;}
+function viewportVisible(e,width){const minimum=numeric(e.min_viewport_width)??0;return minimum<=0||width>=minimum;}

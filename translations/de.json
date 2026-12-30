@@ -545,5 +545,10 @@
   "frame_duration": "Umlaufdauer (s)",
   "frame_length": "Segmentlänge (%)",
   "frame_glow": "Leuchteffekt",
-  "frame_animated": "Animierter Rahmen"
+  "frame_animated": "Animierter Rahmen",
+  "dynamic_query_hint": "Wähle die gewünschten Filter. Leere Filter gelten für alle Werte. Die passenden Entitäten erzeugen automatisch Buttons oder Elemente.",
+  "dynamic_filters": "Entitäten auswählen",
+  "dynamic_appearance": "Darstellung und Reihenfolge",
+  "dynamic_results": "Passende Entitäten",
+  "dynamic_edit_hint": "Doppeltippen: dynamische Regel bearbeiten"
 }

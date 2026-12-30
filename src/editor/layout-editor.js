@@ -1,6 +1,7 @@
 /* FlexButtonEditor – layout-editor. */
 installMethods(FlexButtonEditor, {
   openVisualButton(id){
+    if(id.startsWith('dynamic:')){this.openDynamicQuery(id);return;}
     if(this._layoutDirty){if(!window.confirm(this.t('layout_discard_confirm')))return;this._layoutDraft=null;this._layoutDirty=false;}
     this.scope='inner';this.editingTemplate=null;this.selectedButton=id;this.selectedElement=null;this.render();
   },

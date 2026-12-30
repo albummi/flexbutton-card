@@ -545,5 +545,10 @@
   "frame_duration": "Durata giro (s)",
   "frame_length": "Lunghezza segmento (%)",
   "frame_glow": "Bagliore",
-  "frame_animated": "Cornice animata"
+  "frame_animated": "Cornice animata",
+  "dynamic_query_hint": "Seleziona i filtri. I filtri vuoti corrispondono a tutti i valori. Le entità corrispondenti creano pulsanti o elementi.",
+  "dynamic_filters": "Seleziona entità",
+  "dynamic_appearance": "Aspetto e ordine",
+  "dynamic_results": "Entità corrispondenti",
+  "dynamic_edit_hint": "Doppio tocco: modifica regola dinamica"
 }

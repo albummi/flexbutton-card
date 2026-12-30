@@ -545,5 +545,10 @@
   "frame_duration": "Duración de vuelta (s)",
   "frame_length": "Longitud del segmento (%)",
   "frame_glow": "Resplandor",
-  "frame_animated": "Marco animado"
+  "frame_animated": "Marco animado",
+  "dynamic_query_hint": "Selecciona los filtros. Los filtros vacíos coinciden con todos los valores. Las entidades coincidentes crean botones o elementos.",
+  "dynamic_filters": "Seleccionar entidades",
+  "dynamic_appearance": "Aspecto y orden",
+  "dynamic_results": "Entidades coincidentes",
+  "dynamic_edit_hint": "Doble toque: editar regla dinámica"
 }
