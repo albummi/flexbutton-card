@@ -550,5 +550,8 @@
   "dynamic_filters": "Seleziona entità",
   "dynamic_appearance": "Aspetto e ordine",
   "dynamic_results": "Entità corrispondenti",
-  "dynamic_edit_hint": "Doppio tocco: modifica regola dinamica"
+  "dynamic_edit_hint": "Doppio tocco: modifica regola dinamica",
+  "auto_domain": "Domini entità (es. binary_sensor)",
+  "auto_device_class": "Classi dispositivo (es. door, window)",
+  "auto_icon_hint": "Filtri separati da virgola. Senza filtri si usa la categoria delle entità salvate; senza esempio nessuna selezione automatica."
 }

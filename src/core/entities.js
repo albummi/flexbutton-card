@@ -17,7 +17,8 @@ function areaEntities(h,area){
 function entitiesFor(h,b,e){
   const own=[...asList(e.entities),...asList(e.entity)],mode=e.source||(own.length?'manual':'auto');const exclude=new Set(asList(e.exclude));const area=e.area||b.area;
   if(mode==='manual')return [...new Set(own)].filter(id=>typeof id==='string'&&id.includes('.')&&!exclude.has(id));
-  let auto=areaEntities(h,area).filter(id=>h.states[id]&&kindMatch(id,h.states[id],e.type)&&(['battery','offline'].includes(e.type)||!h.entities?.[id]?.entity_category));
+  const generic=e.type==='icon',domains=asList(e.auto_domain),classes=asList(e.auto_device_class),seed=[...own,...asList(e.condition?.entity)],inferredDomains=[...new Set(seed.map(id=>id.split('.')[0]))],inferredClasses=[...new Set(seed.map(id=>h.states[id]?.attributes?.device_class).filter(Boolean))];const match=id=>{if(!generic)return kindMatch(id,h.states[id],e.type);const domain=id.split('.')[0],deviceClass=h.states[id]?.attributes?.device_class;const ds=domains.length?domains:inferredDomains,cs=classes.length?classes:domains.length?[]:inferredClasses;return (ds.length||cs.length)&&(!ds.length||ds.includes(domain))&&(!cs.length||cs.includes(deviceClass));};
+  let auto=areaEntities(h,area).filter(id=>h.states[id]&&match(id)&&(['battery','offline'].includes(e.type)||!h.entities?.[id]?.entity_category));
   if(['light','brightness','color','color_temperature','hue','saturation','power'].includes(e.type)){
     auto=auto.sort((a,b)=>(h.states[b]?.attributes?.entity_id?.length||0)-(h.states[a]?.attributes?.entity_id?.length||0));
     // Match RoomPilot's preferred area light group, without also targeting its members.
@@ -32,7 +33,7 @@ function entitiesFor(h,b,e){
       if(group)auto=[group];
     }
   }
-  const inc=asList(e.include);
+  const inc=asList(e.include);if(generic&&!domains.length&&!classes.length&&!inferredClasses.length&&seed.length)auto=auto.filter(id=>seed.includes(id));if(generic&&seed.length&&!domains.length&&!classes.length)auto=[...new Set([...auto,...seed.filter(id=>areaEntities(h,area).includes(id)&&h.states[id])])];
   const ids=['power','window','door','openings','lock','switch','cover','battery','offline','presence','vacuum'].includes(e.type)?[...auto,...inc]:[...inc,...auto];
   return [...new Set(ids)].filter(id=>typeof id==='string'&&id.includes('.')&&!exclude.has(id));
 }

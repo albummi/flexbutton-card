@@ -550,5 +550,8 @@
   "dynamic_filters": "Entitäten auswählen",
   "dynamic_appearance": "Darstellung und Reihenfolge",
   "dynamic_results": "Passende Entitäten",
-  "dynamic_edit_hint": "Doppeltippen: dynamische Regel bearbeiten"
+  "dynamic_edit_hint": "Doppeltippen: dynamische Regel bearbeiten",
+  "auto_domain": "Entitätsdomains (z. B. binary_sensor)",
+  "auto_device_class": "Geräteklassen (z. B. door, window)",
+  "auto_icon_hint": "Kommagetrennte Filter. Ohne Filter werden gespeicherte Entitäten als Kategorie-Vorlage verwendet; ohne Vorlage keine automatische Auswahl."
 }

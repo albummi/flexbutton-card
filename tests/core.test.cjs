@@ -703,3 +703,17 @@ console.log('Viewport default and legacy explicit thresholds passed');
  assert.equal(c.actionEntity(h,b,undefined,{}),'sensor.b');
 }
 console.log('Shared action entity resolution passed');
+
+{
+ const states={'binary_sensor.tur_bad_contact':{state:'on',attributes:{device_class:'door'}},'binary_sensor.fenster':{state:'off',attributes:{device_class:'window'}},'binary_sensor.presence':{state:'on',attributes:{device_class:'occupancy'}},'media_player.bad':{state:'playing',attributes:{}},'switch.bad':{state:'on',attributes:{}},'binary_sensor.hidden':{state:'on',attributes:{device_class:'door'}}};
+ const entities=Object.fromEntries(Object.keys(states).map(id=>[id,{device_id:'bad'}]));entities['binary_sensor.hidden'].hidden_by='user';const h={states,entities,devices:{bad:{area_id:'bad'}}},b={area:'bad'};
+ const e={type:'icon',source:'auto',entities:['binary_sensor.tur_bad_contact'],visibility:'active',condition:{entity:'binary_sensor.tur_bad_contact',trigger:'equals',value:'on'}};
+ assert.equal(JSON.stringify(c.entitiesFor(h,b,e)),JSON.stringify(['binary_sensor.tur_bad_contact']));assert.equal(c.displayVisible(h,e,[states['binary_sensor.tur_bad_contact']]),true);
+ assert.equal(JSON.stringify(c.entitiesFor(h,b,{type:'icon',source:'auto',auto_domain:['media_player']})),JSON.stringify(['media_player.bad']));
+ assert.equal(JSON.stringify(c.entitiesFor(h,b,{type:'icon',source:'auto',auto_device_class:['occupancy']})),JSON.stringify(['binary_sensor.presence']));
+ assert.equal(JSON.stringify(c.entitiesFor(h,b,{type:'icon',source:'auto',auto_domain:['switch']})),JSON.stringify(['switch.bad']));
+ assert.equal(c.entitiesFor(h,b,{type:'icon',source:'auto'}).length,0);
+ assert.equal(c.actionEntity(h,b,{type:'icon',source:'manual',entities:['switch.bad','media_player.bad']},{}),'switch.bad');
+ assert.equal(c.actionEntity(h,b,e,{}),'binary_sensor.tur_bad_contact');
+}
+console.log('Generic icon area discovery and action defaults passed');

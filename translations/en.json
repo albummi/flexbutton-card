@@ -550,5 +550,8 @@
   "dynamic_filters": "Select entities",
   "dynamic_appearance": "Appearance and order",
   "dynamic_results": "Matching entities",
-  "dynamic_edit_hint": "Double tap: edit dynamic rule"
+  "dynamic_edit_hint": "Double tap: edit dynamic rule",
+  "auto_domain": "Entity domains (e.g. binary_sensor)",
+  "auto_device_class": "Device classes (e.g. door, window)",
+  "auto_icon_hint": "Comma-separated filters. Without filters, saved entities provide the category; without a seed, no automatic selection."
 }
