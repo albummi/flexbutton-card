@@ -10,6 +10,14 @@ def main():
             page.goto(url);page.wait_for_function("window.ready")
             card=page.locator("flexbutton-card")
             assert card.locator(".tile").count()==4
+            page.evaluate("""() => {window._beforeMarquee=structuredClone(window.card.config);const h=window.mockHass;window.card.hass={...h,states:{...h.states,'media_player.marquee':{state:'playing',attributes:{media_title:'A very long title '.repeat(30)}}}};window.card.setConfig({grid:{cols:4,rows:1},buttons:[{id:'marquee',elements:[{id:'title',type:'nowplaying',entity:'media_player.marquee',position:{x:1,y:1,w:2,h:2}}]}]});}""")
+            page.wait_for_function("() => !!window.card.shadowRoot.querySelector('.fb-nowplaying.overflow')")
+            assert card.locator(".fb-nowplaying-track").evaluate("(n)=>getComputedStyle(n).animationName")=="fb-nowplaying-scroll"
+            page.emulate_media(reduced_motion="reduce")
+            assert card.locator(".fb-nowplaying-track").evaluate("(n)=>getComputedStyle(n).animationName")=="none"
+            page.emulate_media(reduced_motion="no-preference")
+            page.evaluate("window.card.hass=window.mockHass;window.card.setConfig(window._beforeMarquee)")
+
             page.evaluate("""() => {window._beforeAnimation=structuredClone(window.card.config);window.card.setConfig({buttons:[{id:'animation',main:{animation:'spin'},elements:[{id:'pulse',type:'icon',entity:'switch.pump',visibility:'always',animation:'pulse',position:{x:1,y:1,w:3,h:3}},{id:'blink',type:'icon',animation:'blink',position:{x:4,y:1,w:3,h:3}}]}]});}""")
             assert card.locator(".item.fb-state-pulse").count()==1
             assert card.locator(".item.fb-state-blink").count()==1

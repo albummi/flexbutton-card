@@ -550,5 +550,8 @@
   "dynamic_filters": "Seleccionar entidades",
   "dynamic_appearance": "Aspecto y orden",
   "dynamic_results": "Entidades coincidentes",
-  "dynamic_edit_hint": "Doble toque: editar regla dinámica"
+  "dynamic_edit_hint": "Doble toque: editar regla dinámica",
+  "auto_domain": "Dominios de entidad (p. ej. binary_sensor)",
+  "auto_device_class": "Clases de dispositivo (p. ej. door, window)",
+  "auto_icon_hint": "Filtros separados por comas. Sin filtros se usa la categoría de entidades guardadas; sin ejemplo no hay selección automática."
 }

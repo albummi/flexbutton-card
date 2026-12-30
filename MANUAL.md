@@ -61,3 +61,6 @@ All new elements default to `min_viewport_width: 0`. An omitted value is equival
 
 ### Inner editor and action targets
 The action entity is derived using the same resolver as runtime actions, including manual entity lists and automatic area selection; explicit targets take precedence. The touch context menu is centered in the visible viewport with 44 px minimum controls. Inner drag commits retain the editor DOM, update the affected preview and grid positions, and add an undo entry. Ghost previews are created only after movement and avoid repeated layout computation while visible. Actual iPhone acceptance remains pending.
+
+### Generic icon auto discovery and Now Playing
+Generic icons can use `source: auto`, `auto_domain: [binary_sensor]` and `auto_device_class: [door, opening, garage_door]`. Filters are optional only when saved entities/condition supply a category; otherwise no indiscriminate room scan. Explicit include/exclude remain supported, and area assignment uses entity override before device area. The editor displays matching count. Now Playing text automatically scrolls on overflow, with pauses and return; short text remains static. Separate metadata elements may use `attribute: media_artist` or `media_album_name`. Reduced motion disables movement. This feature is independent from alarm messages (no alarm marquee).
