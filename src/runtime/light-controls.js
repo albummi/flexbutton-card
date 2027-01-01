@@ -22,7 +22,7 @@ installMethods(FlexButtonCard, {
 installMethods(FlexButtonCard,{
  bindMainLightSlider(tile,b,actions){
   const cfg=b.light_slider||{},direction=cfg.direction||'bottom-top',horizontal=['left-right','right-left'].includes(direction),preview=this.config.editor_preview;
-  const fill=node('div','fb-main-slider-fill');fill.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:0;opacity:.65;border-radius:inherit';tile.insertBefore(fill,tile.querySelector('.main'));if(!preview)tile.style.touchAction=horizontal?'pan-y':'pan-x';
+  const fill=node('div','fb-main-slider-fill');fill.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:0;opacity:.65;border-radius:inherit';tile.insertBefore(fill,tile.children[1]||null);if(!preview)tile.style.touchAction=horizontal?'pan-y':'pan-x';
   const targets=()=>{const h=this._hass;if(!h)return [];const explicit=[...asList(b.light_entity),...asList(b.light_entities)].filter(id=>typeof id==='string'&&id.startsWith('light.')),own=asList(b.entity).filter(id=>typeof id==='string'&&id.startsWith('light.'));return [...new Set(explicit.length?explicit:own.length?own:buttonLightIds(h,b))].filter(id=>compatibleLight(h.states[id],'brightness'));};
   let active=false,drag=false,origin=null,level=0;
   const draw=value=>{level=clamp(value,0,100);const color=b.main?.follow_color===false?(b.main?.color||'var(--primary-color,#438ad9)'):lightAppearance(targets().map(id=>this._hass.states[id]),{follow_brightness:false,color:b.main?.color||'var(--primary-color,#438ad9)'}).color;

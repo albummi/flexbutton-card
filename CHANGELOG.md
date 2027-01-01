@@ -112,3 +112,8 @@
 - Shared visual alarm and element preview, independent toggles, layer override, compact overlapping-button selection, half honeycomb boundary cells, and simplified layout choices.
 
 - Consolidate PR #19 lattice regression and alarm wrapping and PR #29 manual/ghost/editor work into #30; add Octagon and Chevron, selectable interstitial diamond slots.
+
+## Unreleased consolidated follow-up
+- Await lazy/async embedded HA cards, attach popups in the HA card context, guard stale popup work.
+- Initial global dialog design inheritance and preview, opt-in full-button brightness slider, registry device-class and fan icon discovery corrections.
+- Unclipped inner drag ghost, compact context menu and position-only reset; focused core/browser regressions and translations.
