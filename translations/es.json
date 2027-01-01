@@ -576,5 +576,14 @@
   "fade": "Fundido",
   "scale": "Escalar",
   "fullscreen": "Pantalla completa",
-  "edit": "Editar"
+  "edit": "Editar",
+  "dialog_inherit_design": "Heredar diseño en diálogos y ventanas",
+  "full_light_slider": "Deslizador de luz en todo el botón",
+  "slider_gradient": "Degradado",
+  "slider_track": "Mostrar pista",
+  "slider_tap_toggle": "Pulsar enciende o apaga",
+  "bottom-top": "De abajo arriba",
+  "top-bottom": "De arriba abajo",
+  "left-right": "De izquierda a derecha",
+  "right-left": "De derecha a izquierda"
 }

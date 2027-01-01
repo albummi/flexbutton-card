@@ -576,5 +576,14 @@
   "fade": "Fade",
   "scale": "Scale",
   "fullscreen": "Fullscreen",
-  "edit": "Edit"
+  "edit": "Edit",
+  "dialog_inherit_design": "Inherit design in dialogs and popups",
+  "full_light_slider": "Full-button light slider",
+  "slider_gradient": "Gradient",
+  "slider_track": "Show slider track",
+  "slider_tap_toggle": "Tap toggles light",
+  "bottom-top": "Bottom to top",
+  "top-bottom": "Top to bottom",
+  "left-right": "Left to right",
+  "right-left": "Right to left"
 }

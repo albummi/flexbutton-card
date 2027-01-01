@@ -19,7 +19,7 @@ def main():
 
             page.evaluate("""() => {
                 window._beforePopup=structuredClone(window.card.config);
-                window.loadCardHelpers=async()=>({createCardElement(cfg){const el=document.createElement('div');el.dataset.cardType=cfg.type;el.setConfig=c=>{el.textContent=c.type};el.setConfig(cfg);return el;}});
+                window.loadCardHelpers=async()=>({async createCardElement(cfg){const el=document.createElement('div');el.dataset.cardType=cfg.type;el.setConfig=c=>{el.textContent=c.type};el.setConfig(cfg);return el;}});
                 window.card.setConfig({buttons:[{id:'popup',tap_action:{action:'card',card:{type:'entities',entities:[]}},elements:[{id:'sub',type:'text',text:'Popup',tap_action:{action:'card',card:{type:'markdown',content:'Test'}},position:{x:1,y:1,w:4,h:3}}]}]});
                 window.card.run(window.card.config.buttons[0].tap_action,window.card.config.buttons[0]);
             }""")
