@@ -20,12 +20,14 @@ def main():
             page.evaluate("""() => {
                 window._beforePopup=structuredClone(window.card.config);
                 window.loadCardHelpers=async()=>({async createCardElement(cfg){const el=document.createElement('div');el.dataset.cardType=cfg.type;el.setConfig=c=>{el.textContent=c.type};el.setConfig(cfg);return el;}});
-                window.card.setConfig({buttons:[{id:'popup',tap_action:{action:'card',card:{type:'entities',entities:[]}},elements:[{id:'sub',type:'text',text:'Popup',tap_action:{action:'card',card:{type:'markdown',content:'Test'}},position:{x:1,y:1,w:4,h:3}}]}]});
+                window.card.setConfig({design:{style:'accent',accent:'#6385ff'},buttons:[{id:'popup',tap_action:{action:'card',card:{type:'entities',entities:[]}},elements:[{id:'sub',type:'text',text:'Popup',tap_action:{action:'card',card:{type:'markdown',content:'Test'}},position:{x:1,y:1,w:4,h:3}}]}]});
                 window.card.run(window.card.config.buttons[0].tap_action,window.card.config.buttons[0]);
             }""")
             popup=page.locator("dialog.fb-card-popup")
             popup.locator("[data-card-type=entities]").wait_for()
             assert popup.is_visible()
+            assert popup.get_attribute("data-design")=="accent"
+            assert popup.evaluate("(n)=>getComputedStyle(n).borderTopWidth")=="2px"
             assert page.evaluate("window.card._popupCard.hass===window.card._hass")
             page.evaluate("window.card.hass={...window.card._hass,states:{...window.card._hass.states}}")
             assert page.evaluate("window.card._popupCard.hass===window.card._hass")
@@ -36,6 +38,22 @@ def main():
             page.keyboard.press("Escape")
             popup.wait_for(state="detached")
             page.evaluate("window.card.setConfig(window._beforePopup)")
+            # Full-button slider: preview while dragging, exactly one final service call.
+            page.evaluate("""() => {
+                window._beforeSlider=structuredClone(window.card.config);
+                window.card.setConfig({buttons:[{id:'slider',entity:'light.kitchen',light_slider:{enabled:true,direction:'bottom-top'},elements:[]}]});
+                window.calls=[];
+                const t=window.card.shadowRoot.querySelector('.tile'),r=t.getBoundingClientRect();
+                const send=(type,y)=>t.dispatchEvent(new PointerEvent(type,{bubbles:true,button:0,pointerId:42,clientX:r.left+r.width/2,clientY:y}));
+                send('pointerdown',r.bottom-2);send('pointermove',r.top+1);
+            }""")
+            assert int(card.locator(".tile").get_attribute("data-slider-brightness"))>=95
+            assert not page.evaluate("window.calls.length")
+            page.evaluate("""() => {const t=window.card.shadowRoot.querySelector('.tile'),r=t.getBoundingClientRect();t.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,button:0,pointerId:42,clientX:r.left+r.width/2,clientY:r.top}));}""")
+            assert page.evaluate("window.calls.length")==1
+            assert page.evaluate("window.calls[0].slice(0,2)")==["light","turn_on"]
+            assert page.evaluate("window.calls[0][2].brightness_pct")==100
+            page.evaluate("window.card.setConfig(window._beforeSlider);window.calls=[]")
 
             page.evaluate("""() => {window._beforeMarquee=structuredClone(window.card.config);const h=window.mockHass;window.card.hass={...h,states:{...h.states,'media_player.marquee':{state:'playing',attributes:{media_title:'A very long title '.repeat(30)}}}};window.card.setConfig({grid:{cols:4,rows:1},buttons:[{id:'marquee',elements:[{id:'title',type:'nowplaying',entity:'media_player.marquee',position:{x:1,y:1,w:2,h:2}}]}]});}""")
             page.wait_for_function("() => !!window.card.shadowRoot.querySelector('.fb-nowplaying.overflow')")
@@ -140,12 +158,13 @@ def main():
             assert len(page.evaluate("window.calls"))==0
             page.evaluate("""() => {
                 window.mockHass={...window.mockHass,states:{...window.mockHass.states,'sensor.humidity':{state:'74',attributes:{unit_of_measurement:'%'}}}};window.card.hass=window.mockHass;
-                const b={id:'independent',name:'Independent',light_entity:'light.living',main:{entity:'light.kitchen'},background:{entity:'light.living',follow_color:true},position:{x:1,y:1,w:4,h:2},elements:[]};
+                const b={id:'independent',name:'Independent',light_entity:'light.living',main:{entity:'light.kitchen',color:'#ffffff',opacity:.8},background:{entity:'light.living',follow_color:true},position:{x:1,y:1,w:4,h:2},elements:[]};
                 window.card.setConfig({grid:{cols:4,rows:2},buttons:[b],alarms:[{entity:'sensor.humidity',trigger:'above',value:60,show:'card_text',text:'{sensor.humidity}',position:{x:1,y:1,w:4,h:1}}]});window.calls=[];
             }""")
             assert card.locator(".grid").evaluate("(n)=>n.classList.contains('alarm-active')")
             assert card.locator(".fb-global-alarm").count()==1
-            assert float(card.locator(".main").evaluate("(n)=>n.style.opacity"))<0.2
+            assert abs(float(card.locator(".main").evaluate("(n)=>n.style.opacity"))-.8)<.001
+            assert card.locator(".main ha-icon").evaluate("(n)=>n.style.color")=="rgb(255, 255, 255)"
             page.evaluate("window.mockHass={...window.mockHass,states:{...window.mockHass.states,'sensor.humidity':{state:'50',attributes:{}}}};window.card.hass=window.mockHass")
             assert not card.locator(".grid").evaluate("(n)=>n.classList.contains('alarm-active')")
             assert card.locator(".fb-global-alarm").count()==0
