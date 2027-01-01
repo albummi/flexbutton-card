@@ -21,6 +21,7 @@ const effective=resolveButton(b,this.config.templates);
       const general=this.section(root,'general');for(const k of ['name','icon','area'])this.field(general,k,effective[k],v=>this.change(()=>{b[k]=v;}));
       this.renderPageManager(root,b,effective);
       const lights=this.section(root,'light_settings');
+      const slider=effective.light_slider||{};const setSlider=(k,v)=>this.change(()=>{b.light_slider={...slider,[k]:v};});this.field(lights,'full_light_slider',slider.enabled===true,v=>setSlider('enabled',v),{type:'checkbox'});if(slider.enabled){this.field(lights,'direction',slider.direction||'bottom-top',v=>setSlider('direction',v),{options:['bottom-top','top-bottom','left-right','right-left']});for(const [k,def] of [['slider_gradient',true],['slider_track',true],['slider_tap_toggle',false]])this.field(lights,k,slider[k]??def,v=>setSlider(k,v),{type:'checkbox'});}
       const configured=effective.light_entity?asList(effective.light_entity):asList(effective.light_entities);
       const legacy=[...asList(effective.main?.entity),...asList(effective.main?.entities),...asList(effective.background?.entity),...asList(effective.background?.entities)];
       this.multiField(lights,'light_entities',configured.length?configured:[...new Set(legacy.filter(id=>id.startsWith('light.')))],v=>this.change(()=>{b.light_entities=v;b.light_entity='';for(const key of ['main','background'])b[key]={...b[key],entity:'',entities:[]};}));

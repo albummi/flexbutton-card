@@ -1355,12 +1355,12 @@ const RUNTIME_CSS='.item .fb-nowplaying{display:block;min-width:0;max-width:100%
 const DEFAULT_ICONS={climate:'mdi:thermostat',vacuum:'mdi:robot-vacuum',openings:'mdi:door-closed',nowplaying:'mdi:music-note',light:'mdi:lightbulb',temperature:'mdi:thermometer',humidity:'mdi:water-percent',co2:'mdi:molecule-co2',window:'mdi:window-closed',door:'mdi:door-closed',lock:'mdi:lock',switch:'mdi:toggle-switch',cover:'mdi:blinds',battery:'mdi:battery',offline:'mdi:wifi-off',media:'mdi:music',presence:'mdi:account',power:'mdi:power',icon:'mdi:gesture-tap',sensor:'mdi:gauge'};
 function setAnimation(n,mode,active){for(const k of ['pulse','blink','spin','transition'])n.classList.toggle('fb-state-'+k,active&&mode===k);}
 function placeNode(n,p){n.style.gridArea=p.y+' / '+p.x+' / span '+p.h+' / span '+p.w;if(n.classList.contains('tile'))n.style.setProperty('--fb-height','calc('+p.h+' * var(--fb-row,64px) + '+(p.h-1)+' * var(--fb-gap,8px))');}
-function gesture(n,actions){
+function gesture(n,actions,slider=null){
   let hold=null,click=null,held=false,start=null;
-  n.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.stopPropagation();start=[e.clientX,e.clientY];held=false;clearTimeout(hold);if(actions.hold)hold=setTimeout(()=>{held=true;actions.hold();},500);});
-  n.addEventListener('pointermove',e=>{if(start&&Math.hypot(e.clientX-start[0],e.clientY-start[1])>10){clearTimeout(hold);held=true;}});
-  n.addEventListener('pointerup',e=>{e.stopPropagation();clearTimeout(hold);if(!start){return;}start=null;if(held)return;if(actions.double_tap){if(click){clearTimeout(click);click=null;actions.double_tap();}else click=setTimeout(()=>{click=null;actions.tap?.();},250);}else actions.tap?.();});
-  for(const name of ['pointercancel','pointerleave'])n.addEventListener(name,()=>{clearTimeout(hold);held=true;start=null;});
+  n.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.stopPropagation();start=[e.clientX,e.clientY];held=false;slider?.start(e);clearTimeout(hold);if(actions.hold)hold=setTimeout(()=>{held=true;slider?.cancel();actions.hold();},500);});
+  n.addEventListener('pointermove',e=>{if(start&&Math.hypot(e.clientX-start[0],e.clientY-start[1])>10){clearTimeout(hold);held=true;slider?.move(e);} });
+  n.addEventListener('pointerup',e=>{e.stopPropagation();clearTimeout(hold);if(!start){return;}start=null;if(slider?.end(e,held))return;if(held)return;if(actions.double_tap){if(click){clearTimeout(click);click=null;actions.double_tap();}else click=setTimeout(()=>{click=null;actions.tap?.();},250);}else actions.tap?.();});
+  for(const name of ['pointercancel','pointerleave'])n.addEventListener(name,()=>{clearTimeout(hold);held=true;start=null;slider?.cancel();});
   n.addEventListener('keydown',e=>{if(e.target!==n)return;if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();actions.tap?.();}});
   n.addEventListener('contextmenu',e=>{if(actions.hold)e.preventDefault();});
 }
@@ -1424,7 +1424,7 @@ installMethods(FlexButtonCard, {
     case 'dialog':case '__dlg':this.openDialog(b,e);break;}
   },
   bind(n,b,e){const a={};for(const kind of ['tap','double_tap','hold']){const result=resolveAction(b,e,kind);if(result&&result.action.action!=='none')a[kind]=()=>{if(n.isConnected){this.haptic(kind);this.run(result.action,b,result.element);}};}
-    n.tabIndex=0;n.setAttribute('role','button');n.setAttribute('aria-label',e?.name||b.name||this.t(e?.type||'button'));gesture(n,a);},
+    n.tabIndex=0;n.setAttribute('role','button');n.setAttribute('aria-label',e?.name||b.name||this.t(e?.type||'button'));const slider=!e&&b.light_slider?.enabled?this.bindMainLightSlider(n,b,a):null;gesture(n,a,slider);},
   preparePower(b,e){
     if(this.config?.editor_preview||!this.isConnected||!this._hass)return null;
     const plan=powerPlan(this._hass,this.ids(b,e));if(!plan.targets.length)return null;
@@ -1524,6 +1524,28 @@ installMethods(FlexButtonCard, {
     else if(type==='color_temperature'){const range=lightTemperatureRange(compatible);input.disabled=!range;if(range){input.min=String(range.min);input.max=String(range.max);input.value=String(range.value);input.title=range.value+' K';}}
     else if(type==='hue'||type==='saturation'){const hs=averageHS(compatible);if(hs){input.value=String(hs[type==='hue'?0:1]);input.title=input.value+(type==='hue'?'°':'%');}else input.title='—';}
     else{const rgbColors=compatible.map(s=>rgb(s.attributes||{})).filter(Boolean);if(rgbColors.length)input.value='#'+[0,1,2].map(i=>Math.round(rgbColors.reduce((v,c)=>v+c[i],0)/rgbColors.length).toString(16).padStart(2,'0')).join('');}}
+});
+
+installMethods(FlexButtonCard,{
+ bindMainLightSlider(tile,b,actions){
+  const cfg=b.light_slider||{},direction=cfg.direction||'bottom-top',horizontal=['left-right','right-left'].includes(direction),preview=this.config.editor_preview;
+  const fill=node('div','fb-main-slider-fill');fill.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:0;opacity:.65;border-radius:inherit';tile.insertBefore(fill,tile.querySelector('.main'));if(!preview)tile.style.touchAction=horizontal?'pan-y':'pan-x';
+  const targets=()=>{const h=this._hass;if(!h)return [];const explicit=[...asList(b.light_entity),...asList(b.light_entities)].filter(id=>typeof id==='string'&&id.startsWith('light.')),own=asList(b.entity).filter(id=>typeof id==='string'&&id.startsWith('light.'));return [...new Set(explicit.length?explicit:own.length?own:buttonLightIds(h,b))].filter(id=>compatibleLight(h.states[id],'brightness'));};
+  let active=false,drag=false,origin=null,level=0;
+  const draw=value=>{level=clamp(value,0,100);const color=b.main?.follow_color===false?(b.main?.color||'var(--primary-color,#438ad9)'):lightAppearance(targets().map(id=>this._hass.states[id]),{follow_brightness:false,color:b.main?.color||'var(--primary-color,#438ad9)'}).color;
+    const axis={'bottom-top':'to top','top-bottom':'to bottom','left-right':'to right','right-left':'to left'}[direction]||'to top';
+    const track=cfg.slider_track===false?'transparent':'var(--divider-color,#8883)';
+    fill.style.background='linear-gradient('+axis+', '+color+' 0%, '+color+' '+level+'%, '+track+' '+level+'%)';
+    if(cfg.slider_gradient!==false)fill.style.background='linear-gradient('+axis+', '+color+' 0%, color-mix(in srgb, '+color+' 55%, transparent) '+level+'%, '+track+' '+level+'%)';
+    tile.dataset.sliderBrightness=String(Math.round(level));};
+  const fromPointer=e=>{const r=tile.getBoundingClientRect();const v=horizontal?(e.clientX-r.left)/Math.max(1,r.width):(e.clientY-r.top)/Math.max(1,r.height);return clamp((['bottom-top','right-left'].includes(direction)?1-v:v)*100,0,100);};
+  const send=()=>{const ids=targets();if(preview||!ids.length||!tile.isConnected)return;this._hass.callService('light',Math.round(level)<=0?'turn_off':'turn_on',Math.round(level)<=0?{entity_id:ids}:{entity_id:ids,brightness_pct:Math.round(level)});};
+  tile._fbUpdateMainSlider=()=>{if(active)return;const ids=targets();fill.hidden=!ids.length&&!preview;draw(ids.length?ids.reduce((sum,id)=>{const s=this._hass.states[id];return sum+(s.state==='on'?(numeric(s.attributes?.brightness)??255)/255*100:0);},0)/ids.length:preview?65:0);};
+  if(preview){tile._fbUpdateMainSlider();return null;}
+  if(cfg.slider_tap_toggle)actions.tap=()=>{const ids=targets();if(ids.length)this._hass.callService('light',ids.some(id=>this._hass.states[id]?.state==='on')?'turn_off':'turn_on',{entity_id:ids});};
+  tile._fbUpdateMainSlider();
+  return {start:e=>{active=targets().length>0;drag=false;origin=[e.clientX,e.clientY];},move:e=>{if(!active)return;const dx=Math.abs(e.clientX-origin[0]),dy=Math.abs(e.clientY-origin[1]);if(!drag&&(horizontal?dx<dy:dy<dx)){active=false;return;}if(!drag){drag=true;try{tile.setPointerCapture(e.pointerId);}catch(_){}}draw(fromPointer(e));},end:(e,held)=>{const commit=active&&drag;active=false;drag=false;if(commit){draw(fromPointer(e));send();}return commit;},cancel:()=>{active=false;drag=false;tile._fbUpdateMainSlider();}};
+ }
 });
 
 /* FlexButtonCard – dialogs. */
@@ -1627,7 +1649,7 @@ installMethods(FlexButtonCard, {
     for(const view of this.views){const {b,tile,main,icon,iv,alarm,ig,bg}=view;const prev=view._stateCache;
       const sameContext=prev&&prev.entities===h.entities&&prev.devices===h.devices&&prev.areas===h.areas&&prev.language===h.language&&prev.locale?.language===h.locale?.language&&prev.locale?.number_format===h.locale?.number_format&&prev.width===this._viewportWidth&&prev.minute===minute;
       if(sameContext&&prev.states.every(([id,state])=>h.states[id]===state)){for(const [id] of prev.states)watched.add(id);allAlarms.push(...prev.global);continue;}
-      localWatch=new Set();const areas=new Set([b.area,...iv.map(v=>v.e.area)].filter(Boolean));for(const area of areas)for(const id of areaEntities(h,area))track(id);const source=buttonLightIds(h,b);const lights=watch(mainLightIds(h,b));const a=mainIconAppearance(lights,b.main||{});main.style.color=a.color;icon.style.color=a.color;main.style.opacity=a.opacity;
+      localWatch=new Set();if(tile._fbUpdateMainSlider){for(const id of [...asList(b.entity),...asList(b.light_entity),...asList(b.light_entities)])if(typeof id==='string')track(id);tile._fbUpdateMainSlider();}const areas=new Set([b.area,...iv.map(v=>v.e.area)].filter(Boolean));for(const area of areas)for(const id of areaEntities(h,area))track(id);const source=buttonLightIds(h,b);const lights=watch(mainLightIds(h,b));const a=mainIconAppearance(lights,b.main||{});main.style.color=a.color;icon.style.color=a.color;main.style.opacity=a.opacity;
       const back=b.background||{},backStates=watch(asList(back.entities).length?asList(back.entities):asList(back.entity).length?asList(back.entity):source);
       const ba=lightAppearance(backStates,{color:back.color||'transparent',opacity:numeric(back.opacity)??.05,follow_color:back.follow_color===true,follow_brightness:back.follow_brightness===true});
       bg.style.background=ba.color;bg.style.opacity=ba.opacity;trackCondition(b.condition);
@@ -2194,6 +2216,7 @@ const effective=resolveButton(b,this.config.templates);
       const general=this.section(root,'general');for(const k of ['name','icon','area'])this.field(general,k,effective[k],v=>this.change(()=>{b[k]=v;}));
       this.renderPageManager(root,b,effective);
       const lights=this.section(root,'light_settings');
+      const slider=effective.light_slider||{};const setSlider=(k,v)=>this.change(()=>{b.light_slider={...slider,[k]:v};});this.field(lights,'full_light_slider',slider.enabled===true,v=>setSlider('enabled',v),{type:'checkbox'});if(slider.enabled){this.field(lights,'direction',slider.direction||'bottom-top',v=>setSlider('direction',v),{options:['bottom-top','top-bottom','left-right','right-left']});for(const [k,def] of [['slider_gradient',true],['slider_track',true],['slider_tap_toggle',false]])this.field(lights,k,slider[k]??def,v=>setSlider(k,v),{type:'checkbox'});}
       const configured=effective.light_entity?asList(effective.light_entity):asList(effective.light_entities);
       const legacy=[...asList(effective.main?.entity),...asList(effective.main?.entities),...asList(effective.background?.entity),...asList(effective.background?.entities)];
       this.multiField(lights,'light_entities',configured.length?configured:[...new Set(legacy.filter(id=>id.startsWith('light.')))],v=>this.change(()=>{b.light_entities=v;b.light_entity='';for(const key of ['main','background'])b[key]={...b[key],entity:'',entities:[]};}));
@@ -2477,7 +2500,7 @@ installMethods(FlexButtonEditor,{
 });
 
 // Detect a second, different resource build without replacing registered elements.
-const buildId='4f7d11b2';
+const buildId='f8201ed1';
 const registered=customElements.get('flexbutton-card');
 if(registered&&registered.flexbuttonBuild!==buildId&&!document.querySelector('[data-flexbutton-reload]')){
   const lang=(document.documentElement.lang||navigator.language||'en').split('-')[0];

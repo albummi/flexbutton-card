@@ -13,7 +13,7 @@ installMethods(FlexButtonCard, {
     case 'dialog':case '__dlg':this.openDialog(b,e);break;}
   },
   bind(n,b,e){const a={};for(const kind of ['tap','double_tap','hold']){const result=resolveAction(b,e,kind);if(result&&result.action.action!=='none')a[kind]=()=>{if(n.isConnected){this.haptic(kind);this.run(result.action,b,result.element);}};}
-    n.tabIndex=0;n.setAttribute('role','button');n.setAttribute('aria-label',e?.name||b.name||this.t(e?.type||'button'));gesture(n,a);},
+    n.tabIndex=0;n.setAttribute('role','button');n.setAttribute('aria-label',e?.name||b.name||this.t(e?.type||'button'));const slider=!e&&b.light_slider?.enabled?this.bindMainLightSlider(n,b,a):null;gesture(n,a,slider);},
   preparePower(b,e){
     if(this.config?.editor_preview||!this.isConnected||!this._hass)return null;
     const plan=powerPlan(this._hass,this.ids(b,e));if(!plan.targets.length)return null;
