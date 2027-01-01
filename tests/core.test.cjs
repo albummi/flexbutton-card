@@ -725,3 +725,8 @@ for(const kind of ['tap','double_tap','hold']){const a={action:'card',card:{type
 console.log('Card popup action routing and off-color tests passed');
 
 assert.equal(c.mainIconAppearance([{state:'off',attributes:{rgb_color:[255,0,0]}}],{color:'White',opacity:1}).color,'White');assert.equal(c.mainIconAppearance([{state:'off',attributes:{}}],{color:'White',opacity:.8}).opacity,.8);assert.equal(c.mainIconAppearance([{state:'on',attributes:{brightness:128,rgb_color:[255,0,0]}}],{color:'White',opacity:1}).opacity,c.lightAppearance([{state:'on',attributes:{brightness:128,rgb_color:[255,0,0]}}],{color:'White',opacity:1}).opacity);assert.equal(c.lightAppearance([{state:'off'}]).opacity,.15);
+
+// Registry device classes and area-scoped fan icons.
+const areaRegression={states:{'binary_sensor.entry':{state:'on',attributes:{}},'fan.seed':{state:'off',attributes:{}},'fan.bath':{state:'on',attributes:{}}},entities:{'binary_sensor.entry':{area_id:'bath',original_device_class:'door'},'fan.bath':{area_id:'bath'},'fan.seed':{area_id:'other'}}};
+assert.deepEqual(Array.from(c.entitiesFor(areaRegression,{area:'bath'},{type:'door'})),['binary_sensor.entry']);
+assert.deepEqual(Array.from(c.entitiesFor(areaRegression,{area:'bath'},{type:'icon',entity:'fan.seed',source:'auto'})),['fan.bath']);

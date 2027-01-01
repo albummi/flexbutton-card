@@ -67,12 +67,29 @@ installMethods(FlexButtonCard,{
   const px=(v,def)=>Number.isFinite(Number(v))&&Number(v)>0?Number(v)+'px':def;Object.assign(dialog.style,{width:px(opt.width,dialog.style.width),height:px(opt.height,opt.size==='fullscreen'?'calc(100dvh - 24px)':'auto'),maxWidth:opt.max_width>0?'min(calc(100vw - 24px), '+Number(opt.max_width)+'px)':'calc(100vw - 24px)',maxHeight:opt.max_height>0?'min(calc(100dvh - 24px), '+Number(opt.max_height)+'px)':'calc(100dvh - 24px)',padding:Math.max(0,Math.min(64,Number(opt.padding??12)))+'px',borderRadius:Math.max(0,Math.min(64,Number(opt.radius??16)))+'px',background:opt.transparent?'transparent':dialog.style.background});dialog.className='fb-card-popup';const style=node('style');style.textContent='.fb-card-popup::backdrop{background:'+(opt.dim_background===false?'transparent':'rgba(0,0,0,.55)')+';backdrop-filter:blur('+Math.max(0,Math.min(30,Number(opt.blur)||0))+'px)}';dialog.append(style);
   Object.assign(header.style,{display:'flex',justifyContent:'space-between',alignItems:'center'});title.textContent=opt.show_title?(opt.title||a.card.title||'Card popup'):'';header.append(title);
   if(opt.show_close_button!==false||(opt.close_on_outside===false&&opt.close_on_escape===false)){const close=node('button');close.type='button';close.textContent='×';close.setAttribute('aria-label',this.t('cancel'));Object.assign(close.style,{minWidth:'44px',minHeight:'44px',fontSize:'24px',border:'0',background:'transparent',color:'inherit'});close.addEventListener('click',()=>dialog.close());header.append(close);}
-  if(opt.show_title||opt.show_close_button!==false)dialog.append(header);dialog.append(content);content.textContent='…';
+  if(header.children.length>1||opt.show_title)dialog.append(header);dialog.append(content);content.textContent='…';
   this._cardPopup=dialog;activeFlexCardPopup=this;
   dialog.addEventListener('close',()=>{if(this._cardPopup===dialog){this._popupCard=null;this._cardPopup=null;}if(activeFlexCardPopup===this)activeFlexCardPopup=null;dialog.remove();previous?.focus?.();},{once:true});
   dialog.addEventListener('cancel',e=>{if(opt.close_on_escape===false)e.preventDefault();});
   dialog.addEventListener('click',e=>{if(opt.close_on_outside===false||e.target!==dialog)return;const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();});
-  try{document.body.append(dialog);dialog.showModal();if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&['fade','scale'].includes(opt.animation))dialog.animate([{opacity:0,transform:opt.animation==='scale'?'scale(.96)':'none'},{opacity:1,transform:'none'}],{duration:160});const helpers=await window.loadCardHelpers();if(this._cardPopup!==dialog||!dialog.open)return;const card=helpers.createCardElement(structuredClone(a.card));card.hass=this._hass;this._popupCard=card;content.replaceChildren(card);}catch(err){if(!dialog.open){this.closeCardPopup();return;}content.textContent=this.t('card_popup_error')+': '+String(err?.message||err);}
+  try{this.shadowRoot.append(dialog);dialog.showModal();if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&['fade','scale'].includes(opt.animation))dialog.animate([{opacity:0,transform:opt.animation==='scale'?'scale(.96)':'none'},{opacity:1,transform:'none'}],{duration:160});const card=await createFlexEmbeddedCard(a.card);if(this._cardPopup!==dialog||!dialog.open)return;card.style.display='block';content.replaceChildren(card);this._popupCard=card;card.hass=this._hass;await card.updateComplete;}catch(err){if(this._cardPopup!==dialog)return;if(!dialog.open){this.closeCardPopup();return;}this._popupCard=null;content.textContent=this.t('card_popup_error')+': '+String(err?.message||err);}
  },
  closeCardPopup(){const d=this._cardPopup;if(d?.open)d.close();else if(d){d.remove();this._cardPopup=null;this._popupCard=null;if(activeFlexCardPopup===this)activeFlexCardPopup=null;}}
 });
+
+// HA helpers may return a Promise, especially for lazily imported custom cards.
+async function createFlexEmbeddedCard(config){
+ if(typeof config?.type!=='string'||!config.type.trim())throw Error('Missing card type');
+ const value=structuredClone(config);
+ if(typeof window.loadCardHelpers==='function'){
+   const helpers=await window.loadCardHelpers();
+   if(typeof helpers?.createCardElement==='function'){
+     const card=await helpers.createCardElement(value);
+     if(card instanceof HTMLElement)return card;
+   }
+ }
+ const tag=value.type.startsWith('custom:')?value.type.slice(7):'hui-'+value.type+'-card';
+ if(!customElements.get(tag))throw Error('Card unavailable: '+value.type);
+ const card=document.createElement(tag);if(typeof card.setConfig!=='function')throw Error('Invalid card: '+value.type);
+ card.setConfig(value);return card;
+}
