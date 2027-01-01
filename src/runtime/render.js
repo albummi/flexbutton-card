@@ -14,6 +14,16 @@ function applyDesign(tile,c,b){
   if(d.start)tile.style.setProperty('--fb-design-start',String(d.start));
   if(d.end)tile.style.setProperty('--fb-design-end',String(d.end));
 }
+function applyDialogDesign(surface,c,options={}){
+  if(c?.dialog_inherit_design===false||!c)return;
+  applyDesign(surface,c,{});const d=c.design||{},s=surface.style;
+  if(!options.transparent&&d.theme&&d.theme!=='default')s.background='var(--fb-design-fill,var(--card-background-color,#fff))';
+  if(d.theme==='dark')s.color='#f5f5f5';
+  if(d.style==='glass'&&!options.transparent){s.background='var(--fb-design-fill,rgba(170,190,220,.28))';if(!c.low_performance_mode){s.backdropFilter='blur(var(--fb-design-blur,12px))';s.webkitBackdropFilter=s.backdropFilter;}else s.background='var(--card-background-color,#fff)';s.borderColor='var(--fb-design-accent,#ffffff55)';s.borderStyle='solid';s.borderWidth='1px';}
+  if(d.style==='shadow'&&!c.low_performance_mode)s.boxShadow='0 8px var(--fb-design-shadow,10px) rgba(0,0,0,.32)';
+  if(d.style==='gradient'&&!options.transparent)s.background='linear-gradient(var(--fb-design-angle,135deg),var(--fb-design-start,#7851b8),var(--fb-design-end,#2167a9))';
+  if(d.style==='accent'){s.border='2px solid var(--fb-design-accent,#6a9de8)';if(!c.low_performance_mode)s.boxShadow='0 0 var(--fb-design-shadow,10px) var(--fb-design-accent,#6a9de8)';}
+}
 installMethods(FlexButtonCard, {
   build(){const started=performance.now();if(this.dialog?.open)this.dialog.close();this._alarmFrames?.clear();this._marqueeNodes?.clear();this._marqueeObserver?.disconnect();cancelAnimationFrame(this._frameRaf||0);this._frameRaf=0;this.shadowRoot.replaceChildren();let st=null;if(typeof CSSStyleSheet==='function'&&'adoptedStyleSheets' in this.shadowRoot){try{if(!FlexButtonCard._sharedStyle){const sheet=new CSSStyleSheet();sheet.replaceSync(css+RUNTIME_CSS);FlexButtonCard._sharedStyle=sheet;}this.shadowRoot.adoptedStyleSheets=[FlexButtonCard._sharedStyle];}catch(_){st=null;}}if(!this.shadowRoot.adoptedStyleSheets?.length){st=this._styleNode||(this._styleNode=node('style'));if(!st.textContent)st.textContent=css+RUNTIME_CSS;}const wrap=node('div','grid');wrap.classList.toggle('fb-low-performance',this.config.low_performance_mode===true);this.wrap=wrap;this._layoutKey=null;this._initialOuterLayout=null;this._packedGeometry=null;this._hadGlobalAlarms=false;if(st)this.shadowRoot.append(st);this.shadowRoot.append(wrap);const g=outerGrid(this.config.grid);wrap.style.gridTemplateColumns='repeat('+g.cols+',minmax(0,1fr))';wrap.style.gap=int(this.config.gap,2,0,40)+'px';wrap.style.setProperty('--fb-gap',int(this.config.gap,2,0,40)+'px');wrap.style.setProperty('--fb-row',int(this.config.row_height,64,24,240)+'px');wrap.style.gridAutoRows='var(--fb-row)';const honeycomb=this.config.outer_layout==='honeycomb';const buttons=this.config.buttons.map(b=>{const resolved=resolveButton(b,this.config.templates);return {...resolved,scaling:effectiveScaling(this.config,resolved),shape:effectiveButtonShape(this.config,resolved)};});const compact=compactEnabled(this.config),l=honeycomb||compact?null:outerLayout(buttons,g,g.cols);this.views=[];this.watch=[];
     for(const [bi,b] of buttons.entries()){const view=this.buildTile(b,bi,buttons.length,wrap,g,l?.get(b.id),compact,honeycomb);if(view)this.views.push(view);}
