@@ -113,3 +113,6 @@ Owner reports the editor jumps to the top after changing a field, especially mai
 Owner decision 29.12: remove main-button and outer-grid count limits; keep inner grid 20×20, 50 elements and 10 alarms. New single-card regression measurements at 20/50/100/200 buttons; prior maximum-per-button stress test retained. Exact-head CI and actual HA performance verification pending.
 
 PR #30 consolidation: preserve current honeycomb snap-slot implementation (successor of #19), port #19 multi-width regression and alarm wrapping, retain #29 manual and newer ghost/editor changes. Octagon selectable slots and Chevron included. Full CI and actual screenshots remain to be verified.
+
+## 2027-01-01 consolidated follow-up (draft PR #47)
+Initial code for #42, #45 and #46 and targeted automatic entity fixes; automated and physical HA/iPhone verification pending. CI on b9d494e: package, core, HACS, documentation and performance passed; browser failed on a stale off-state icon opacity assertion, updated to owner-approved behavior. Subsequent commits require fresh CI. Remaining scope: full native picker compatibility, popup visual parity and isolated theme testing, all slider gesture/shape tests, layout/geometry and full performance audit, HTML manual/screenshots and umbrella #2 acceptance. No claim of complete implementation.

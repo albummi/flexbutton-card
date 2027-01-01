@@ -576,5 +576,14 @@
   "fade": "Einblenden",
   "scale": "Vergrößern",
   "fullscreen": "Vollbild",
-  "edit": "Bearbeiten"
+  "edit": "Bearbeiten",
+  "dialog_inherit_design": "Design in Dialogen und Pop-ups übernehmen",
+  "full_light_slider": "Lichtslider auf Button-Fläche",
+  "slider_gradient": "Farbverlauf",
+  "slider_track": "Reglerspur anzeigen",
+  "slider_tap_toggle": "Tippen schaltet Licht",
+  "bottom-top": "Unten → oben",
+  "top-bottom": "Oben → unten",
+  "left-right": "Links → rechts",
+  "right-left": "Rechts → links"
 }

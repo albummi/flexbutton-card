@@ -576,5 +576,14 @@
   "fade": "Dissolvenza",
   "scale": "Scala",
   "fullscreen": "Schermo intero",
-  "edit": "Modifica"
+  "edit": "Modifica",
+  "dialog_inherit_design": "Eredita design in finestre e popup",
+  "full_light_slider": "Slider luce su tutto il pulsante",
+  "slider_gradient": "Gradiente",
+  "slider_track": "Mostra traccia",
+  "slider_tap_toggle": "Tocco accende o spegne",
+  "bottom-top": "Dal basso in alto",
+  "top-bottom": "Dall'alto in basso",
+  "left-right": "Da sinistra a destra",
+  "right-left": "Da destra a sinistra"
 }

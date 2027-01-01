@@ -80,3 +80,19 @@ tap_action:
     close_on_outside: true
 ```
 The searchable built-in catalog and installed custom-card metadata provide selection. Per-card HA visual editors are used when available, with form/editor compatibility fallbacks and a JSON configuration fallback (JSON is a YAML subset). Preview is noninteractive, updates on config and hass changes. Native full catalog dialog and free-form YAML are not guaranteed. Popup supports size presets, dimensions, limits, title, close controls, backdrop, padding, radius, animation and reduced motion. Cards are created lazily with HA card helpers and receive live hass updates. Only one FlexButton card popup is active at a time. Context menu Edit opens the selected item settings. Main icon uses configured color when no active light color exists; state rules override it. Real HA compatibility and physical acceptance remain required.
+
+### Dialog appearance and full-button light slider (development)
+Dialogs inherit global design by default; set `dialog_inherit_design: false` to retain the standard surface. The popup shell is styled, not the embedded card.
+
+Optional per-button YAML:
+
+```yaml
+entity: light.example
+light_slider:
+  enabled: true
+  direction: bottom-top
+  slider_gradient: true
+  slider_track: true
+  slider_tap_toggle: false
+```
+The slider previews the brightness while dragging and sends the final value on release. The other directions are `top-bottom`, `left-right` and `right-left`. Set `slider_tap_toggle: true` to toggle on a short tap. Dragging does not trigger tap/hold actions. Physical HA and touch acceptance are pending.
